@@ -14,12 +14,15 @@ _host_target := if os_family() == "windows" {
     `rustc --print host-tuple`
 }
 
+# we need to filter out self-contained musl libc files
+# to avoid linking with duplicate symbols (like _start)
 export CARGO_TARGET_ARMV5TE_UNKNOWN_LINUX_MUSLEABI_LINKER := if os_family() == "windows" {
     absolute_path('.cargo/bin/zcc-static-arm926ej_s.bat')
 } else {
     absolute_path('.cargo/bin/zcc-static-arm926ej_s.sh')
 }
 
+# a private default (first in file) recipe to list all recipes
 _default:
     @just -l
 

@@ -1,0 +1,19 @@
+[package]
+name = "movement"
+publish.workspace = true
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[dependencies]
+robolab-bot-base.workspace = true
+ev3dev-lang-rust.workspace = true
+ev3dev-lang-rust.features = ["ev3"]
+
+# extra
+clap.workspace = true
+serde.workspace = true
+tracing.workspace = true
+
+[dev-dependencies]
+rstest.workspace = true

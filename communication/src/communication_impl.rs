@@ -1,0 +1,59 @@
+use robolab_bot_base::{RlCommunication, communication::BotCommunication};
+use rumqttc as mqtt;
+#[allow(unused_imports)]
+use tracing::{debug, error, info, trace, warn};
+
+/// Class to hold the MQTT client communication
+/// Feel free to add functions, remove fields, or update the constructor to
+/// satisfy the requirements and thereby solve the task according to the specifications
+#[derive(RlCommunication)]
+pub(super) struct Communication {
+    client: mqtt::Client,
+    connection: mqtt::Connection,
+}
+
+// WARN: You can edit this message type however you want but **the type name and visibility MUST NOT be changed**.
+//
+// Your Message type is part of the public interface of this library.
+pub struct Message;
+
+impl BotCommunication for Communication {
+    type M = Message;
+    fn receive_message(
+        &mut self,
+        timeout: std::time::Duration,
+    ) -> Result<Option<mqtt::Publish>, Box<dyn core::error::Error>> {
+        unimplemented!("Communication::receive_message(timeout={timeout:?})")
+    }
+
+    fn on_message(
+        &mut self,
+        topic: String,
+        mqtt_payload: Vec<u8>,
+    ) -> Result<Option<Self::M>, Box<dyn core::error::Error>> {
+        unimplemented!("Communication::on_message(topic={topic:?}, mqtt_payload={mqtt_payload:?})")
+    }
+
+    fn subscribe(&mut self, topic: &str) -> Result<(), Box<dyn core::error::Error>> {
+        unimplemented!("Communication::subscribe(topic={topic:?})")
+    }
+
+    fn unsubscribe(&mut self, topic: &str) -> Result<(), Box<dyn core::error::Error>> {
+        unimplemented!("Communication::unsubscribe(topic={topic:?})")
+    }
+
+    fn publish(
+        &mut self,
+        topic: &str,
+        payload: Vec<u8>,
+    ) -> Result<(), Box<dyn core::error::Error>> {
+        unimplemented!("Communication::publish(topic={topic:?},payload={payload:?})")
+    }
+}
+
+impl Communication {
+    /// Initializes communication module, connect to server, subscribe, etc.
+    pub(crate) fn new(client: mqtt::Client, connection: mqtt::Connection) -> Self {
+        Self { client, connection }
+    }
+}

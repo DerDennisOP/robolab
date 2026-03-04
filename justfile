@@ -109,7 +109,7 @@ test-local-planet:
 [group('robot')]
 deploy: build-bot kill
     scp target/{{ _bot_target }}/release/bot robot@{{ ROBOT_IP }}:
-    ssh -tt robot@{{ ROBOT_IP }} ./bot
+    ssh -tt robot@{{ ROBOT_IP }} "chmod +x ./bot; ./bot"
 
 # kill the running bot
 [group('robot')]

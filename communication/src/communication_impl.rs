@@ -15,6 +15,7 @@ pub(super) struct Communication {
 // WARN: You can edit this message type however you want but **the type name and visibility MUST NOT be changed**.
 //
 // Your Message type is part of the public interface of this library.
+#[derive(Clone, Debug, PartialEq)]
 pub struct Message;
 
 impl BotCommunication for Communication {
@@ -26,10 +27,10 @@ impl BotCommunication for Communication {
         unimplemented!("Communication::receive_message(timeout={timeout:?})")
     }
 
-    fn on_message(
+    fn parse_message(
         &mut self,
-        topic: String,
-        mqtt_payload: Vec<u8>,
+        topic: &str,
+        mqtt_payload: &[u8],
     ) -> Result<Option<Self::M>, Box<dyn core::error::Error>> {
         unimplemented!("Communication::on_message(topic={topic:?}, mqtt_payload={mqtt_payload:?})")
     }

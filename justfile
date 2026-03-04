@@ -97,17 +97,17 @@ test:
 # test communication crate
 [group('house-keeping')]
 test-local-communication:
-    cargo-zigbuild zigbuild --target {{ _host_target }} --package communication
+    cargo-zigbuild nextest run --target {{ _host_target }} --package communication
 
 # test movement crate
 [group('house-keeping')]
 test-local-movement:
-    cargo-zigbuild zigbuild --target {{ _host_target }} --package movement
+    cargo-zigbuild nextest run --target {{ _host_target }} --package movement
 
 # test planet crate
 [group('house-keeping')]
 test-local-planet:
-    cargo-zigbuild zigbuild --target {{ _host_target }} --package planet
+    cargo-zigbuild nextest run --target {{ _host_target }} --package planet
 
 # build & deploy your code to the robot
 [group('robot')]

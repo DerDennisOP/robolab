@@ -34,15 +34,11 @@ setup:
 
 [unix]
 _setup:
-    rustup override set stable
-    rustup toolchain install stable
     sh -c 'f=$(type cargo-zigbuild)' || cargo install --locked cargo-zigbuild
     sh -c 'f=$(type cargo-nextest)' || cargo install --locked cargo-nextest
 
 [windows]
 _setup:
-    rustup override set stable-gnu
-    rustup toolchain install stable-gnu
     if (-not (Get-Command cargo-zigbuild -ErrorAction SilentlyContinue)) { \
         cargo install --locked cargo-zigbuild \
     }

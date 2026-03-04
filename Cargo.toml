@@ -19,7 +19,7 @@ movement.path = './movement'
 planet.path = './planet'
 
 ev3dev-lang-rust = "0.15.1"
-robolab-bot-base = { git = "ssh://git@se-gitlab.inf.tu-dresden.de/robolab/rust/bot-base.git", branch = "main" }
+robolab-bot-base = { git = "ssh://git@se-gitlab.inf.tu-dresden.de/robolab-public/bot-base.git", branch = "main" }
 rumqttc = "0.25.1"
 
 clap = { version = "4.5.60", features = ["derive", "env"] }

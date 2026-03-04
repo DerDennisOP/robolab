@@ -730,7 +730,7 @@ dependencies = [
 [[package]]
 name = "robolab-bot-base"
 version = "0.5.0"
-source = "git+ssh://git@se-gitlab.inf.tu-dresden.de/robolab/rust/bot-base.git?branch=main#55177eaa9fda8398350ce3f52afaf871e1d7dc2f"
+source = "git+ssh://git@se-gitlab.inf.tu-dresden.de/robolab-public/bot-base.git?branch=main#55177eaa9fda8398350ce3f52afaf871e1d7dc2f"
 dependencies = [
  "robolab-bot-base-macros",
  "rumqttc",
@@ -740,7 +740,7 @@ dependencies = [
 [[package]]
 name = "robolab-bot-base-macros"
 version = "0.5.0"
-source = "git+ssh://git@se-gitlab.inf.tu-dresden.de/robolab/rust/bot-base.git?branch=main#55177eaa9fda8398350ce3f52afaf871e1d7dc2f"
+source = "git+ssh://git@se-gitlab.inf.tu-dresden.de/robolab-public/bot-base.git?branch=main#55177eaa9fda8398350ce3f52afaf871e1d7dc2f"
 
 [[package]]
 name = "rstest"

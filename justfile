@@ -54,7 +54,7 @@ build-bot:
 # run the clippy linter
 [group('house-keeping')]
 clippy:
-    cargo-zigbuild clippy --target {{ _host_target }}
+    cargo-zigbuild clippy --target {{ _bot_target }}
 
 # format your code
 [group('house-keeping')]

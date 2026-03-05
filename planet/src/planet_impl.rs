@@ -1,39 +1,130 @@
-use std::collections::HashMap;
-
 use robolab_bot_base::RlPlanet;
 use robolab_bot_base::planet::{BotPlanet, Direction, Node, OutgoingPaths, ShortestPath, Weight};
+use std::cmp::Ordering;
+use std::collections::{BinaryHeap, HashMap};
 #[allow(unused_imports)]
 use tracing::{debug, error, info, trace, warn};
 
-/// Contains the representation of the map and provides certain functions to manipulate or extend
-/// it according to the specifications
-#[derive(Debug, Clone, RlPlanet)]
+#[derive(Copy, Clone, Eq, PartialEq, Debug)]
+pub struct DijkstraNode {
+    pub position: Node,
+    pub current_cost: Weight,
+}
+
+impl Ord for DijkstraNode {
+    fn cmp(&self, other: &Self) -> Ordering {
+        other
+            .current_cost
+            .cmp(&self.current_cost)
+            .then_with(|| self.position.cmp(&other.position))
+    }
+}
+
+impl PartialOrd for DijkstraNode {
+    fn partial_cmp(&self, other: &Self) -> Option<Ordering> {
+        Some(self.cmp(other))
+    }
+}
+
+#[derive(Default, Debug, Clone, RlPlanet)]
 pub(super) struct Planet {
-    // paths: _,
+    paths: HashMap<Node, OutgoingPaths>,
 }
 
 impl BotPlanet for Planet {
-    // WARN: DO NOT EDIT FUNCTION SIGNATURE.
-    // You can edit the body of this function however you want but the function signature MUST NOT be changed.
     fn add_path(&mut self, start: (Node, Direction), target: (Node, Direction), weight: Weight) {
-        unimplemented!("Planet::add_path(start={start:?}, target={target:?}, weight={weight:?})")
+        let mut add_path_directional =
+            |from: (Node, Direction), to: (Node, Direction), w: Weight| {
+                self.paths
+                    .entry(from.0)
+                    .or_default()
+                    .insert(from.1, (to.0, to.1, w));
+            };
+
+        add_path_directional(start, target, weight);
+        add_path_directional(target, start, weight);
     }
 
-    // WARN: DO NOT EDIT FUNCTION SIGNATURE.
-    // You can edit the body of this function however you want but the function signature MUST NOT be changed.
     fn get_paths(&self) -> HashMap<Node, OutgoingPaths> {
-        unimplemented!("Planet::get_paths()")
+        self.paths.clone()
     }
 
-    // WARN: DO NOT EDIT FUNCTION SIGNATURE.
-    // You can edit the body of this function however you want but the function signature MUST NOT be changed.
     fn shortest_path(&self, start: Node, target: Node) -> Option<ShortestPath> {
-        unimplemented!("Planet::shortest_path(start={start:?}, target={target:?})")
+        self.astar(start, target)
     }
+}
+
+fn reconstruct_path(
+    came_from: HashMap<Node, (Node, Direction)>,
+    target_node: Node,
+) -> ShortestPath {
+    let mut path = Vec::new();
+    let mut current_node = target_node;
+
+    while let Some(&(prev_node, direction)) = came_from.get(&current_node) {
+        path.push((prev_node, direction));
+        current_node = prev_node;
+    }
+
+    path.reverse();
+    path
 }
 
 impl Planet {
     pub(crate) fn new() -> Self {
-        Self {}
+        Self::default()
+    }
+
+    fn astar(&self, start: Node, target: Node) -> Option<ShortestPath> {
+        let mut open_set = BinaryHeap::new();
+        let mut came_from: HashMap<Node, (Node, Direction)> = HashMap::new();
+        let mut current_costs: HashMap<Node, Weight> = HashMap::new();
+
+        open_set.push(DijkstraNode {
+            position: start,
+            current_cost: 0,
+        });
+        current_costs.insert(start, 0);
+
+        while let Some(DijkstraNode {
+            position,
+            current_cost,
+        }) = open_set.pop()
+        {
+            if position == target {
+                return Some(reconstruct_path(came_from, target));
+            }
+
+            if current_cost > *current_costs.get(&position).unwrap_or(&Weight::MAX) {
+                continue;
+            }
+
+            for (neighbor_pos, weight, direction) in self.get_neighbors(position) {
+                let tentative_cost = current_cost + weight;
+                let best_neighbor_cost = *current_costs.get(&neighbor_pos).unwrap_or(&Weight::MAX);
+
+                if tentative_cost < best_neighbor_cost {
+                    came_from.insert(neighbor_pos, (position, direction));
+                    current_costs.insert(neighbor_pos, tentative_cost);
+                    open_set.push(DijkstraNode {
+                        position: neighbor_pos,
+                        current_cost: tentative_cost,
+                    });
+                }
+            }
+        }
+        None
+    }
+
+    fn get_neighbors(&self, node: Node) -> Vec<(Node, Weight, Direction)> {
+        self.paths
+            .get(&node)
+            .map(|out_paths| {
+                out_paths
+                    .iter()
+                    .map(|(&dir, &(target_node, _, weight))| (target_node, weight, dir))
+                    .collect()
+            })
+            .unwrap_or_default()
     }
 }

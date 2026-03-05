@@ -2,7 +2,6 @@ use robolab_bot_base::{RlMovement, movement::BotMovement};
 #[allow(unused_imports)]
 use tracing::{debug, error, info, trace, warn};
 
-
 extern crate ev3dev_lang_rust;
 
 use ev3dev_lang_rust::Ev3Result;
@@ -32,11 +31,13 @@ impl BotMovement for Movement {
     }
 }
 
-
 impl Movement {
-    pub fn new() -> Self{
-        let large_motor = LargeMotor::get(MotorPort::OutA).unwrap();
-        large_motor.set_stop_action(LargeMotor::STOP_ACTION_BRAKE).unwrap();
+    pub fn new() -> Self {
+        let large_motor_d = LargeMotor::get(MotorPort::OutD).unwrap();
+        let large_motor_a = LargeMotor::get(MotorPort::OutA).unwrap();
+        large_motor
+            .set_stop_action(LargeMotor::STOP_ACTION_BRAKE)
+            .unwrap();
         large_motor.set_speed_sp(1050).unwrap();
         large_motor.set_duty_cycle_sp(100).unwrap();
         large_motor.run_forever().unwrap();

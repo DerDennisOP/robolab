@@ -1,5 +1,7 @@
 use robolab_bot_base::{RlCommunication, communication::BotCommunication};
 use rumqttc as mqtt;
+use serde::Serialize;
+use rumqttc::{MqttOptions, Client, QoS, Publish};
 #[allow(unused_imports)]
 use tracing::{debug, error, info, trace, warn};
 
@@ -15,8 +17,18 @@ pub(super) struct Communication {
 // WARN: You can edit this message type however you want but **the type name and visibility MUST NOT be changed**.
 //
 // Your Message type is part of the public interface of this library.
-#[derive(Clone, Debug, PartialEq)]
-pub struct Message;
+#[derive(Clone, Debug, PartialEq, Serialize)]
+pub struct Message {
+    pub from: String,
+    #[serde(rename="type")]
+    pub message_type: String,
+    pub payload: Payload
+}
+
+#[derive(Clone, Debug, PartialEq, Serialize)]
+pub struct Payload {
+    pub planetName: String
+}
 
 impl BotCommunication for Communication {
     type M = Message;
@@ -32,6 +44,9 @@ impl BotCommunication for Communication {
         topic: &str,
         mqtt_payload: &[u8],
     ) -> Result<Option<Self::M>, Box<dyn core::error::Error>> {
+
+        let message: Message = serde_json::from_slice(mqtt_payload)?;
+
         unimplemented!("Communication::on_message(topic={topic:?}, mqtt_payload={mqtt_payload:?})")
     }
 
@@ -48,7 +63,9 @@ impl BotCommunication for Communication {
         topic: &str,
         payload: Vec<u8>,
     ) -> Result<(), Box<dyn core::error::Error>> {
-        unimplemented!("Communication::publish(topic={topic:?},payload={payload:?})")
+        self.client.publish(topic, QoS::AtLeastOnce, false, payload)?;
+        Ok(())
+
     }
 }
 
@@ -56,5 +73,19 @@ impl Communication {
     /// Initializes communication module, connect to server, subscribe, etc.
     pub(crate) fn new(client: mqtt::Client, connection: mqtt::Connection) -> Self {
         Self { client, connection }
+    }
+
+    fn test_planet(&mut self, planet_name: &str) -> Result<(), Box<dyn core::error::Error>> {
+
+        let message = Message {
+            from: "client".to_string(),
+            message_type: "testPlanet".to_string(),
+            payload: Payload { planetName: planet_name.to_string() }
+        };
+
+        let message_payload = serde_json::to_string(&message).unwrap();
+
+        self.client.publish("explorer/002", QoS::AtLeastOnce,true, message_payload, )?;
+        Ok(())
     }
 }

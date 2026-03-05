@@ -12,6 +12,9 @@
   outputs = { flake-utils, nixpkgs, rust-overlay, ... }: flake-utils.lib.eachDefaultSystem (system: let
     overlays = [(import rust-overlay)];
     pkgs = import nixpkgs { inherit system overlays; };
+    pythonEnv = pkgs.python3.withPackages (ps: with ps; [
+      svgelements
+    ]);
   in {
     devShells.default = with pkgs; mkShell {
       nativeBuildInputs = [
@@ -27,6 +30,8 @@
 
         treefmt
         nixfmt
+
+        pythonEnv
       ];
 
       shellHook = ''

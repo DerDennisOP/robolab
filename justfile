@@ -68,12 +68,12 @@ test:
 
 # test communication crate
 [group('house-keeping')]
-test-local-communication:
+test-communication:
     cargo-zigbuild nextest run --target {{ _host_target }} --package communication
 
 # test planet crate
 [group('house-keeping')]
-test-local-planet:
+test-planet:
     cargo-zigbuild nextest run --target {{ _host_target }} --package planet
 
 # build & deploy your code to the robot

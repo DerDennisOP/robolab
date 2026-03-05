@@ -56,6 +56,11 @@ build-bot:
 clippy:
     cargo-zigbuild clippy --target {{ _bot_target }}
 
+# build & open documentation for this project and dependencies
+[group('house-keeping')]
+docs:
+    cargo doc --open --no-deps -p robolab-bot-base -p communication -p movement -p planet -p bot -p rumqttc -p ev3dev-lang-rust -p serde_json -p serde -p clap
+
 # format your code
 [group('house-keeping')]
 fmt:

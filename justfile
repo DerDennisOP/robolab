@@ -87,11 +87,6 @@ deploy: build-bot kill
 kill:
     -ssh robot@{{ ROBOT_IP }} robolab-kill
 
-# delete all logs on the robot
-[group('robot')]
-clean-logs:
-    ssh robot@{{ ROBOT_IP }} 'bash -c "rm logs/* -f"'
-
 # attach & follow the log of the current run
 [group('robot')]
 logcat:
@@ -101,6 +96,11 @@ logcat:
 [group('robot')]
 sync-logs:
     scp -r robot@{{ ROBOT_IP }}:logs .
+
+# delete all logs on the robot
+[group('robot')]
+clean-logs:
+    ssh robot@{{ ROBOT_IP }} 'bash -c "rm logs/* -f"'
 
 # reload the modbrick kernel module
 [group('robot')]

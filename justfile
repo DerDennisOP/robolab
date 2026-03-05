@@ -34,15 +34,11 @@ setup:
 
 [unix]
 _setup:
-    rustup override set stable
-    rustup toolchain install stable
     sh -c 'f=$(type cargo-zigbuild)' || cargo install --locked cargo-zigbuild
     sh -c 'f=$(type cargo-nextest)' || cargo install --locked cargo-nextest
 
 [windows]
 _setup:
-    rustup override set stable-gnu
-    rustup toolchain install stable-gnu
     if (-not (Get-Command cargo-zigbuild -ErrorAction SilentlyContinue)) { \
         cargo install --locked cargo-zigbuild \
     }
@@ -50,39 +46,20 @@ _setup:
         cargo install --locked cargo-nextest \
     }
 
-# build the project for local and bot architecture
-[group('building')]
-build-full: build-local build-bot
-
 # build the artifacts for your bot in release mode
 [group('building')]
 build-bot:
     cargo zigbuild --target {{ _bot_target }} --release
 
-# build against host architecture without cross compilation
-[group('building')]
-build-local:
-    cargo-zigbuild zigbuild --target {{ _host_target }}
-
-# build against host architecture without cross compilation
-[group('building')]
-build-local-communication:
-    cargo-zigbuild zigbuild --target {{ _host_target }} --package communication
-
-# build against host architecture without cross compilation
-[group('building')]
-build-local-movement:
-    cargo-zigbuild zigbuild --target {{ _host_target }} --package movement
-
-# build against host architecture without cross compilation
-[group('building')]
-build-local-planet:
-    cargo-zigbuild zigbuild --target {{ _host_target }} --package planet
-
 # run the clippy linter
 [group('house-keeping')]
 clippy:
-    cargo-zigbuild clippy --target {{ _host_target }}
+    cargo-zigbuild clippy --target {{ _bot_target }}
+
+# build & open documentation for this project and dependencies
+[group('house-keeping')]
+docs:
+    cargo doc --open --no-deps -p robolab-bot-base -p communication -p movement -p planet -p bot -p rumqttc -p ev3dev-lang-rust -p serde_json -p serde -p clap
 
 # format your code
 [group('house-keeping')]
@@ -96,34 +73,29 @@ test:
 
 # test communication crate
 [group('house-keeping')]
-test-local-communication:
+test-communication:
     cargo-zigbuild nextest run --target {{ _host_target }} --package communication
-
-# test movement crate
-[group('house-keeping')]
-test-local-movement:
-    cargo-zigbuild nextest run --target {{ _host_target }} --package movement
 
 # test planet crate
 [group('house-keeping')]
-test-local-planet:
+test-planet:
     cargo-zigbuild nextest run --target {{ _host_target }} --package planet
 
 # build & deploy your code to the robot
 [group('robot')]
-deploy: build-bot kill
+deploy: build-bot
     scp target/{{ _bot_target }}/release/bot robot@{{ ROBOT_IP }}:
-    ssh -tt robot@{{ ROBOT_IP }} ./bot
+    @just run
+
+# run your already deployed code on the bot
+[group('robot')]
+run: kill
+    ssh -tt robot@{{ ROBOT_IP }} "chmod +x ./bot && (./bot || true)"
 
 # kill the running bot
 [group('robot')]
 kill:
     -ssh robot@{{ ROBOT_IP }} robolab-kill
-
-# delete all logs on the robot
-[group('robot')]
-clean-logs:
-    ssh robot@{{ ROBOT_IP }} 'bash -c "rm logs/* -f"'
 
 # attach & follow the log of the current run
 [group('robot')]
@@ -134,6 +106,11 @@ logcat:
 [group('robot')]
 sync-logs:
     scp -r robot@{{ ROBOT_IP }}:logs .
+
+# delete all logs on the robot
+[group('robot')]
+clean-logs:
+    ssh robot@{{ ROBOT_IP }} 'bash -c "rm logs/* -f"'
 
 # reload the modbrick kernel module
 [group('robot')]

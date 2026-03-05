@@ -46,34 +46,10 @@ _setup:
         cargo install --locked cargo-nextest \
     }
 
-# build the project for local and bot architecture
-[group('building')]
-build-full: build-local build-bot
-
 # build the artifacts for your bot in release mode
 [group('building')]
 build-bot:
     cargo zigbuild --target {{ _bot_target }} --release
-
-# build against host architecture without cross compilation
-[group('building')]
-build-local:
-    cargo-zigbuild zigbuild --target {{ _host_target }}
-
-# build against host architecture without cross compilation
-[group('building')]
-build-local-communication:
-    cargo-zigbuild zigbuild --target {{ _host_target }} --package communication
-
-# build against host architecture without cross compilation
-[group('building')]
-build-local-movement:
-    cargo-zigbuild zigbuild --target {{ _host_target }} --package movement
-
-# build against host architecture without cross compilation
-[group('building')]
-build-local-planet:
-    cargo-zigbuild zigbuild --target {{ _host_target }} --package planet
 
 # run the clippy linter
 [group('house-keeping')]
@@ -94,11 +70,6 @@ test:
 [group('house-keeping')]
 test-local-communication:
     cargo-zigbuild nextest run --target {{ _host_target }} --package communication
-
-# test movement crate
-[group('house-keeping')]
-test-local-movement:
-    cargo-zigbuild nextest run --target {{ _host_target }} --package movement
 
 # test planet crate
 [group('house-keeping')]

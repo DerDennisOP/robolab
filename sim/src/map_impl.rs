@@ -4,7 +4,7 @@ use movement::movement_impl::Color;
 use robolab_bot_base::planet::{Direction, Node};
 
 const PATH_WIDTH: f32 = 12.5;
-const GRID_SPACE: f32 = 500.;
+const GRID_SPACE: f32 = 235.;
 const NODE_SIZE: f32 = 50.;
 
 pub type MapNode = (Node, Color);
@@ -12,8 +12,8 @@ pub type MapSpline = Vec<Node>;
 
 #[derive(Default, Debug, Clone)]
 pub(super) struct Map {
-    start: Option<(Node, Direction)>,
-    gridsize: Node,
+    pub start: Option<(Node, Direction)>,
+    pub gridsize: Node,
     nodes: Vec<MapNode>,
     edges: Vec<MapSpline>,
 }
@@ -44,7 +44,7 @@ impl Map {
         self.gridsize = map_dump.get_gridsize();
     }
 
-    fn get_render_factor(&self) -> f32 {
+    pub fn get_render_factor(&self) -> f32 {
         if self.gridsize.0 == 0 || self.gridsize.1 == 0 {
             panic!("Gridsize can't be zero");
         }
@@ -77,7 +77,7 @@ impl Map {
             size_factor * GRID_SPACE * self.gridsize.1 as f32,
             LIGHTGRAY,
         );
-        let size_factor = self.get_render_factor() * 2.;
+        // let size_factor = self.get_render_factor() * 2.;
 
         for edge in self.edges.iter() {
             let points = edge

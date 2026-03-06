@@ -8,6 +8,6 @@ pub mod movement_impl;
 
 pub fn create_movement() -> Box<dyn BotMovement> {
     let mut movement = movement_impl::Movement::new();
-    movement.fw();
+    // movement.fw();
     Box::new(movement)
 }

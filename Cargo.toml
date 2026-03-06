@@ -27,6 +27,5 @@ serde = { version = "1.0.228", features = ["derive"] }
 serde_json = { version = "1.0.149", features = ["preserve_order"] }
 tracing = { version = "0.1.44", features = ["log"] }
 uuid = { version = "1.21.0", default-features = false, features = ["v7", "std"] }
-macroquad = "0.4"
 # use only for dev-dependencies
 rstest = "0.26.1"

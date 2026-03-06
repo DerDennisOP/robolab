@@ -4,7 +4,7 @@ use tracing::{debug, error, info, trace, warn};
 
 extern crate ev3dev_lang_rust;
 //non native imports
-use crate::motor::{BotMotor, MotorSide, Motors};
+use crate::motor::{BotMotor, MotorSide, Motors, MockMotors};
 use ev3dev_lang_rust::Ev3Result;
 
 use std::{thread, time::Duration};
@@ -28,9 +28,15 @@ pub enum Color {
 /// Contains the hardware (motors, sensors) of the robot and
 /// also provides calculation methods for "Odometry"
 
-#[derive(Debug, Clone, RlMovement)]
+#[cfg(not(feature = "mock"))]
+type BotMotors = Motors;
+
+#[cfg(feature = "mock")]
+type BotMotors = MockMotors;
+
+#[derive(RlMovement)]
 pub(super) struct Movement {
-    motors: Motors,
+    motors: Box<dyn BotMotor>,
 }
 
 impl BotMovement for Movement {
@@ -52,7 +58,7 @@ impl BotMovement for Movement {
 
 impl Movement {
     pub fn new() -> Self {
-        let mut motors = Motors::new();
+        let mut motors = Box::new(BotMotors::new());
         motors.setup();
         //Self::write();
 
@@ -87,7 +93,6 @@ impl Movement {
         self.bw();
     }
     pub fn fw(&mut self) {
-        self.motors.setup();
         self.motors.set_speed(100, MotorSide::Both);
         thread::sleep(Duration::from_secs(60));
         self.motors.stop(MotorSide::Both);

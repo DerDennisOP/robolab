@@ -7,10 +7,9 @@ license.workspace = true
 
 # DO NOT EDIT
 [dependencies]
-splines = "5.0"
-macroquad.workspace = true
+macroquad = "0.4"
+movement = { path = '../movement', features = ["mock"] }
 communication.workspace = true
-movement.workspace = true
 planet.workspace = true
 robolab-bot-base.workspace = true
 

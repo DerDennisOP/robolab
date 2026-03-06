@@ -2,6 +2,8 @@ use robolab_bot_base::{RlCommunication, communication::BotCommunication};
 use rumqttc as mqtt;
 use rumqttc::{Client, MqttOptions, Publish, QoS};
 use serde::{Deserialize, Serialize};
+use std::fmt::Formatter;
+use std::{fmt, time};
 #[allow(unused_imports)]
 use tracing::{debug, error, info, trace, warn};
 
@@ -26,6 +28,7 @@ pub struct Message {
 }
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
 pub struct Payload {
     pub planet_name: String,
     pub message: Option<String>,
@@ -39,15 +42,30 @@ pub struct Payload {
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub enum MessageType {
-    testPlanet,
-    ready,
-    targetReached,
-    explorationCompleted,
-    pathSelect,
-    path,
-    pathUnveiled,
-    target,
+    TestPlanet,
+    Ready,
+    TargetReached,
+    ExplorationCompleted,
+    PathSelect,
+    Path,
+    PathUnveiled,
+    Target,
+    Notice,
 }
+
+#[derive(Debug)]
+pub enum EasyError {
+    Connection(mqtt::ConnectionError),
+    Recv(mqtt::RecvError),
+    RecvTimeout(mqtt::RecvTimeoutError),
+}
+
+impl fmt::Display for EasyError {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        write!(f, "{:?}", self)
+    }
+}
+impl std::error::Error for EasyError {}
 
 impl BotCommunication for Communication {
     type M = Message;
@@ -55,7 +73,30 @@ impl BotCommunication for Communication {
         &mut self,
         timeout: std::time::Duration,
     ) -> Result<Option<mqtt::Publish>, Box<dyn core::error::Error>> {
-        unimplemented!("Communication::receive_message(timeout={timeout:?})")
+        use mqtt::{Event, Incoming, Outgoing};
+        use tracing::*;
+
+        let received_data = self
+            .connection
+            .recv_timeout(timeout)
+            .map_err(EasyError::RecvTimeout)?;
+        let event = received_data.map_err(EasyError::Connection)?;
+
+        match event {
+            Event::Incoming(Incoming::Publish(mqtt_msg)) => {
+                trace!("raw {mqtt_msg:?}");
+
+                return Ok(Some(mqtt_msg));
+            }
+
+            Event::Outgoing(Outgoing::PingReq | Outgoing::PingResp)
+            | Event::Incoming(Incoming::PingReq | Incoming::PingResp) => {
+                return Ok(None);
+            }
+
+            event => trace!("rumqttc: received event: {:?}", event),
+        }
+        Ok(None)
     }
 
     fn parse_message(
@@ -68,7 +109,7 @@ impl BotCommunication for Communication {
     }
 
     fn subscribe(&mut self, topic: &str) -> Result<(), Box<dyn core::error::Error>> {
-        self.client.subscribe(topic, QoS::AtLeastOnce)?;
+        self.client.subscribe(topic, QoS::AtMostOnce)?;
         Ok(())
     }
 
@@ -83,7 +124,7 @@ impl BotCommunication for Communication {
         payload: Vec<u8>,
     ) -> Result<(), Box<dyn core::error::Error>> {
         self.client
-            .publish(topic, QoS::AtLeastOnce, false, payload)?;
+            .publish(topic, QoS::AtMostOnce, false, payload)?;
         Ok(())
     }
 }
@@ -91,13 +132,21 @@ impl BotCommunication for Communication {
 impl Communication {
     /// Initializes communication module, connect to server, subscribe, etc.
     pub(crate) fn new(client: mqtt::Client, connection: mqtt::Connection) -> Self {
-        Self { client, connection }
+        let mut comm = Self { client, connection };
+
+        //topic subscribe
+        comm.subscribe("explorer/002")
+            .expect("failed to subscribe explorer/002");
+
+        //loop test
+        comm.run_test_planet();
+        comm
     }
 
     fn test_planet(&mut self, planet_name: &str) -> Result<(), Box<dyn core::error::Error>> {
         let message = Message {
             from: "client".to_string(),
-            message_type: MessageType::testPlanet,
+            message_type: MessageType::TestPlanet,
             payload: Some(Payload {
                 planet_name: planet_name.to_string(),
                 message: None,
@@ -110,9 +159,42 @@ impl Communication {
         };
 
         let message_payload = serde_json::to_string(&message).unwrap();
+        println!("Sending: {}", message_payload);
 
         self.client
-            .publish("explorer/002", QoS::AtLeastOnce, true, message_payload)?;
+            .publish("explorer/002", QoS::AtMostOnce, false, message_payload)?;
         Ok(())
+    }
+
+    pub fn run_test_planet(&mut self) {
+        use std::time::Duration;
+
+        //set Planet
+        self.test_planet("Mebi");
+        println!("test planet sent");
+
+        loop {
+            match self.receive_message(Duration::from_millis(100)) {
+                Ok(Some(publish)) => {
+                    println!("Topic: {}", publish.topic);
+                    println!("Payload: {}", String::from_utf8_lossy(&publish.payload));
+
+                    match self.parse_message(&publish.topic, &publish.payload) {
+                        Ok(Some(message)) => {
+                            println!("MQTT message parsed: {:?}", message);
+                        }
+                        Ok(None) => {}
+                        Err(err) => {
+                            println!("MQTT message parse error: {:?}", err);
+                        }
+                    }
+                }
+
+                Ok(None) => {}
+                Err(err) => {
+                    println!("MQTT message receive error: {:?}", err);
+                }
+            }
+        }
     }
 }

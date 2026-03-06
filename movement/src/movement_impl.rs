@@ -54,9 +54,7 @@ impl Movement {
     pub fn new() -> Self {
         let mut motors = Motors::new();
         motors.setup();
-        motors.set_speed(100, MotorSide::Both);
-        thread::sleep(Duration::from_secs(1));
-        motors.stop(MotorSide::Both);
+        //Self::write();
 
         Self { motors }
     }
@@ -75,23 +73,12 @@ impl Movement {
         let path = format!("{}.txt", farbe.trim());
         let mut file = File::create(path).unwrap();
 
-        println!("{:?}", &file);
-        println!("{:?}", &file);
-        for _ in 1..=20 {
+        for _ in 1..=100 {
             let rgb: (i32, i32, i32) = Self::get_color();
-            /* zu eh, muss zuerst kalibriert  werden
-            let mut file;
-            match &rgb{
-                _ if &rgb.0 > &rgb.2 => rot
-                _ if &rgb.0 < &rgb.2 => blau
-                _ if &rgb.0 <= &10 && &rgb.2 <= &10 => schwarz
-                _ => weiß
-            };
-            */
-            let rgb_arr: [u8; 3] = [(rgb.0) as u8, (rgb.1) as u8, (rgb.2) as u8];
-            file.write_all(&rgb_arr);
+            let rgb_str = format!("{} {} {}\n", rgb.0, rgb.1, rgb.2);
+            file.write_all(&rgb_str.as_bytes());
 
-            thread::sleep(Duration::from_millis(500));
+            thread::sleep(Duration::from_millis(200));
         }
     }
     pub fn follow_line(&mut self) {
@@ -102,7 +89,7 @@ impl Movement {
     pub fn fw(&mut self) {
         self.motors.setup();
         self.motors.set_speed(100, MotorSide::Both);
-        thread::sleep(Duration::from_secs(1));
+        thread::sleep(Duration::from_secs(60));
         self.motors.stop(MotorSide::Both);
     }
     pub fn bw(&mut self) {}

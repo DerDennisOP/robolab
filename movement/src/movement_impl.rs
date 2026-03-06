@@ -4,8 +4,8 @@ use tracing::{debug, error, info, trace, warn};
 
 extern crate ev3dev_lang_rust;
 //non native imports
+use crate::motor::{BotMotor, MotorSide, Motors};
 use ev3dev_lang_rust::Ev3Result;
-use crate::motor::Motors;
 
 use std::{thread, time::Duration};
 
@@ -52,12 +52,13 @@ impl BotMovement for Movement {
 
 impl Movement {
     pub fn new() -> Self {
-        Self::follow_line();
-        let motors = Motors::new();
+        let mut motors = Motors::new();
+        motors.setup();
+        motors.set_speed(100, MotorSide::Both);
+        thread::sleep(Duration::from_secs(1));
+        motors.stop(MotorSide::Both);
 
-        Self {
-            motors
-        }
+        Self { motors }
     }
     pub fn get_color() -> (i32, i32, i32) {
         let color_sensor = ColorSensor::find().unwrap();
@@ -93,32 +94,17 @@ impl Movement {
             thread::sleep(Duration::from_millis(500));
         }
     }
-    pub fn follow_line(){
-        let line = Self::get_color();
-       
+    pub fn follow_line(&mut self) {
+        let _line = Self::get_color();
+        self.fw();
+        self.bw();
     }
-    pub fn fw(){
-        let max_speed: i32 = 0;
-        let motor_a = LargeMotor::get(MotorPort::OutA).unwrap();
-        let motor_d = LargeMotor::get(MotorPort::OutD).unwrap();
-
-        motor_a.set_stop_action(LargeMotor::STOP_ACTION_BRAKE).unwrap();
-        motor_d.set_stop_action(LargeMotor::STOP_ACTION_BRAKE).unwrap();
-
-        motor_a.set_speed_sp(max_speed).unwrap();
-        motor_d.set_speed_sp(max_speed).unwrap();
-
-        motor_a.set_duty_cycle_sp(1).unwrap();
-        motor_d.set_duty_cycle_sp(1).unwrap();
-
-        motor_a.run_forever().unwrap();
-        motor_d.run_forever().unwrap();
-
+    pub fn fw(&mut self) {
+        self.motors.setup();
+        self.motors.set_speed(100, MotorSide::Both);
         thread::sleep(Duration::from_secs(1));
-
-        motor_a.stop().unwrap();
-        motor_d.stop().unwrap();
-
+        self.motors.stop(MotorSide::Both);
     }
-    pub fn scan_nodes(){}
+    pub fn bw(&mut self) {}
+    pub fn scan_nodes() {}
 }

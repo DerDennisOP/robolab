@@ -9,7 +9,7 @@ pub enum MotorSide {
 
 pub trait BotMotor {
     fn setup(&mut self);
-    fn set_speed(&mut self, speed: i64, side: MotorSide);
+    fn set_speed(&mut self, speed: i32, side: MotorSide);
     fn stop(&mut self, side: MotorSide);
 }
 
@@ -30,22 +30,41 @@ impl Motors {
 
 impl BotMotor for Motors {
     fn setup(&mut self) {
-        
+        self.motor_left
+            .set_stop_action(LargeMotor::STOP_ACTION_BRAKE);
+        self.motor_right
+            .set_stop_action(LargeMotor::STOP_ACTION_BRAKE);
+        self.motor_left.set_speed_sp(1050);
+        self.motor_right.set_speed_sp(1050);
     }
 
-    fn set_speed(&mut self, speed: i64, side: MotorSide) {
-        
+    fn set_speed(&mut self, speed: i32, side: MotorSide) {
+        if side == MotorSide::Left || side == MotorSide::Both {
+            self.motor_left.set_duty_cycle_sp(speed);
+            self.motor_left.run_forever();
+        }
+
+        if side == MotorSide::Right || side == MotorSide::Both {
+            self.motor_right.set_duty_cycle_sp(speed);
+            self.motor_right.run_forever();
+        }
     }
 
     fn stop(&mut self, side: MotorSide) {
-        
+        if side == MotorSide::Left || side == MotorSide::Both {
+            self.motor_left.stop();
+        }
+
+        if side == MotorSide::Right || side == MotorSide::Both {
+            self.motor_right.stop();
+        }
     }
 }
 
 #[derive(Debug, Clone, Default)]
 pub struct MockMotors {
-    motor_left: i64,
-    motor_right: i64,
+    motor_left: i32,
+    motor_right: i32,
     active: bool,
 }
 
@@ -66,7 +85,7 @@ impl BotMotor for MockMotors {
         self.active = true;
     }
 
-    fn set_speed(&mut self, speed: i64, side: MotorSide) {
+    fn set_speed(&mut self, speed: i32, side: MotorSide) {
         if side == MotorSide::Left || side == MotorSide::Both {
             self.motor_left = speed;
         }

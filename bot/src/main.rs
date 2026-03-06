@@ -12,4 +12,5 @@ pub fn main() {
     let mut _m = movement::create_movement();
     let mut _p = planet::create_planet();
     println!("Hello from bot!");
+    //m.follow_line();
 }

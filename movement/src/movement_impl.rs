@@ -51,7 +51,6 @@ impl BotMovement for Movement {
 
 impl Movement {
     pub fn new() -> Self {
-        //Self::write();
         Self::follow_line();
         Self
     }

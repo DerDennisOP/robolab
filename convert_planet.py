@@ -9,6 +9,8 @@ filename = parser.parse_args().filename
 
 svg = list(SVG.parse(filename).elements())[3:-3]
 
+scaling_factor = (svg[0].points[0].y - svg[1].points[0].y) / 50
+
 while True:
     if isinstance(svg[0], Polyline):
         svg.pop(0)
@@ -69,14 +71,13 @@ while True:
 
 svg = [x for x in svg if not isinstance(x, Circle)]
 
-
 nodes = []
 edges = []
 
 def points_to_int(points):
     out = []
     for p in points:
-        out.append([p.x, p.y])
+        out.append([p.x * scaling_factor, p.y * scaling_factor])
     return out
 
 for x in svg:
@@ -97,7 +98,7 @@ for x in svg:
 
     edges.append(points_to_int(x.points))
 
-start = None
+start = (0, 0)
 for i, x in enumerate(svg):
     if not isinstance(x, Polygon):
         continue
@@ -124,12 +125,33 @@ for i, x in enumerate(svg):
 
     start = (points_to_int(x.points)[0], direction)
 
+gridsize_text = []
+
+for x in svg:
+    if (not isinstance(x, Text)) or x.fill != "#a3a3a3":
+        gridsize_text = []
+        continue
+
+    gridsize_text.append(x)
+
+gridsize_text_rows = (gridsize_text[0].x, gridsize_text[-1].y)
+gridsize = [-1, -1]
+
+for x in gridsize_text:
+    if x.x == gridsize_text_rows[0]:
+        gridsize[1] += 1
+
+    if x.y == gridsize_text_rows[1]:
+        gridsize[0] += 1
+
 print(f"Start found: {start[1]}")
+print(f"Grid Size: {gridsize[0]} x {gridsize[1]}")
 print(f"Nodes found: {len(nodes)}")
 print(f"Edges found: {len(edges)}")
 
 out_dict = {
     "start": start,
+    "gridsize": gridsize,
     "nodes": nodes,
     "edges": edges
 }

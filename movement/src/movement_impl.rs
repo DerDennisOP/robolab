@@ -5,7 +5,7 @@ use tracing::{debug, error, info, trace, warn};
 extern crate ev3dev_lang_rust;
 //non native imports
 use ev3dev_lang_rust::Ev3Result;
-use ev3dev_lang_rust::motors::{LargeMotor, MotorPort};
+use crate::motor::Motors;
 
 use std::{thread, time::Duration};
 
@@ -16,7 +16,7 @@ use std::io::Write;
 
 use std::io;
 //-------------------
-#[derive(Default, Debug, Clone)]
+#[derive(Default, Debug, Clone, PartialEq, Eq)]
 pub enum Color {
     Black = 0,
     #[default]
@@ -29,8 +29,9 @@ pub enum Color {
 /// also provides calculation methods for "Odometry"
 
 #[derive(Debug, Clone, RlMovement)]
-#[allow(dead_code)]
-pub(super) struct Movement;
+pub(super) struct Movement {
+    motors: Motors,
+}
 
 impl BotMovement for Movement {
     // WARN: DO NOT EDIT FUNCTION SIGNATURE.
@@ -52,7 +53,11 @@ impl BotMovement for Movement {
 impl Movement {
     pub fn new() -> Self {
         Self::follow_line();
-        Self
+        let motors = Motors::new(MotorPort::OutA, MotorPort::OutD);
+
+        Self {
+            motors
+        }
     }
     pub fn get_color() -> (i32, i32, i32) {
         let color_sensor = ColorSensor::find().unwrap();

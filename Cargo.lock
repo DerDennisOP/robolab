@@ -715,11 +715,9 @@ name = "mock"
 version = "0.0.0"
 dependencies = [
  "clap",
- "macroquad",
  "rstest",
  "serde",
  "serde_json",
- "splines",
  "tracing",
 ]
 
@@ -1184,6 +1182,8 @@ dependencies = [
  "robolab-bot-base",
  "rstest",
  "serde",
+ "serde_json",
+ "splines",
  "tracing",
 ]
 

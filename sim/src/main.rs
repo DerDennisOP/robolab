@@ -1,12 +1,17 @@
+mod map_impl;
+mod map_parser;
+
 use macroquad::prelude::*;
+use map_impl::Map;
 
 extern crate communication;
-// extern crate movement;
 extern crate mock;
+extern crate movement;
 extern crate planet;
 
 #[macroquad::main("RobolabMock")]
 pub async fn main() {
+    let mut map = Map::new();
     let mut _v = mock::create_mock();
     let mut _c = communication::create_communication();
     // let mut _m = movement::create_movement();
@@ -16,10 +21,7 @@ pub async fn main() {
     loop {
         clear_background(RED);
 
-        draw_line(40.0, 40.0, 100.0, 200.0, 15.0, BLUE);
-        draw_rectangle(screen_width() / 2.0 - 60.0, 100.0, 120.0, 60.0, GREEN);
-        draw_circle(screen_width() - 30.0, screen_height() - 30.0, 15.0, YELLOW);
-        draw_text("HELLO", 20.0, 20.0, 20.0, DARKGRAY);
+        map.render();
 
         next_frame().await
     }

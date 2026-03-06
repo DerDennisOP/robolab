@@ -31,12 +31,18 @@
         treefmt
         nixfmt
 
+        libx11
+
         pythonEnv
       ];
 
       shellHook = ''
         export PATH=${pkgs.rust-analyzer}/bin:$PATH
         export RUST_LOG=info
+        export LD_LIBRARY_PATH="$LD_LIBRARY_PATH:${
+          with pkgs;
+          pkgs.lib.makeLibraryPath [ libGL xorg.libX11 xorg.libXi libxkbcommon ]
+        }"
       '';
     };
   });

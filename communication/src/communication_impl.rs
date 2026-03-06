@@ -45,7 +45,7 @@ impl BotCommunication for Communication {
         mqtt_payload: &[u8],
     ) -> Result<Option<Self::M>, Box<dyn core::error::Error>> {
 
-        let message: Message = serde_json::from_slice(mqtt_payload)?;
+        // let message: Message = serde_json::from_slice(mqtt_payload)?;
 
         unimplemented!("Communication::on_message(topic={topic:?}, mqtt_payload={mqtt_payload:?})")
     }

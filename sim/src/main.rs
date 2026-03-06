@@ -2,8 +2,8 @@ use macroquad::prelude::*;
 
 extern crate communication;
 // extern crate movement;
-extern crate planet;
 extern crate mock;
+extern crate planet;
 
 #[macroquad::main("RobolabMock")]
 pub async fn main() {

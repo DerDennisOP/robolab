@@ -59,23 +59,27 @@ impl Movement {
         large_motor_a.run_forever().unwrap();
         thread::sleep(Duration::from_secs(3));
         large_motor_a.stop().unwrap();
-        
+
         Self::write();
-        
+
         Self
     }
-    pub fn get_color() -> (i32, i32, i32){
+    pub fn get_color() -> (i32, i32, i32) {
         let color_sensor = ColorSensor::find().unwrap();
         color_sensor.set_mode_rgb_raw().unwrap();
         color_sensor.get_rgb().unwrap()
     }
     pub fn write() {
         //schreibt nicht einsehbare .txt auf den bot
-        println!("Welche farbe kalibrieren? [rot, blau, schwarz, weiß]: ");
-        let mut input = String::new();
-        let farbe = io::stdin().read_line(&mut input).expect("Konnte nicht gelesen werden");
-        
-        let mut file = File::create(format!("{farbe}.txt")).unwrap();
+        println!("Welche farbe kalibrieren? [rot, blau, schwarz, weiss]: ");
+        let mut farbe = String::new();
+        io::stdin()
+            .read_line(&mut farbe)
+            .expect("Konnte nicht gelesen werden");
+        let path = format!("{}.txt", farbe.trim());
+        let mut file = File::create(path).unwrap();
+
+        println!("{:?}", &file);
         println!("{:?}", &file);
         for cycle in 1..=20 {
             let rgb: (i32, i32, i32) = Self::get_color();
@@ -88,7 +92,8 @@ impl Movement {
                 _ => weiß
             };
             */
-            file.write_all(b"{rgb}");
+            let rgb_arr: [u8; 3] = [(rgb.0) as u8, (rgb.1) as u8, (rgb.2) as u8];
+            file.write_all(&rgb_arr);
 
             thread::sleep(Duration::from_millis(500));
         }

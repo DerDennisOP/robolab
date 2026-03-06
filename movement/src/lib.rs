@@ -3,7 +3,7 @@ use robolab_bot_base::movement::BotMovement;
 #[cfg(test)]
 mod tests;
 
-mod movement_impl;
+pub mod movement_impl;
 
 pub fn create_movement() -> Box<dyn BotMovement> {
     let movement = movement_impl::Movement::new();

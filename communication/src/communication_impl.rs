@@ -1,7 +1,7 @@
 use robolab_bot_base::{RlCommunication, communication::BotCommunication};
 use rumqttc as mqtt;
+use rumqttc::{Client, MqttOptions, Publish, QoS};
 use serde::Serialize;
-use rumqttc::{MqttOptions, Client, QoS, Publish};
 #[allow(unused_imports)]
 use tracing::{debug, error, info, trace, warn};
 
@@ -20,14 +20,14 @@ pub(super) struct Communication {
 #[derive(Clone, Debug, PartialEq, Serialize)]
 pub struct Message {
     pub from: String,
-    #[serde(rename="type")]
+    #[serde(rename = "type")]
     pub message_type: String,
-    pub payload: Payload
+    pub payload: Payload,
 }
 
 #[derive(Clone, Debug, PartialEq, Serialize)]
 pub struct Payload {
-    pub planetName: String
+    pub planetName: String,
 }
 
 impl BotCommunication for Communication {
@@ -44,7 +44,6 @@ impl BotCommunication for Communication {
         topic: &str,
         mqtt_payload: &[u8],
     ) -> Result<Option<Self::M>, Box<dyn core::error::Error>> {
-
         // let message: Message = serde_json::from_slice(mqtt_payload)?;
 
         unimplemented!("Communication::on_message(topic={topic:?}, mqtt_payload={mqtt_payload:?})")
@@ -63,9 +62,9 @@ impl BotCommunication for Communication {
         topic: &str,
         payload: Vec<u8>,
     ) -> Result<(), Box<dyn core::error::Error>> {
-        self.client.publish(topic, QoS::AtLeastOnce, false, payload)?;
+        self.client
+            .publish(topic, QoS::AtLeastOnce, false, payload)?;
         Ok(())
-
     }
 }
 
@@ -76,16 +75,18 @@ impl Communication {
     }
 
     fn test_planet(&mut self, planet_name: &str) -> Result<(), Box<dyn core::error::Error>> {
-
         let message = Message {
             from: "client".to_string(),
             message_type: "testPlanet".to_string(),
-            payload: Payload { planetName: planet_name.to_string() }
+            payload: Payload {
+                planetName: planet_name.to_string(),
+            },
         };
 
         let message_payload = serde_json::to_string(&message).unwrap();
 
-        self.client.publish("explorer/002", QoS::AtLeastOnce,true, message_payload, )?;
+        self.client
+            .publish("explorer/002", QoS::AtLeastOnce, true, message_payload)?;
         Ok(())
     }
 }

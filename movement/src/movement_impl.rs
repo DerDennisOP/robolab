@@ -60,7 +60,7 @@ impl Movement {
         thread::sleep(Duration::from_secs(3));
         large_motor_a.stop().unwrap();
 
-        Self::write();
+        //Self::write();
 
         Self
     }
@@ -97,5 +97,14 @@ impl Movement {
 
             thread::sleep(Duration::from_millis(500));
         }
+    }
+    pub fn follow_line(){
+        let line = get_color();
+        match line{
+            _ if line.0 > line.2 => todo!("Rote Node"),
+            _ if line.0 <= line.2 => todo!("Blaue Node"),
+            _ if line.0 <= 20 && line.2 <= 20 => todo!("Schwarze Linie"),
+            _ => todo!("Weiße Plane")
+        };
     }
 }

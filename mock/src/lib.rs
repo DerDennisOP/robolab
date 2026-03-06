@@ -1,5 +1,3 @@
-
-
 // #[cfg(test)]
 // mod tests;
 
@@ -10,4 +8,3 @@ pub fn create_mock() -> Box<mock_impl::Mock> {
 
     Box::new(mock)
 }
-

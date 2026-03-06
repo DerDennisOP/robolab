@@ -3,12 +3,28 @@ use robolab_bot_base::{RlMovement, movement::BotMovement};
 use tracing::{debug, error, info, trace, warn};
 
 extern crate ev3dev_lang_rust;
-
+//non native imports
 use ev3dev_lang_rust::Ev3Result;
 use ev3dev_lang_rust::motors::{LargeMotor, MotorPort};
 
 use std::{thread, time::Duration};
 
+use ev3dev_lang_rust::sensors::ColorSensor;
+
+use std::fs::File;
+use std::io::Write;
+
+use std::io;
+//-------------------
+#[derive(Default, Debug, Clone)]
+pub enum Color {
+    Black = 0,
+    #[default]
+    White = 1,
+    Red = 2,
+    Blue = 3,
+}
+//-------------------
 /// Contains the hardware (motors, sensors) of the robot and
 /// also provides calculation methods for "Odometry"
 #[derive(Debug, Clone, RlMovement)]
@@ -38,12 +54,43 @@ impl Movement {
         large_motor_a
             .set_stop_action(LargeMotor::STOP_ACTION_BRAKE)
             .unwrap();
-        large_motor_a.set_speed_sp(1050).unwrap();
-        large_motor_a.set_duty_cycle_sp(100).unwrap();
+        large_motor_a.set_speed_sp(0).unwrap();
+        large_motor_a.set_duty_cycle_sp(0).unwrap();
         large_motor_a.run_forever().unwrap();
         thread::sleep(Duration::from_secs(3));
         large_motor_a.stop().unwrap();
-
+        
+        Self::write();
+        
         Self
+    }
+    pub fn get_color() -> (i32, i32, i32){
+        let color_sensor = ColorSensor::find().unwrap();
+        color_sensor.set_mode_rgb_raw().unwrap();
+        color_sensor.get_rgb().unwrap()
+    }
+    pub fn write() {
+        //schreibt nicht einsehbare .txt auf den bot
+        println!("Welche farbe kalibrieren? [rot, blau, schwarz, weiß]: ");
+        let mut input = String::new();
+        let farbe = io::stdin().read_line(&mut input).expect("Konnte nicht gelesen werden");
+        
+        let mut file = File::create(format!("{farbe}.txt")).unwrap();
+        println!("{:?}", &file);
+        for cycle in 1..=20 {
+            let rgb: (i32, i32, i32) = Self::get_color();
+            /* zu eh, muss zuerst kalibriert  werden
+            let mut file;
+            match &rgb{
+                _ if &rgb.0 > &rgb.2 => rot
+                _ if &rgb.0 < &rgb.2 => blau
+                _ if &rgb.0 <= &10 && &rgb.2 <= &10 => schwarz
+                _ => weiß
+            };
+            */
+            file.write_all(b"{rgb}");
+
+            thread::sleep(Duration::from_millis(500));
+        }
     }
 }

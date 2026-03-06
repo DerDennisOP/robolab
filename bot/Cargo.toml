@@ -7,11 +7,9 @@ license.workspace = true
 
 # DO NOT EDIT
 [dependencies]
-macroquad.workspace = true
 communication.workspace = true
 movement.workspace = true
 planet.workspace = true
-mock.workspace = true
 robolab-bot-base.workspace = true
 
 # extra

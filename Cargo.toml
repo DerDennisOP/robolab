@@ -1,7 +1,7 @@
 # DO NOT EDIT
 [workspace]
 resolver = "3"
-members = ["communication", "movement", "planet", "bot"]
+members = ["communication", "movement", "planet", "bot", "mock", "sim"]
 default-members = ["bot"]
 
 [workspace.package]

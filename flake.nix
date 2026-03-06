@@ -41,7 +41,7 @@
         export RUST_LOG=info
         export LD_LIBRARY_PATH="$LD_LIBRARY_PATH:${
           with pkgs;
-          pkgs.lib.makeLibraryPath [ libGL xorg.libX11 xorg.libXi libxkbcommon ]
+          pkgs.lib.makeLibraryPath [ libGL libx11 libxi libxkbcommon ]
         }"
       '';
     };

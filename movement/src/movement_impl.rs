@@ -27,7 +27,9 @@ pub enum Color {
 //-------------------
 /// Contains the hardware (motors, sensors) of the robot and
 /// also provides calculation methods for "Odometry"
+
 #[derive(Debug, Clone, RlMovement)]
+#[allow(dead_code)]
 pub(super) struct Movement;
 
 impl BotMovement for Movement {
@@ -49,19 +51,7 @@ impl BotMovement for Movement {
 
 impl Movement {
     pub fn new() -> Self {
-        let large_motor_d = LargeMotor::get(MotorPort::OutD).unwrap();
-        let large_motor_a = LargeMotor::get(MotorPort::OutA).unwrap();
-        large_motor_a
-            .set_stop_action(LargeMotor::STOP_ACTION_BRAKE)
-            .unwrap();
-        large_motor_a.set_speed_sp(0).unwrap();
-        large_motor_a.set_duty_cycle_sp(0).unwrap();
-        large_motor_a.run_forever().unwrap();
-        thread::sleep(Duration::from_secs(3));
-        large_motor_a.stop().unwrap();
-
-        Self::write();
-
+        Self::follow_line();
         Self
     }
     pub fn get_color() -> (i32, i32, i32) {
@@ -81,7 +71,7 @@ impl Movement {
 
         println!("{:?}", &file);
         println!("{:?}", &file);
-        for cycle in 1..=20 {
+        for _ in 1..=20 {
             let rgb: (i32, i32, i32) = Self::get_color();
             /* zu eh, muss zuerst kalibriert  werden
             let mut file;
@@ -98,4 +88,32 @@ impl Movement {
             thread::sleep(Duration::from_millis(500));
         }
     }
+    pub fn follow_line(){
+        let line = Self::get_color();
+       
+    }
+    pub fn fw(){
+        let max_speed: i32 = 0;
+        let motor_a = LargeMotor::get(MotorPort::OutA).unwrap();
+        let motor_d = LargeMotor::get(MotorPort::OutD).unwrap();
+
+        motor_a.set_stop_action(LargeMotor::STOP_ACTION_BRAKE).unwrap();
+        motor_d.set_stop_action(LargeMotor::STOP_ACTION_BRAKE).unwrap();
+
+        motor_a.set_speed_sp(max_speed).unwrap();
+        motor_d.set_speed_sp(max_speed).unwrap();
+
+        motor_a.set_duty_cycle_sp(1).unwrap();
+        motor_d.set_duty_cycle_sp(1).unwrap();
+
+        motor_a.run_forever().unwrap();
+        motor_d.run_forever().unwrap();
+
+        thread::sleep(Duration::from_secs(1));
+
+        motor_a.stop().unwrap();
+        motor_d.stop().unwrap();
+
+    }
+    pub fn scan_nodes(){}
 }

@@ -53,7 +53,7 @@ impl BotMovement for Movement {
 impl Movement {
     pub fn new() -> Self {
         Self::follow_line();
-        let motors = Motors::new(MotorPort::OutA, MotorPort::OutD);
+        let motors = Motors::new();
 
         Self {
             motors

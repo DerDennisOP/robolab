@@ -711,17 +711,6 @@ dependencies = [
 ]
 
 [[package]]
-name = "mock"
-version = "0.0.0"
-dependencies = [
- "clap",
- "rstest",
- "serde",
- "serde_json",
- "tracing",
-]
-
-[[package]]
 name = "movement"
 version = "0.0.0"
 dependencies = [
@@ -1176,7 +1165,6 @@ dependencies = [
  "clap",
  "communication",
  "macroquad",
- "mock",
  "movement",
  "planet",
  "robolab-bot-base",

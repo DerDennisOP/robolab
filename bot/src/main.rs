@@ -1,7 +1,7 @@
 extern crate brain;
 
-use robolab_bot_base::setup;
 use brain::brain_impl::Brain;
+use robolab_bot_base::setup;
 use std::thread;
 
 pub fn main() {

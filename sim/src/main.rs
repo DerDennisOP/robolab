@@ -4,13 +4,12 @@ mod mock_impl;
 
 extern crate brain;
 
+use brain::brain_impl::Brain;
 use macroquad::prelude::*;
 use map_impl::Map;
 use mock_impl::Mock;
-use brain::brain_impl::Brain;
 
 use movement::motor::MotorSide;
-
 
 fn window_conf() -> Conf {
     Conf {

@@ -1,10 +1,10 @@
 use crate::map_impl::{Map, NODE_SIZE, PATH_WIDTH};
 use crate::map_parser::MapNodeVec;
+use brain::brain_impl::{Brain, INTERVAL_FREQ};
 use macroquad::prelude::*;
 use movement::sensors::Color;
 use robolab_bot_base::planet::Direction;
 use std::f32::consts::PI;
-use brain::brain_impl::{Brain, INTERVAL_FREQ};
 
 const BOT_WIDTH: f32 = 131.;
 const BOT_HEIGHT: f32 = 150.;
@@ -183,10 +183,8 @@ impl Mock {
             _ => accel_factor_up,
         };
 
-        self.bot_velocity.0 +=
-            dv_l * accel_factor_l;
-        self.bot_velocity.1 +=
-            dv_r * accel_factor_r;
+        self.bot_velocity.0 += dv_l * accel_factor_l;
+        self.bot_velocity.1 += dv_r * accel_factor_r;
 
         let v_l = self.bot_velocity.0;
         let v_r = self.bot_velocity.1;

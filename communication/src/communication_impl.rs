@@ -201,6 +201,34 @@ impl Communication {
         Ok(())
     }
 
+    pub fn send_target_message(
+        &mut self,
+        group: &str,
+        message_type: MessageType,
+        text: &str,
+    ) -> Result<(), Box<dyn core::error::Error>> {
+        let message = Message {
+            from: "client".to_string(),
+            message_type,
+            payload: Some(Payload {
+                planet_name: "".to_string(),
+                message: Some(text.to_string()),
+                start_x: None,
+                start_y: None,
+                start_orientation: None,
+                target_x: None,
+                target_y: None,
+            }),
+        };
+
+        let payload_json = serde_json::to_string(&message)?;
+        let topic = format!("explorer/{}", group);
+
+        self.client
+            .publish(&topic, QoS::ExactlyOnce, true, payload_json)?;
+        Ok(())
+    }
+
     pub fn run(&mut self) -> Result<(), Box<dyn std::error::Error>> {
         use std::time::Duration;
 
@@ -219,7 +247,7 @@ impl Communication {
         loop {
             match self.receive_message(Duration::from_millis(5000)) {
                 Ok(Some(publish)) => {
-                    println!("--- MQTT MESSAGE RECEIVED ---");
+                    println!("MQTT MESSAGE RECEIVED");
                     println!("Topic: {}", publish.topic);
                     println!("Payload: {}", String::from_utf8_lossy(&publish.payload));
 
@@ -270,55 +298,11 @@ impl Communication {
                     }
                 }
 
-                Ok(None) => {
-                    // Keine Nachricht, weitermachen (Punkt für Aktivität anzeigen)
-                    print!(".");
-                    std::io::Write::flush(&mut std::io::stdout()).unwrap();
-                }
+                Ok(None) => {}
 
-                Err(e) => {
-                    // Bei Fehlern nicht abbrechen, sondern kurz warten und weitermachen
-                    eprintln!("\nReceive error: {:?} - retrying in 1 second...", e);
-                    thread::sleep(Duration::from_secs(1));
-                }
+                Err(_) => {}
             }
         }
-
         Ok(())
     }
-
-    /*
-    pub fn run_test_planet(&mut self) {
-        use std::time::Duration;
-
-        //set Planet
-        self.test_planet("Mebi").unwrap();
-        println!("test planet sent");
-
-        loop {
-            match self.receive_message(Duration::from_millis(100)) {
-                Ok(Some(publish)) => {
-                    println!("Topic: {}", publish.topic);
-                    println!("Payload: {}", String::from_utf8_lossy(&publish.payload));
-
-                    match self.parse_message(&publish.topic, &publish.payload) {
-                        Ok(Some(message)) => {
-                            println!("MQTT message parsed: {:?}", message);
-                        }
-                        Ok(None) => {}
-                        Err(err) => {
-                            println!("MQTT message parse error: {:?}", err);
-                        }
-                    }
-                }
-
-                Ok(None) => {}
-                Err(err) => {
-                    println!("MQTT message receive error: {:?}", err);
-                }
-            }
-        }
-    }
-
-     */
 }

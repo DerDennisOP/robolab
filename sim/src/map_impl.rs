@@ -38,16 +38,20 @@ impl Map {
 
         let nodes = map_dump.get_centered_nodes();
         let pure_nodes = nodes.iter().map(|n| n.0).collect();
-        let edges = map_dump.get_edges().iter().map(|edge| {
-            let mut edge = edge.clone();
+        let edges = map_dump
+            .get_edges()
+            .iter()
+            .map(|edge| {
+                let mut edge = edge.clone();
 
-            let first_edge = Self::find_closest(&pure_nodes, *edge.first().unwrap()).unwrap();
-            let last_edge = Self::find_closest(&pure_nodes, *edge.last().unwrap()).unwrap();
+                let first_edge = Self::find_closest(&pure_nodes, *edge.first().unwrap()).unwrap();
+                let last_edge = Self::find_closest(&pure_nodes, *edge.last().unwrap()).unwrap();
 
-            edge.insert(0, first_edge);
-            edge.push(last_edge);
-            edge
-        }).collect();
+                edge.insert(0, first_edge);
+                edge.push(last_edge);
+                edge
+            })
+            .collect();
 
         self.start = Some((start.0, start_direction));
         self.nodes = nodes;
@@ -85,7 +89,9 @@ impl Map {
             .min_by(|&&a, &&b| {
                 let dist_a = dist_sq(a, target);
                 let dist_b = dist_sq(b, target);
-                dist_a.partial_cmp(&dist_b).unwrap_or(std::cmp::Ordering::Equal)
+                dist_a
+                    .partial_cmp(&dist_b)
+                    .unwrap_or(std::cmp::Ordering::Equal)
             })
             .copied()
     }

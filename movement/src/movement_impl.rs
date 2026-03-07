@@ -15,6 +15,8 @@ use std::io::Write;
 
 use std::io;
 
+use ev3dev_lang_rust::sensors::GyroSensor;
+
 #[cfg(not(feature = "mock"))]
 type BotMotors = Motors;
 #[cfg(not(feature = "mock"))]
@@ -81,9 +83,16 @@ impl Movement {
         }
     }
     pub fn follow_line(&mut self) {
-        let _line = self.get_color();
-        self.fw();
-        self.bw();
+        let line = self.get_color();
+        match line {
+            _ if ((149 <= line.0) && (line.0 <= 155))
+                && ((231 <= line.1) && (line.1 <= 235))
+                && ((114 <= line.2) && (line.2 <= 119)) =>
+            {
+                self.fw()
+            }
+            _ => correct()
+        };
     }
     pub fn fw(&mut self) {
         self.motors.set_speed(100, MotorSide::Both);
@@ -91,5 +100,16 @@ impl Movement {
         self.motors.stop(MotorSide::Both);
     }
     pub fn bw(&mut self) {}
+    pub fn correct() {
+        let orientation = get_orientation();
+         
+
+    }
+    pub fn get_orientation() -> i32{
+        let gyro = GyroSensor::find().unwrap();
+        gyro.set_mode_gyro_cal().unwrap();
+        gyro.set_mode_gyro_ang().unwrap();
+        gyro.get_angle().unwrap()
+    }
     pub fn scan_nodes() {}
 }

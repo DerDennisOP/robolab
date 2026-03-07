@@ -31,40 +31,42 @@ impl Motors {
 impl BotMotor for Motors {
     fn setup(&mut self) {
         self.motor_left
-            .set_stop_action(LargeMotor::STOP_ACTION_BRAKE);
+            .set_stop_action(LargeMotor::STOP_ACTION_BRAKE)
+            .unwrap();
         self.motor_right
-            .set_stop_action(LargeMotor::STOP_ACTION_BRAKE);
-        self.motor_left.set_speed_sp(1050);
-        self.motor_right.set_speed_sp(1050);
+            .set_stop_action(LargeMotor::STOP_ACTION_BRAKE)
+            .unwrap();
+        self.motor_left.set_speed_sp(1050).unwrap();
+        self.motor_right.set_speed_sp(1050).unwrap();
     }
 
     fn set_speed(&mut self, speed: i32, side: MotorSide) {
         if side == MotorSide::Left || side == MotorSide::Both {
-            self.motor_left.set_duty_cycle_sp(speed);
-            self.motor_left.run_forever();
+            self.motor_left.set_duty_cycle_sp(speed).unwrap();
+            self.motor_left.run_forever().unwrap();
         }
 
         if side == MotorSide::Right || side == MotorSide::Both {
-            self.motor_right.set_duty_cycle_sp(speed);
-            self.motor_right.run_forever();
+            self.motor_right.set_duty_cycle_sp(speed).unwrap();
+            self.motor_right.run_forever().unwrap();
         }
     }
 
     fn stop(&mut self, side: MotorSide) {
         if side == MotorSide::Left || side == MotorSide::Both {
-            self.motor_left.stop();
+            self.motor_left.stop().unwrap();
         }
 
         if side == MotorSide::Right || side == MotorSide::Both {
-            self.motor_right.stop();
+            self.motor_right.stop().unwrap();
         }
     }
 }
 
 #[derive(Debug, Clone, Default)]
 pub struct MockMotors {
-    motor_left: i32,
-    motor_right: i32,
+    pub motor_left: i32,
+    pub motor_right: i32,
     active: bool,
 }
 

@@ -4,36 +4,31 @@ use tracing::{debug, error, info, trace, warn};
 
 extern crate ev3dev_lang_rust;
 //non native imports
+use crate::laser::{BotLaser, Color, Laser, MockLaser};
 #[allow(unused_imports)]
 use crate::motor::{BotMotor, MockMotors, MotorSide, Motors};
 
 use std::{thread, time::Duration};
-
-use ev3dev_lang_rust::sensors::ColorSensor;
 
 use std::fs::File;
 use std::io::Write;
 
 use std::io;
 
-#[derive(Default, Debug, Clone, PartialEq, Eq)]
-pub enum Color {
-    Black = 0,
-    #[default]
-    White = 1,
-    Red = 2,
-    Blue = 3,
-}
-
 #[cfg(not(feature = "mock"))]
 type BotMotors = Motors;
+#[cfg(not(feature = "mock"))]
+type BotLasers = Laser;
 
 #[cfg(feature = "mock")]
 type BotMotors = MockMotors;
+#[cfg(feature = "mock")]
+type BotLasers = MockLaser;
 
 #[derive(RlMovement)]
 pub(super) struct Movement {
     motors: Box<dyn BotMotor>,
+    laser: Box<dyn BotLaser>,
 }
 
 impl BotMovement for Movement {
@@ -57,16 +52,17 @@ impl Movement {
     pub fn new() -> Self {
         let mut motors = Box::new(BotMotors::new());
         motors.setup();
+        let mut laser = Box::new(BotLasers::new());
+        laser.setup();
+
         //Self::write();
 
-        Self { motors }
+        Self { motors, laser }
     }
-    pub fn get_color() -> (i32, i32, i32) {
-        let color_sensor = ColorSensor::find().unwrap();
-        color_sensor.set_mode_rgb_raw().unwrap();
-        color_sensor.get_rgb().unwrap()
+    pub fn get_color(&mut self) -> (i32, i32, i32) {
+        self.laser.read_rgb()
     }
-    pub fn write() {
+    pub fn write(&mut self) {
         //schreibt nicht einsehbare .txt auf den bot
         println!("Welche farbe kalibrieren? [rot, blau, schwarz, weiss]: ");
         let mut farbe = String::new();
@@ -77,15 +73,15 @@ impl Movement {
         let mut file = File::create(path).unwrap();
 
         for _ in 1..=100 {
-            let rgb: (i32, i32, i32) = Self::get_color();
+            let rgb: (i32, i32, i32) = self.get_color();
             let rgb_str = format!("{} {} {}\n", rgb.0, rgb.1, rgb.2);
-            file.write_all(&rgb_str.as_bytes());
+            file.write_all(rgb_str.as_bytes());
 
             thread::sleep(Duration::from_millis(200));
         }
     }
     pub fn follow_line(&mut self) {
-        let _line = Self::get_color();
+        let _line = self.get_color();
         self.fw();
         self.bw();
     }

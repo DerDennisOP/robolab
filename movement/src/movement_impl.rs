@@ -83,25 +83,20 @@ impl Movement {
         }
     }
     pub fn follow_line(&mut self) {
-        let line = self.get_color();
-        match line {
-            _ if ((149 <= line.0) && (line.0 <= 155))
-                && ((231 <= line.1) && (line.1 <= 235))
-                && ((114 <= line.2) && (line.2 <= 119)) =>
-            {
-                self.fw()
-            }
-            _ => self.correct(),
-        };
+        loop {
+            let line = self.get_color();
+            match line {
+                _ if (line.0 + line.1 + line.2) >= 700 => self.correct(),
+                _ => self.fw(),
+            };
+        }
     }
     pub fn fw(&mut self) {
-        self.motors.set_speed(100, MotorSide::Both);
-        thread::sleep(Duration::from_secs(60));
-        self.motors.stop(MotorSide::Both);
+        self.motors.set_speed(50, MotorSide::Both);
     }
-    pub fn bw(&mut self) {}
     pub fn correct(&mut self) {
         let orientation = self.get_orientation();
+        self.motors.stop(MotorSide::Both);
     }
     pub fn get_orientation(&mut self) -> i32 {
         self.sensor.read_orientation()

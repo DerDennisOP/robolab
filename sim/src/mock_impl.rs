@@ -165,8 +165,10 @@ impl Mock {
 
         let accel_factor = 1. - (-dt / BOT_WHEEL_TIME_CONSTANT).exp();
 
-        self.bot_velocity.0 += (target_lp as f32 / 100. * max_v - self.bot_velocity.0) * accel_factor;
-        self.bot_velocity.1 += (target_rp as f32 / 100. * max_v - self.bot_velocity.1) * accel_factor;
+        self.bot_velocity.0 +=
+            (target_lp as f32 / 100. * max_v - self.bot_velocity.0) * accel_factor;
+        self.bot_velocity.1 +=
+            (target_rp as f32 / 100. * max_v - self.bot_velocity.1) * accel_factor;
 
         let v_l = self.bot_velocity.0;
         let v_r = self.bot_velocity.1;

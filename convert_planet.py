@@ -89,11 +89,23 @@ for x in svg:
     elif x.fill == "#2980b9":
         nodes.append([points_to_int(x.points), 1])
 
+path_stroke_colors = []
+
 for x in svg:
     if not isinstance(x, Polyline):
         continue
 
-    if str(x.stroke_width) != "2.6603174603174606":
+    if str(x.stroke) == "#333333":
+        path_stroke_colors.append(x.stroke_width)
+
+path_stroke_colors.sort()
+path_stroke_width = str(path_stroke_colors[len(path_stroke_colors) // 2])
+
+for x in svg:
+    if not isinstance(x, Polyline):
+        continue
+
+    if str(x.stroke_width) != path_stroke_width:
         continue
 
     edges.append(points_to_int(x.points))
@@ -157,7 +169,7 @@ out_dict = {
 }
 
 out_json = json.dumps(out_dict, indent=4)
-filename = filename.split(".")[0]
+filename = ".".join(filename.split(".")[:-1])
 with open(f"{filename}.json", "w") as f:
     f.write(out_json)
 

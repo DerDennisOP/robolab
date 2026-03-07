@@ -3,16 +3,17 @@ use robolab_bot_base::planet::Node;
 use serde::{Deserialize, Serialize};
 use std::fs;
 
-type NodeDump = (f32, f32);
-type MapNodeDump = (Vec<NodeDump>, u64);
-type MapPolylineDump = Vec<NodeDump>;
+pub type MapNodeVec = (f32, f32);
+pub type MapNode = (MapNodeVec, i64);
+pub type MapNodeDump = (Vec<MapNodeVec>, i64);
+pub type MapPolyline = Vec<MapNodeVec>;
 
 #[derive(Serialize, Deserialize, Debug)]
 pub(super) struct MapDump {
-    start: (NodeDump, u64),
+    start: (MapNodeVec, i64),
     gridsize: Node,
     nodes: Vec<MapNodeDump>,
-    edges: Vec<MapPolylineDump>,
+    edges: Vec<MapPolyline>,
 }
 
 impl MapDump {
@@ -21,23 +22,22 @@ impl MapDump {
         serde_json::from_str(&json_data).unwrap()
     }
 
-    pub fn average(numbers: Vec<f32>) -> i64 {
-        (numbers.iter().sum::<f32>() / numbers.len() as f32).round() as i64
+    pub fn average(numbers: Vec<f32>) -> f32 {
+        numbers.iter().sum::<f32>() / numbers.len() as f32
     }
 
-    pub fn get_midpoint(points: Vec<NodeDump>) -> Node {
+    pub fn get_midpoint(points: Vec<MapNodeVec>) -> MapNodeVec {
         let mid_x = Self::average(points.iter().map(|v| v.0).collect());
         let mid_y = Self::average(points.iter().map(|v| v.1).collect());
 
         (mid_x, mid_y)
     }
 
-    pub fn get_start(&self) -> (Node, u64) {
-        let v = self.start;
-        ((v.0.0.round() as i64, v.0.1.round() as i64), v.1)
+    pub fn get_start(&self) -> MapNode {
+        self.start
     }
 
-    pub fn get_centered_nodes(&self) -> Vec<(Node, Color)> {
+    pub fn get_centered_nodes(&self) -> Vec<(MapNodeVec, Color)> {
         self.nodes
             .iter()
             .map(|v| {
@@ -53,15 +53,8 @@ impl MapDump {
             .collect()
     }
 
-    pub fn get_edges(&self) -> Vec<Vec<Node>> {
-        self.edges
-            .iter()
-            .map(|node| {
-                node.iter()
-                    .map(|v| (v.0.round() as i64, v.1.round() as i64))
-                    .collect()
-            })
-            .collect()
+    pub fn get_edges(&self) -> Vec<Vec<MapNodeVec>> {
+        self.edges.clone()
     }
 
     pub fn get_gridsize(&self) -> Node {

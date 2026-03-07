@@ -9,7 +9,7 @@ filename = parser.parse_args().filename
 
 svg = list(SVG.parse(filename).elements())[3:-3]
 
-scaling_factor = (svg[0].points[0].y - svg[1].points[0].y) / 50
+scaling_factor = 500 / abs(svg[0].points[0].y - svg[1].points[0].y)
 
 while True:
     if isinstance(svg[0], Polyline):
@@ -69,7 +69,7 @@ while True:
         break
 
 
-svg = [x for x in svg if not isinstance(x, Circle)]
+svg = [ x for x in svg if not isinstance(x, Circle) ]
 
 nodes = []
 edges = []

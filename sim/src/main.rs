@@ -9,7 +9,19 @@ use mock_impl::Mock;
 extern crate communication;
 extern crate movement;
 
-#[macroquad::main("RobolabMock")]
+fn window_conf() -> Conf {
+    Conf {
+        window_title: "RobolabMock".to_owned(),
+        high_dpi: true,
+        platform: miniquad::conf::Platform {
+            // linux_backend: miniquad::conf::LinuxBackend::WaylandOnly,
+            ..Default::default()
+        },
+        ..Default::default()
+    }
+}
+
+#[macroquad::main(window_conf)]
 pub async fn main() {
     let mut map = Map::new();
     map.parse("./planet.json");

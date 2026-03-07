@@ -4,8 +4,8 @@ use tracing::{debug, error, info, trace, warn};
 
 extern crate ev3dev_lang_rust;
 //non native imports
-use crate::motor::{BotMotor, MotorSide, Motors, MockMotors};
-use ev3dev_lang_rust::Ev3Result;
+#[allow(unused_imports)]
+use crate::motor::{BotMotor, MockMotors, MotorSide, Motors};
 
 use std::{thread, time::Duration};
 
@@ -15,7 +15,7 @@ use std::fs::File;
 use std::io::Write;
 
 use std::io;
-//-------------------
+
 #[derive(Default, Debug, Clone, PartialEq, Eq)]
 pub enum Color {
     Black = 0,
@@ -24,9 +24,6 @@ pub enum Color {
     Red = 2,
     Blue = 3,
 }
-//-------------------
-/// Contains the hardware (motors, sensors) of the robot and
-/// also provides calculation methods for "Odometry"
 
 #[cfg(not(feature = "mock"))]
 type BotMotors = Motors;

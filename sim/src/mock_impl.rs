@@ -1,7 +1,9 @@
-use crate::map_impl::Map;
-use movement::movement_impl::Color;
-use robolab_bot_base::planet::{Direction, Node};
+use crate::map_impl::{Map, NODE_SIZE, PATH_WIDTH};
+use crate::map_parser::MapNodeVec;
 use macroquad::prelude::*;
+use movement::movement_impl::Color;
+use robolab_bot_base::planet::Direction;
+use std::f32::consts::PI;
 
 const BOT_WIDTH: f32 = 131.;
 const BOT_HEIGHT: f32 = 150.;
@@ -14,28 +16,25 @@ const BOT_WHEEL_RPM_MAX_OFFSET: f32 = 18.;
 
 pub type BotPosition = ((f32, f32), f32);
 
-
 #[derive(Debug, Clone)]
 pub(super) struct Mock {
     map: Map,
     bot_position: BotPosition,
+    last_laser: Option<(f32, f32)>,
+    last_laser_color: Option<Color>,
 }
 
 impl Mock {
     pub fn new(map: Map) -> Self {
         let bot_position = if let Some(bot_start) = map.start {
             let bot_rotation = match bot_start.1 {
-                Direction::North => Ok(0.),
-                Direction::East => Ok(90.),
-                Direction::South => Ok(180.),
-                Direction::West => Ok(270.),
-                _ => Err(()),
-            }.unwrap();
+                Direction::North => 0.,
+                Direction::East => PI / 2.,
+                Direction::South => PI,
+                Direction::West => PI * (3. / 2.),
+            };
 
-            (
-                (bot_start.0.0 as f32, bot_start.0.1 as f32),
-                bot_rotation,
-            )
+            (bot_start.0, bot_rotation)
         } else {
             ((0., 0.), 0.)
         };
@@ -43,25 +42,149 @@ impl Mock {
         Self {
             map,
             bot_position,
+            last_laser: None,
+            last_laser_color: None,
         }
     }
 
-    pub fn render(&self) {
-        self.map.render();
+    pub fn get_laser(&mut self) -> MapNodeVec {
+        if let Some(last_laser) = self.last_laser {
+            return last_laser;
+        }
 
-        let size_factor = self.map.get_render_factor();
+        let offset_laser = 1. - ((BOT_HEIGHT - BOT_WHEEL_RADIUS) / BOT_HEIGHT);
+        let transform_matrix =
+            Mat4::from_translation(vec3(self.bot_position.0.0, self.bot_position.0.1, 0.0))
+                * Mat4::from_axis_angle(vec3(0.0, 0.0, 1.0), self.bot_position.1)
+                * Mat4::from_scale(vec3(BOT_WIDTH, BOT_HEIGHT, 1.0));
 
-        let offset_x = size_factor * (BOT_HEIGHT / 2.);
-        let offset_y = size_factor * (BOT_WIDTH / 2.);
+        let laser = transform_matrix * vec4(0., -offset_laser, 0., 1.);
+        let laser = (laser.x, laser.y);
+
+        self.last_laser = Some(laser);
+        laser
+    }
+
+    fn get_laser_on_node(&mut self) -> Option<Color> {
+        let (px, py) = self.get_laser();
+        let max_dist = NODE_SIZE / 2.;
+
+        for node in self.map.nodes.iter() {
+            let (x, y) = node.0;
+
+            let dx = (x - px).abs();
+            let dy = (y - py).abs();
+
+            if dx <= max_dist && dy <= max_dist {
+                return Some(node.1.clone());
+            }
+        }
+
+        None
+    }
+
+    fn is_laser_on_edge(&mut self) -> bool {
+        let r_sq = PATH_WIDTH * PATH_WIDTH;
+        let (px, py) = self.get_laser();
+
+        for edge in self.map.edges.iter() {
+            for window in edge.windows(2) {
+                let (x1, y1) = window[0];
+                let (x2, y2) = window[1];
+
+                let dx = x2 - x1;
+                let dy = y2 - y1;
+
+                let l2 = dx * dx + dy * dy;
+                if l2 == 0.0 {
+                    let dist_sq = (px - x1).powi(2) + (py - y1).powi(2);
+                    if dist_sq <= r_sq {
+                        return true;
+                    }
+
+                    continue;
+                }
+
+                let t = ((px - x1) * dx + (py - y1) * dy) / l2;
+                let t_clamped = t.clamp(0.0, 1.0);
+
+                let closest_x = x1 + t_clamped * dx;
+                let closest_y = y1 + t_clamped * dy;
+
+                let dist_sq = (px - closest_x).powi(2) + (py - closest_y).powi(2);
+
+                if dist_sq <= r_sq {
+                    return true;
+                }
+            }
+        }
+
+        false
+    }
+
+    pub fn get_laser_color(&mut self) -> Color {
+        if let Some(laser_color) = self.last_laser_color.clone() {
+            return laser_color;
+        }
+
+        let color = if let Some(node_color) = self.get_laser_on_node() {
+            node_color
+        } else {
+            match self.is_laser_on_edge() {
+                true => Color::Black,
+                false => Color::White,
+            }
+        };
+
+        self.last_laser_color = Some(color.clone());
+        color
+    }
+
+    pub fn render_bot(&mut self, size_factor: f32) {
+        let height = size_factor * BOT_HEIGHT;
+        let width = size_factor * BOT_WIDTH;
+        let width_wheel = size_factor * (BOT_WIDTH - BOT_WHEEL_WIDTH);
+        let offset_wheel_axis = 1. - ((BOT_HEIGHT - BOT_WHEEL_AXIS) / BOT_HEIGHT);
         let center_x = size_factor * self.bot_position.0.0;
         let center_y = size_factor * self.bot_position.0.1;
 
-        draw_rectangle(
-            center_x - offset_x,
-            center_y - offset_y,
-            2. * offset_x,
-            2. * offset_y,
-            ORANGE,
-        );
+        let params_chassi = DrawRectangleParams {
+            offset: Vec2 {
+                x: 0.5,
+                y: offset_wheel_axis,
+            },
+            rotation: self.bot_position.1,
+            color: ORANGE,
+        };
+
+        draw_rectangle_ex(center_x, center_y, width, height, params_chassi);
+
+        let params_axsis = DrawRectangleParams {
+            offset: Vec2 { x: 0.5, y: 0. },
+            rotation: self.bot_position.1,
+            color: DARKGRAY,
+        };
+
+        draw_rectangle_ex(center_x, center_y, width_wheel, 3., params_axsis);
+
+        let laser = self.get_laser();
+
+        draw_circle(size_factor * laser.0, size_factor * laser.1, 3., RED);
+    }
+
+    pub fn render(&mut self) {
+        let size_factor = self.map.get_render_factor();
+
+        self.map.render();
+        self.render_bot(size_factor);
+        // println!("{:?}", self.get_laser_color());
+
+        self.invalidate();
+    }
+
+    pub fn invalidate(&mut self) {
+        self.map.invalidate();
+        self.last_laser = None;
+        self.last_laser_color = None;
     }
 }

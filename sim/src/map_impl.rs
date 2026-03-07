@@ -1,21 +1,19 @@
-use crate::map_parser::MapDump;
+use crate::map_parser::{MapDump, MapNodeVec, MapPolyline};
 use macroquad::prelude::*;
 use movement::movement_impl::Color;
 use robolab_bot_base::planet::{Direction, Node};
 
-const PATH_WIDTH: f32 = 12.5;
-const GRID_SPACE: f32 = 235.;
-const NODE_SIZE: f32 = 50.;
-
-pub type MapNode = (Node, Color);
-pub type MapSpline = Vec<Node>;
+pub const PATH_WIDTH: f32 = 12.5;
+pub const GRID_SPACE: f32 = 250.;
+pub const NODE_SIZE: f32 = 50.;
 
 #[derive(Default, Debug, Clone)]
 pub(super) struct Map {
-    pub start: Option<(Node, Direction)>,
+    pub start: Option<(MapNodeVec, Direction)>,
     pub gridsize: Node,
-    nodes: Vec<MapNode>,
-    edges: Vec<MapSpline>,
+    pub nodes: Vec<(MapNodeVec, Color)>,
+    pub edges: Vec<MapPolyline>,
+    last_size_factor: Option<f32>,
 }
 
 impl Map {
@@ -30,10 +28,10 @@ impl Map {
 
         let start = map_dump.get_start();
         let start_direction = match start.1 {
-            x if x == Direction::North as u64 => Ok(Direction::North),
-            x if x == Direction::East as u64 => Ok(Direction::East),
-            x if x == Direction::South as u64 => Ok(Direction::South),
-            x if x == Direction::West as u64 => Ok(Direction::West),
+            x if x == Direction::North as i64 => Ok(Direction::North),
+            x if x == Direction::East as i64 => Ok(Direction::East),
+            x if x == Direction::South as i64 => Ok(Direction::South),
+            x if x == Direction::West as i64 => Ok(Direction::West),
             _ => Err(()),
         }
         .unwrap();
@@ -44,19 +42,26 @@ impl Map {
         self.gridsize = map_dump.get_gridsize();
     }
 
-    pub fn get_render_factor(&self) -> f32 {
+    pub fn get_render_factor(&mut self) -> f32 {
+        if let Some(last_size_factor) = self.last_size_factor {
+            return last_size_factor;
+        }
+
         if self.gridsize.0 == 0 || self.gridsize.1 == 0 {
             panic!("Gridsize can't be zero");
         }
 
-        let size_factor_x = screen_width() / (self.gridsize.0 as f32 * GRID_SPACE);
-        let size_factor_y = screen_height() / (self.gridsize.1 as f32 * GRID_SPACE);
+        let size_factor_x = screen_width() / ((self.gridsize.0 + 1) as f32 * GRID_SPACE);
+        let size_factor_y = screen_height() / ((self.gridsize.1 + 1) as f32 * GRID_SPACE);
 
-        size_factor_x.min(size_factor_y)
+        let size_factor = size_factor_x.min(size_factor_y);
+
+        self.last_size_factor = Some(size_factor);
+        size_factor
     }
 
-    fn draw_polyline(points: Vec<(f32, f32)>, thickness: f32, color: macroquad::color::Color) {
-        let mut last_point: Option<(f32, f32)> = None;
+    fn draw_polyline(points: MapPolyline, thickness: f32, color: macroquad::color::Color) {
+        let mut last_point: Option<MapNodeVec> = None;
         for p in points {
             draw_circle(p.0, p.1, thickness / 2., color);
 
@@ -68,13 +73,13 @@ impl Map {
         }
     }
 
-    pub fn render(&self) {
+    pub fn render(&mut self) {
         let size_factor = self.get_render_factor();
         draw_rectangle(
             0.,
             0.,
-            size_factor * GRID_SPACE * self.gridsize.0 as f32,
-            size_factor * GRID_SPACE * self.gridsize.1 as f32,
+            size_factor * GRID_SPACE * (self.gridsize.0 + 1) as f32,
+            size_factor * GRID_SPACE * (self.gridsize.1 + 1) as f32,
             LIGHTGRAY,
         );
         // let size_factor = self.get_render_factor() * 2.;
@@ -82,7 +87,7 @@ impl Map {
         for edge in self.edges.iter() {
             let points = edge
                 .iter()
-                .map(|v| (size_factor * v.0 as f32, size_factor * v.1 as f32))
+                .map(|v| (size_factor * v.0, size_factor * v.1))
                 .collect();
             Self::draw_polyline(points, size_factor * PATH_WIDTH, BLACK);
         }
@@ -90,17 +95,27 @@ impl Map {
         for node in self.nodes.iter() {
             let color = if node.1 == Color::Red { RED } else { BLUE };
 
-            let offset = size_factor * (NODE_SIZE / 2.);
-            let center_x = size_factor * node.0.0 as f32;
-            let center_y = size_factor * node.0.1 as f32;
+            let offset = size_factor * NODE_SIZE;
+            let center_x = size_factor * node.0.0;
+            let center_y = size_factor * node.0.1;
 
-            draw_rectangle(
-                center_x - offset,
-                center_y - offset,
-                2. * offset,
-                2. * offset,
+            let rect_params = DrawRectangleParams {
+                offset: Vec2::new(0.5, 0.5),
+                rotation: 0.,
                 color,
+            };
+
+            draw_rectangle_ex(
+                center_x,
+                center_y,
+                offset,
+                offset,
+                rect_params,
             );
         }
+    }
+
+    pub fn invalidate(&mut self) {
+        self.last_size_factor = None;
     }
 }

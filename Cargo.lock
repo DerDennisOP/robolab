@@ -132,6 +132,18 @@ checksum = "843867be96c8daad0d758b57df9392b6d8d271134fce549de6ce169ff98a92af"
 name = "bot"
 version = "0.0.0"
 dependencies = [
+ "brain",
+ "clap",
+ "robolab-bot-base",
+ "rstest",
+ "serde",
+ "tracing",
+]
+
+[[package]]
+name = "brain"
+version = "0.0.0"
+dependencies = [
  "clap",
  "communication",
  "movement",
@@ -1162,6 +1174,7 @@ checksum = "0fda2ff0d084019ba4d7c6f371c95d8fd75ce3524c3cb8fb653a3023f6323e64"
 name = "sim"
 version = "0.0.0"
 dependencies = [
+ "brain",
  "clap",
  "communication",
  "macroquad",

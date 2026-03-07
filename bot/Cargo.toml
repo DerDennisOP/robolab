@@ -7,9 +7,7 @@ license.workspace = true
 
 # DO NOT EDIT
 [dependencies]
-communication.workspace = true
-movement.workspace = true
-planet.workspace = true
+brain.workspace = true
 robolab-bot-base.workspace = true
 
 # extra

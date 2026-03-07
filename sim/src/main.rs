@@ -2,14 +2,15 @@ mod map_impl;
 mod map_parser;
 mod mock_impl;
 
+extern crate brain;
+
 use macroquad::prelude::*;
 use map_impl::Map;
 use mock_impl::Mock;
+use brain::brain_impl::Brain;
 
 use movement::motor::MotorSide;
 
-extern crate communication;
-extern crate movement;
 
 fn window_conf() -> Conf {
     Conf {
@@ -29,22 +30,14 @@ pub async fn main() {
     map.parse("./data/planets/json/Mebi.json");
     // map.parse("./data/planets/json/Leinad.json");
 
-    let mut bot = movement::movement_impl::Movement::new();
-    // bot.motors.set_speed(100, MotorSide::Both);
-    // bot.motors.set_speed(0, MotorSide::Left);
-    // bot.motors.set_speed(0, MotorSide::Right);
-
+    let bot = Brain::new();
     let mut mock = Mock::new(map, bot);
 
-    // let mut _c = communication::create_communication();
-    let mut _p = planet::create_planet();
-    println!("Hello from sim!");
+    println!("==== SIM ====");
 
     loop {
-        clear_background(WHITE);
-
+        clear_background(LIGHTGRAY);
         mock.render();
-
         next_frame().await
     }
 }

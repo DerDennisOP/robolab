@@ -11,6 +11,7 @@ macroquad = "0.4"
 movement = { path = '../movement', features = ["mock"] }
 communication.workspace = true
 planet.workspace = true
+brain.workspace = true
 robolab-bot-base.workspace = true
 
 # extra

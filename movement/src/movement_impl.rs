@@ -4,9 +4,9 @@ use tracing::{debug, error, info, trace, warn};
 
 extern crate ev3dev_lang_rust;
 //non native imports
-use crate::laser::{BotLaser, Color, Laser, MockLaser};
 #[allow(unused_imports)]
 use crate::motor::{BotMotor, MockMotors, MotorSide, Motors};
+use crate::sensors::{BotSensor, Color, MockSensor, Sensors};
 
 use std::{thread, time::Duration};
 
@@ -20,17 +20,17 @@ use ev3dev_lang_rust::sensors::GyroSensor;
 #[cfg(not(feature = "mock"))]
 type BotMotors = Motors;
 #[cfg(not(feature = "mock"))]
-type BotLasers = Laser;
+type BotSensors = Sensors;
 
 #[cfg(feature = "mock")]
 type BotMotors = MockMotors;
 #[cfg(feature = "mock")]
-type BotLasers = MockLaser;
+type BotSensors = MockLaser;
 
 #[derive(RlMovement)]
 pub(super) struct Movement {
     motors: Box<dyn BotMotor>,
-    laser: Box<dyn BotLaser>,
+    sensor: Box<dyn BotSensor>,
 }
 
 impl BotMovement for Movement {
@@ -54,15 +54,15 @@ impl Movement {
     pub fn new() -> Self {
         let mut motors = Box::new(BotMotors::new());
         motors.setup();
-        let mut laser = Box::new(BotLasers::new());
-        laser.setup();
+        let mut sensor = Box::new(BotSensors::new());
+        sensor.setup();
 
         //Self::write();
 
-        Self { motors, laser }
+        Self { motors, sensor }
     }
     pub fn get_color(&mut self) -> (i32, i32, i32) {
-        self.laser.read_rgb()
+        self.sensor.read_rgb()
     }
     pub fn write(&mut self) {
         //schreibt nicht einsehbare .txt auf den bot
@@ -91,7 +91,7 @@ impl Movement {
             {
                 self.fw()
             }
-            _ => correct()
+            _ => self.correct(),
         };
     }
     pub fn fw(&mut self) {
@@ -100,16 +100,11 @@ impl Movement {
         self.motors.stop(MotorSide::Both);
     }
     pub fn bw(&mut self) {}
-    pub fn correct() {
-        let orientation = get_orientation();
-         
-
+    pub fn correct(&mut self) {
+        let orientation = self.get_orientation();
     }
-    pub fn get_orientation() -> i32{
-        let gyro = GyroSensor::find().unwrap();
-        gyro.set_mode_gyro_cal().unwrap();
-        gyro.set_mode_gyro_ang().unwrap();
-        gyro.get_angle().unwrap()
+    pub fn get_orientation(&mut self) -> i32 {
+        self.sensor.read_orientation()
     }
     pub fn scan_nodes() {}
 }

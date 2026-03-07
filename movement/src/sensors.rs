@@ -1,4 +1,5 @@
 use ev3dev_lang_rust::sensors::ColorSensor;
+use ev3dev_lang_rust::sensors::GyroSensor;
 
 #[derive(Default, Debug, Clone, PartialEq, Eq)]
 pub enum Color {
@@ -9,41 +10,51 @@ pub enum Color {
     Blue = 3,
 }
 
-pub trait BotLaser {
+pub trait BotSensor {
     fn setup(&mut self);
     fn read_rgb(&mut self) -> (i32, i32, i32);
+    fn read_orientation(&mut self) -> i32;
 }
 
 #[derive(Debug, Clone)]
-pub struct Laser {
+pub struct Sensors {
     laser: ColorSensor,
+    gyro: GyroSensor,
 }
 
-impl Laser {
+impl Sensors {
     pub fn new() -> Self {
         Self {
             laser: ColorSensor::find().unwrap(),
+            gyro: GyroSensor::find().unwrap(),
         }
     }
 }
 
-impl BotLaser for Laser {
+impl BotSensor for Sensors {
     fn setup(&mut self) {
         self.laser.set_mode_rgb_raw().unwrap();
+        self.gyro.set_mode_gyro_cal().unwrap();
+        self.gyro.set_mode_gyro_ang().unwrap();
     }
 
     fn read_rgb(&mut self) -> (i32, i32, i32) {
         self.laser.get_rgb().unwrap()
     }
+
+    fn read_orientation(&mut self) -> i32 {
+        self.gyro.get_angle().unwrap()
+    }
 }
 
 #[derive(Debug, Clone, Default)]
-pub struct MockLaser {
+pub struct MockSensor {
     pub laser: (i32, i32, i32),
+    pub gyro: i32,
     active: bool,
 }
 
-impl MockLaser {
+impl MockSensor {
     pub fn new() -> Self {
         Self {
             ..Default::default()
@@ -51,7 +62,7 @@ impl MockLaser {
     }
 }
 
-impl BotLaser for MockLaser {
+impl BotSensor for MockSensor {
     fn setup(&mut self) {
         if self.active {
             panic!("Laser should not be active");
@@ -62,5 +73,8 @@ impl BotLaser for MockLaser {
 
     fn read_rgb(&mut self) -> (i32, i32, i32) {
         self.laser
+    }
+    fn read_orientation(&mut self) -> i32 {
+        self.gyro
     }
 }

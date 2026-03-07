@@ -3,7 +3,10 @@ use rumqttc as mqtt;
 use rumqttc::{Client, MqttOptions, Publish, QoS};
 use serde::{Deserialize, Serialize};
 use std::fmt::Formatter;
+use std::thread;
+use std::time::Duration;
 use std::{fmt, time};
+
 #[allow(unused_imports)]
 use tracing::{debug, error, info, trace, warn};
 
@@ -28,6 +31,13 @@ pub struct Message {
 }
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+pub struct Message_Ready {
+    pub from: String,
+    #[serde(rename = "type")]
+    pub message_type: MessageType,
+}
+
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct Payload {
     pub planet_name: String,
@@ -43,6 +53,7 @@ pub struct Payload {
 #[serde(rename_all = "camelCase")]
 pub enum MessageType {
     TestPlanet,
+    Planet,
     Ready,
     TargetReached,
     ExplorationCompleted,
@@ -109,7 +120,7 @@ impl BotCommunication for Communication {
     }
 
     fn subscribe(&mut self, topic: &str) -> Result<(), Box<dyn core::error::Error>> {
-        self.client.subscribe(topic, QoS::AtMostOnce)?;
+        self.client.subscribe(topic, QoS::ExactlyOnce)?;
         Ok(())
     }
 
@@ -124,7 +135,7 @@ impl BotCommunication for Communication {
         payload: Vec<u8>,
     ) -> Result<(), Box<dyn core::error::Error>> {
         self.client
-            .publish(topic, QoS::AtMostOnce, false, payload)?;
+            .publish(topic, QoS::ExactlyOnce, false, payload)?;
         Ok(())
     }
 }
@@ -132,15 +143,7 @@ impl BotCommunication for Communication {
 impl Communication {
     /// Initializes communication module, connect to server, subscribe, etc.
     pub(crate) fn new(client: mqtt::Client, connection: mqtt::Connection) -> Self {
-        let mut comm = Self { client, connection };
-
-        //topic subscribe
-        comm.subscribe("explorer/002")
-            .expect("failed to subscribe explorer/002");
-
-        //loop test
-        comm.run_test_planet();
-        comm
+        Self { client, connection }
     }
 
     fn test_planet(&mut self, planet_name: &str) -> Result<(), Box<dyn core::error::Error>> {
@@ -162,15 +165,134 @@ impl Communication {
         println!("Sending: {}", message_payload);
 
         self.client
-            .publish("explorer/002", QoS::AtMostOnce, false, message_payload)?;
+            .publish("explorer/002", QoS::ExactlyOnce, false, message_payload)?;
         Ok(())
     }
 
+    pub fn subscribe_explorer(&mut self) -> Result<(), Box<dyn core::error::Error>> {
+        self.client.subscribe("explorer/002", QoS::ExactlyOnce)?;
+        Ok(())
+    }
+
+    pub fn subscribe_planet(
+        &mut self,
+        planet_name: &str,
+    ) -> Result<(), Box<dyn core::error::Error>> {
+        let topic = format!("planet/{}/{}", planet_name, "002");
+
+        self.client.subscribe(&topic, QoS::ExactlyOnce)?;
+        Ok(())
+    }
+
+    pub fn send_ready(&mut self) -> Result<(), Box<dyn core::error::Error>> {
+        let message = Message_Ready {
+            from: "client".into(),
+            message_type: MessageType::Ready,
+        };
+
+        let payload = serde_json::to_string(&message)?;
+
+        println!("SENDING READY");
+        println!("Topic: explorer/002");
+        println!("Payload JSON: {}", payload);
+
+        self.client
+            .publish("explorer/002", QoS::ExactlyOnce, false, payload)?;
+        Ok(())
+    }
+
+    pub fn run(&mut self) -> Result<(), Box<dyn std::error::Error>> {
+        use std::time::Duration;
+
+        println!("Starting communication");
+
+        // subscribe explorer
+        println!("Subscribing explorer...");
+        self.subscribe_explorer()?;
+
+        // send ready
+        println!("Sending READY...");
+        self.send_ready()?;
+
+        println!("Waiting for server...");
+
+        loop {
+            match self.receive_message(Duration::from_millis(5000)) {
+                Ok(Some(publish)) => {
+                    println!("--- MQTT MESSAGE RECEIVED ---");
+                    println!("Topic: {}", publish.topic);
+                    println!("Payload: {}", String::from_utf8_lossy(&publish.payload));
+
+                    match self.parse_message(&publish.topic, &publish.payload) {
+                        Ok(Some(message)) => {
+                            //Eigenen Narchrichten ignorieren
+                            if message.from == "client" {
+                                continue;
+                            }
+
+                            println!("Parsed message: {:?}", message);
+
+                            match message.message_type {
+                                MessageType::Planet => {
+                                    println!("Server requested PLANET");
+
+                                    if let Some(payload) = message.payload {
+                                        let planet = payload.planet_name;
+                                        println!("Planet: {}", planet);
+
+                                        self.subscribe_planet(&planet)?;
+                                    }
+                                }
+
+                                MessageType::Target => {
+                                    println!("Target received");
+                                }
+
+                                MessageType::Path => {
+                                    println!("Path received");
+                                }
+
+                                MessageType::Notice => {
+                                    println!("Notice received");
+                                }
+
+                                _ => {
+                                    println!("Unhandled message: {:?}", message.message_type);
+                                }
+                            }
+                        }
+
+                        Ok(None) => {}
+
+                        Err(e) => {
+                            println!("Parse error: {:?}", e);
+                        }
+                    }
+                }
+
+                Ok(None) => {
+                    // Keine Nachricht, weitermachen (Punkt für Aktivität anzeigen)
+                    print!(".");
+                    std::io::Write::flush(&mut std::io::stdout()).unwrap();
+                }
+
+                Err(e) => {
+                    // Bei Fehlern nicht abbrechen, sondern kurz warten und weitermachen
+                    eprintln!("\nReceive error: {:?} - retrying in 1 second...", e);
+                    thread::sleep(Duration::from_secs(1));
+                }
+            }
+        }
+
+        Ok(())
+    }
+
+    /*
     pub fn run_test_planet(&mut self) {
         use std::time::Duration;
 
         //set Planet
-        self.test_planet("Mebi");
+        self.test_planet("Mebi").unwrap();
         println!("test planet sent");
 
         loop {
@@ -197,4 +319,6 @@ impl Communication {
             }
         }
     }
+
+     */
 }

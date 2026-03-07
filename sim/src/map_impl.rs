@@ -105,13 +105,7 @@ impl Map {
                 color,
             };
 
-            draw_rectangle_ex(
-                center_x,
-                center_y,
-                offset,
-                offset,
-                rect_params,
-            );
+            draw_rectangle_ex(center_x, center_y, offset, offset, rect_params);
         }
     }
 

@@ -9,6 +9,5 @@ pub mod sensors;
 
 pub fn create_movement() -> Box<dyn BotMovement> {
     let mut movement = movement_impl::Movement::new();
-    movement.follow_line();
     Box::new(movement)
 }

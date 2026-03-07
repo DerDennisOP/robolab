@@ -44,9 +44,10 @@ impl BotMovement for Movement {
     // You can edit the body of this function however you want but the function signature MUST NOT be changed.
     fn follow_line(
         &mut self,
-        start_direction: robolab_bot_base::planet::Direction,
+        _start_direction: robolab_bot_base::planet::Direction,
     ) -> Option<Vec<robolab_bot_base::movement::OdometryData>> {
-        unimplemented!("Movement::follow_line(start_direction={start_direction:?}")
+        self.follow_line();
+        None
     }
 }
 
@@ -54,6 +55,7 @@ impl Movement {
     pub fn new() -> Self {
         let mut motors = Box::new(BotMotors::new());
         motors.setup();
+
         let mut sensor = Box::new(BotSensors::new());
         sensor.setup();
 
@@ -83,13 +85,11 @@ impl Movement {
         }
     }
     pub fn follow_line(&mut self) {
-        loop {
-            let line = self.get_color();
-            match line {
-                _ if (line.0 + line.1 + line.2) >= 700 => self.correct(),
-                _ => self.fw(),
-            };
-        }
+        let line = self.get_color();
+        match line {
+            _ if (line.0 + line.1 + line.2) >= 700 => self.correct(),
+            _ => self.fw(),
+        };
     }
     pub fn fw(&mut self) {
         self.motors.set_speed(50, MotorSide::Both);

@@ -26,11 +26,12 @@ fn window_conf() -> Conf {
 #[macroquad::main(window_conf)]
 pub async fn main() {
     let mut map = Map::new();
-    map.parse("./planet.json");
+    map.parse("./data/planets/json/Mebi.json");
+    // map.parse("./data/planets/json/Leinad.json");
 
     let mut bot = movement::movement_impl::Movement::new();
-    bot.motors.set_speed(100, MotorSide::Both);
-    bot.motors.set_speed(0, MotorSide::Left);
+    // bot.motors.set_speed(100, MotorSide::Both);
+    // bot.motors.set_speed(0, MotorSide::Left);
     // bot.motors.set_speed(0, MotorSide::Right);
 
     let mut mock = Mock::new(map, bot);

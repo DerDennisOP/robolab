@@ -4,7 +4,7 @@ use movement::sensors::Color;
 use robolab_bot_base::planet::{Direction, Node};
 
 pub const PATH_WIDTH: f32 = 12.5;
-pub const GRID_SPACE: f32 = 250.;
+pub const GRID_SPACE: f32 = 500.;
 pub const NODE_SIZE: f32 = 50.;
 
 #[derive(Default, Debug, Clone)]
@@ -36,9 +36,22 @@ impl Map {
         }
         .unwrap();
 
+        let nodes = map_dump.get_centered_nodes();
+        let pure_nodes = nodes.iter().map(|n| n.0).collect();
+        let edges = map_dump.get_edges().iter().map(|edge| {
+            let mut edge = edge.clone();
+
+            let first_edge = Self::find_closest(&pure_nodes, *edge.first().unwrap()).unwrap();
+            let last_edge = Self::find_closest(&pure_nodes, *edge.last().unwrap()).unwrap();
+
+            edge.insert(0, first_edge);
+            edge.push(last_edge);
+            edge
+        }).collect();
+
         self.start = Some((start.0, start_direction));
-        self.nodes = map_dump.get_centered_nodes();
-        self.edges = map_dump.get_edges();
+        self.nodes = nodes;
+        self.edges = edges;
         self.gridsize = map_dump.get_gridsize();
     }
 
@@ -60,8 +73,26 @@ impl Map {
         size_factor
     }
 
+    fn find_closest(points: &Vec<MapNodeVec>, target: MapNodeVec) -> Option<MapNodeVec> {
+        fn dist_sq(p1: MapNodeVec, p2: MapNodeVec) -> f32 {
+            let dx = p1.0 - p2.0;
+            let dy = p1.1 - p2.1;
+            dx * dx + dy * dy
+        }
+
+        points
+            .iter()
+            .min_by(|&&a, &&b| {
+                let dist_a = dist_sq(a, target);
+                let dist_b = dist_sq(b, target);
+                dist_a.partial_cmp(&dist_b).unwrap_or(std::cmp::Ordering::Equal)
+            })
+            .copied()
+    }
+
     fn draw_polyline(points: MapPolyline, thickness: f32, color: macroquad::color::Color) {
         let mut last_point: Option<MapNodeVec> = None;
+
         for p in points {
             draw_circle(p.0, p.1, thickness / 2., color);
 
@@ -83,11 +114,23 @@ impl Map {
             LIGHTGRAY,
         );
 
+        for i in 0..self.gridsize.0 {
+            for j in 0..self.gridsize.1 {
+                draw_circle(
+                    size_factor * GRID_SPACE * (i + 1) as f32,
+                    size_factor * GRID_SPACE * (j + 1) as f32,
+                    size_factor * 7.5,
+                    WHITE,
+                )
+            }
+        }
+
         for edge in self.edges.iter() {
             let points = edge
                 .iter()
                 .map(|v| (size_factor * v.0, size_factor * v.1))
                 .collect();
+
             Self::draw_polyline(points, size_factor * PATH_WIDTH, BLACK);
         }
 

@@ -161,14 +161,17 @@ impl Mock {
         let dt = 1. / SIMULATION_FREQ as f32;
         let (target_lp, target_rp) = self.bot.motors.get_speed();
 
-        let max_v = (BOT_WHEEL_RPM_MAX * 2. * std::f32::consts::PI * BOT_WHEEL_RADIUS) / 60.;
+        let max_v = (2. * std::f32::consts::PI * BOT_WHEEL_RADIUS) / 60.;
+        let max_v_l = BOT_WHEEL_RPM_MAX * max_v;
+        let max_v_r = (BOT_WHEEL_RPM_MAX + BOT_WHEEL_RPM_MAX_OFFSET) * max_v;
 
         let accel_factor = 1. - (-dt / BOT_WHEEL_TIME_CONSTANT).exp();
 
+        // TODO: different accel_factor on target smaller, than current
         self.bot_velocity.0 +=
-            (target_lp as f32 / 100. * max_v - self.bot_velocity.0) * accel_factor;
+            (target_lp as f32 / 100. * max_v_l - self.bot_velocity.0) * accel_factor;
         self.bot_velocity.1 +=
-            (target_rp as f32 / 100. * max_v - self.bot_velocity.1) * accel_factor;
+            (target_rp as f32 / 100. * max_v_r - self.bot_velocity.1) * accel_factor;
 
         let v_l = self.bot_velocity.0;
         let v_r = self.bot_velocity.1;
@@ -229,6 +232,7 @@ impl Mock {
     pub fn render(&mut self) {
         let size_factor = self.map.get_render_factor();
 
+        self.bot.follow_line();
         self.map.render();
         self.render_bot(size_factor);
         // println!("{:?}", self.get_laser_color());

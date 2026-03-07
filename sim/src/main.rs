@@ -2,14 +2,15 @@ mod map_impl;
 mod map_parser;
 mod mock_impl;
 
+#[cfg(test)]
+mod tests;
+
 extern crate brain;
 
 use brain::brain_impl::Brain;
 use macroquad::prelude::*;
 use map_impl::Map;
 use mock_impl::Mock;
-
-use movement::motor::MotorSide;
 
 fn window_conf() -> Conf {
     Conf {
@@ -26,8 +27,8 @@ fn window_conf() -> Conf {
 #[macroquad::main(window_conf)]
 pub async fn main() {
     let mut map = Map::new();
-    map.parse("./data/planets/json/Mebi.json");
-    // map.parse("./data/planets/json/Leinad.json");
+    // map.parse("./data/planets/json/Mebi.json");
+    map.parse("./data/planets/json/Leinad.json");
 
     let bot = Brain::new();
     let mut mock = Mock::new(map, bot);
@@ -37,6 +38,7 @@ pub async fn main() {
     loop {
         clear_background(LIGHTGRAY);
         mock.render();
+        mock.invalidate();
         next_frame().await
     }
 }

@@ -17,6 +17,9 @@ const BOT_WHEEL_RPM_MAX_OFFSET: f32 = 12.;
 const BOT_ACCEL_TIME_CONSTANT: f32 = 0.61; // 1.4s till 90% of max speed: -1.4 / ln(0.1)
 const BOT_DEACEEL_TIME_CONSTANT: f32 = 0.05;
 
+const SIMULATION_DT: f32 = 1. / INTERVAL_FREQ;
+const SIMULATION_TIMEOUT: f32 = 600.0;
+
 pub type BotPosition = ((f32, f32), f32);
 
 pub(super) struct Mock {
@@ -24,8 +27,11 @@ pub(super) struct Mock {
     bot: Brain,
     bot_position: BotPosition,
     bot_velocity: (f32, f32),
+    simulation_step: u64,
+    bot_unresponsive: u64,
     last_laser: Option<(f32, f32)>,
     last_laser_color: Option<Color>,
+    is_crashed: bool,
 }
 
 impl Mock {
@@ -43,14 +49,20 @@ impl Mock {
             ((0., 0.), 0.)
         };
 
-        Self {
+        let mut this = Self {
             map,
             bot,
             bot_position,
             bot_velocity: (0., 0.),
+            simulation_step: 0,
+            bot_unresponsive: 0,
             last_laser: None,
             last_laser_color: None,
-        }
+            is_crashed: false,
+        };
+
+        this.mock_sensors();
+        this
     }
 
     pub fn get_laser(&mut self) -> MapNodeVec {
@@ -158,7 +170,6 @@ impl Mock {
     }
 
     fn calculate_next_position(&mut self) {
-        let dt = 1. / INTERVAL_FREQ as f32;
         let (target_lp, target_rp) = self.bot.m.motors.get_speed();
         let target_lp = target_lp as f32 / 100.;
         let target_rp = target_rp as f32 / 100.;
@@ -167,8 +178,8 @@ impl Mock {
         let max_v_l = BOT_WHEEL_RPM_MAX * max_v;
         let max_v_r = (BOT_WHEEL_RPM_MAX - BOT_WHEEL_RPM_MAX_OFFSET) * max_v;
 
-        let accel_factor_up = 1. - (-dt / BOT_ACCEL_TIME_CONSTANT).exp();
-        let accel_factor_down = 1. - (-dt / BOT_DEACEEL_TIME_CONSTANT).exp();
+        let accel_factor_up = 1. - (-SIMULATION_DT / BOT_ACCEL_TIME_CONSTANT).exp();
+        let accel_factor_down = 1. - (-SIMULATION_DT / BOT_DEACEEL_TIME_CONSTANT).exp();
 
         let dv_l = target_lp * max_v_l - self.bot_velocity.0;
         let dv_r = target_rp * max_v_r - self.bot_velocity.1;
@@ -196,11 +207,11 @@ impl Mock {
         let v_a = (v_r - v_l) / bot_axis;
 
         if v_a.abs() < 1e-6 {
-            x += v_l * theta.sin() * dt;
-            y += v_l * theta.cos() * dt;
+            x += v_l * theta.sin() * SIMULATION_DT;
+            y += v_l * theta.cos() * SIMULATION_DT;
         } else {
             let radius = v_l / v_a;
-            let delta_theta = v_a * dt;
+            let delta_theta = v_a * SIMULATION_DT;
 
             x -= radius * ((theta + delta_theta).cos() - theta.cos());
             y -= radius * ((theta + delta_theta).sin() - theta.sin());
@@ -242,17 +253,50 @@ impl Mock {
         draw_circle(size_factor * laser.0, size_factor * laser.1, 3., RED);
     }
 
-    pub fn render(&mut self) {
-        let size_factor = self.map.get_render_factor();
+    pub fn check_crashed(&mut self) -> bool {
+        if self.is_crashed {
+            return true;
+        }
+
+        self.simulation_step += 1;
+
+        let motor_speed = self.bot.m.motors.get_speed();
+
+        if motor_speed.0 == 0 && motor_speed.1 == 0 {
+            self.bot_unresponsive += 1;
+        } else {
+            self.bot_unresponsive = 0;
+        }
+
+        if self.simulation_step > (SIMULATION_TIMEOUT * INTERVAL_FREQ).round() as u64 {
+            return true;
+        }
+
+        if self.bot_unresponsive > (30. * INTERVAL_FREQ).round() as u64 {
+            return true;
+        }
+
+        false
+    }
+
+    pub fn simulate(&mut self) {
+        if self.is_crashed {
+            return;
+        }
 
         self.bot.update();
-        self.map.render();
-        self.render_bot(size_factor);
-        // println!("{:?}", self.get_laser_color());
         self.calculate_next_position();
         self.mock_sensors();
 
-        self.invalidate();
+        self.is_crashed = self.check_crashed();
+    }
+
+    pub fn render(&mut self) {
+        let size_factor = self.map.get_render_factor();
+
+        self.simulate();
+        self.map.render();
+        self.render_bot(size_factor);
     }
 
     pub fn invalidate(&mut self) {

@@ -80,6 +80,11 @@ test-communication:
 test-planet:
     cargo-zigbuild nextest run --target {{ _host_target }} --package planet
 
+
+[group('house-keeping')]
+test-mock:
+    cargo-zigbuild nextest run --package sim
+
 # build & deploy your code to the robot
 [group('robot')]
 deploy: build-bot

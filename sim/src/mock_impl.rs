@@ -1,9 +1,11 @@
 use crate::map_impl::{Map, NODE_SIZE, PATH_WIDTH};
 use crate::map_parser::MapNodeVec;
 use macroquad::prelude::*;
-use movement::movement_impl::Color;
+use movement::{movement_impl::Movement, sensors::Color};
 use robolab_bot_base::planet::Direction;
 use std::f32::consts::PI;
+
+const SIMULATION_FREQ: i64 = 20;
 
 const BOT_WIDTH: f32 = 131.;
 const BOT_HEIGHT: f32 = 150.;
@@ -13,19 +15,21 @@ const BOT_WHEEL_AXIS: f32 = 20.;
 
 const BOT_WHEEL_RPM_MAX: f32 = 138.;
 const BOT_WHEEL_RPM_MAX_OFFSET: f32 = 18.;
+const BOT_WHEEL_TIME_CONSTANT: f32 = 0.61; // 1.4s till 90% of max speed: -1.4 / ln(0.1)
 
 pub type BotPosition = ((f32, f32), f32);
 
-#[derive(Debug, Clone)]
 pub(super) struct Mock {
     map: Map,
+    bot: Movement,
     bot_position: BotPosition,
+    bot_velocity: (f32, f32),
     last_laser: Option<(f32, f32)>,
     last_laser_color: Option<Color>,
 }
 
 impl Mock {
-    pub fn new(map: Map) -> Self {
+    pub fn new(map: Map, bot: Movement) -> Self {
         let bot_position = if let Some(bot_start) = map.start {
             let bot_rotation = match bot_start.1 {
                 Direction::North => 0.,
@@ -41,7 +45,9 @@ impl Mock {
 
         Self {
             map,
+            bot,
             bot_position,
+            bot_velocity: (0., 0.),
             last_laser: None,
             last_laser_color: None,
         }
@@ -140,6 +146,52 @@ impl Mock {
         color
     }
 
+    fn mock_sensors(&mut self) {
+        let laser_rgb = match self.get_laser_color() {
+            Color::Black => (30, 57, 16),
+            Color::White => (257, 377, 192),
+            Color::Red => (173, 59, 21),
+            Color::Blue => (36, 133, 82),
+        };
+
+        self.bot.sensor.simulate_rgb(laser_rgb);
+    }
+
+    fn calculate_next_position(&mut self) {
+        let dt = 1. / SIMULATION_FREQ as f32;
+        let (target_lp, target_rp) = self.bot.motors.get_speed();
+
+        let max_v = (BOT_WHEEL_RPM_MAX * 2. * std::f32::consts::PI * BOT_WHEEL_RADIUS) / 60.;
+
+        let accel_factor = 1. - (-dt / BOT_WHEEL_TIME_CONSTANT).exp();
+
+        self.bot_velocity.0 += (target_lp as f32 / 100. * max_v - self.bot_velocity.0) * accel_factor;
+        self.bot_velocity.1 += (target_rp as f32 / 100. * max_v - self.bot_velocity.1) * accel_factor;
+
+        let v_l = self.bot_velocity.0;
+        let v_r = self.bot_velocity.1;
+
+        let ((mut x, mut y), mut theta) = self.bot_position;
+
+        let bot_axis = BOT_WIDTH - BOT_WHEEL_WIDTH;
+        let v_l = (v_r + v_l) / 2.;
+        let v_a = (v_r - v_l) / bot_axis;
+
+        if v_a.abs() < 1e-6 {
+            x += v_l * theta.sin() * dt;
+            y += v_l * theta.cos() * dt;
+        } else {
+            let radius = v_l / v_a;
+            let delta_theta = v_a * dt;
+
+            x -= radius * ((theta + delta_theta).cos() - theta.cos());
+            y -= radius * ((theta + delta_theta).sin() - theta.sin());
+            theta += delta_theta;
+        }
+
+        self.bot_position = ((x, y), theta);
+    }
+
     pub fn render_bot(&mut self, size_factor: f32) {
         let height = size_factor * BOT_HEIGHT;
         let width = size_factor * BOT_WIDTH;
@@ -178,6 +230,8 @@ impl Mock {
         self.map.render();
         self.render_bot(size_factor);
         // println!("{:?}", self.get_laser_color());
+        self.calculate_next_position();
+        self.mock_sensors();
 
         self.invalidate();
     }

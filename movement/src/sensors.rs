@@ -14,6 +14,7 @@ pub trait BotSensor {
     fn setup(&mut self);
     fn read_rgb(&mut self) -> (i32, i32, i32);
     fn read_orientation(&mut self) -> i32;
+    fn simulate_rgb(&mut self, rgb: (i32, i32, i32));
 }
 
 #[derive(Debug, Clone)]
@@ -45,6 +46,10 @@ impl BotSensor for Sensors {
     fn read_orientation(&mut self) -> i32 {
         self.gyro.get_angle().unwrap()
     }
+
+    fn simulate_rgb(&mut self, _rgb: (i32, i32, i32)) {
+        panic!("Should not simulate RGB on real laser");
+    }
 }
 
 #[derive(Debug, Clone, Default)]
@@ -74,7 +79,12 @@ impl BotSensor for MockSensor {
     fn read_rgb(&mut self) -> (i32, i32, i32) {
         self.laser
     }
+
     fn read_orientation(&mut self) -> i32 {
         self.gyro
+    }
+
+    fn simulate_rgb(&mut self, rgb: (i32, i32, i32)) {
+        self.laser = rgb;
     }
 }

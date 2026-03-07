@@ -3,10 +3,12 @@ use robolab_bot_base::{RlMovement, movement::BotMovement};
 use tracing::{debug, error, info, trace, warn};
 
 extern crate ev3dev_lang_rust;
-//non native imports
+
 #[allow(unused_imports)]
 use crate::motor::{BotMotor, MockMotors, MotorSide, Motors};
-use crate::sensors::{BotSensor, Color, MockSensor, Sensors};
+
+#[allow(unused_imports)]
+use crate::sensors::{BotSensor, MockSensor, Sensors};
 
 use std::{thread, time::Duration};
 
@@ -14,8 +16,6 @@ use std::fs::File;
 use std::io::Write;
 
 use std::io;
-
-use ev3dev_lang_rust::sensors::GyroSensor;
 
 #[cfg(not(feature = "mock"))]
 type BotMotors = Motors;
@@ -25,12 +25,12 @@ type BotSensors = Sensors;
 #[cfg(feature = "mock")]
 type BotMotors = MockMotors;
 #[cfg(feature = "mock")]
-type BotSensors = MockLaser;
+type BotSensors = MockSensor;
 
 #[derive(RlMovement)]
-pub(super) struct Movement {
-    motors: Box<dyn BotMotor>,
-    sensor: Box<dyn BotSensor>,
+pub struct Movement {
+    pub motors: Box<dyn BotMotor>,
+    pub sensor: Box<dyn BotSensor>,
 }
 
 impl BotMovement for Movement {

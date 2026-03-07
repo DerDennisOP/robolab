@@ -4,7 +4,7 @@ use robolab_bot_base::movement::BotMovement;
 mod tests;
 
 pub mod motor;
-mod movement_impl;
+pub mod movement_impl;
 pub mod sensors;
 
 pub fn create_movement() -> Box<dyn BotMovement> {

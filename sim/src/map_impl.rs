@@ -1,6 +1,6 @@
 use crate::map_parser::{MapDump, MapNodeVec, MapPolyline};
 use macroquad::prelude::*;
-use movement::movement_impl::Color;
+use movement::sensors::Color;
 use robolab_bot_base::planet::{Direction, Node};
 
 pub const PATH_WIDTH: f32 = 12.5;
@@ -82,7 +82,6 @@ impl Map {
             size_factor * GRID_SPACE * (self.gridsize.1 + 1) as f32,
             LIGHTGRAY,
         );
-        // let size_factor = self.get_render_factor() * 2.;
 
         for edge in self.edges.iter() {
             let points = edge

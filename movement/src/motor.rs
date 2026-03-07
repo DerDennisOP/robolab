@@ -10,6 +10,7 @@ pub enum MotorSide {
 pub trait BotMotor {
     fn setup(&mut self);
     fn set_speed(&mut self, speed: i32, side: MotorSide);
+    fn get_speed(&mut self) -> (i32, i32);
     fn stop(&mut self, side: MotorSide);
 }
 
@@ -33,9 +34,11 @@ impl BotMotor for Motors {
         self.motor_left
             .set_stop_action(LargeMotor::STOP_ACTION_BRAKE)
             .unwrap();
+
         self.motor_right
             .set_stop_action(LargeMotor::STOP_ACTION_BRAKE)
             .unwrap();
+
         self.motor_left.set_speed_sp(1050).unwrap();
         self.motor_right.set_speed_sp(1050).unwrap();
     }
@@ -50,6 +53,13 @@ impl BotMotor for Motors {
             self.motor_right.set_duty_cycle_sp(speed).unwrap();
             self.motor_right.run_forever().unwrap();
         }
+    }
+
+    fn get_speed(&mut self) -> (i32, i32) {
+        let left_speed = self.motor_left.get_speed_sp().unwrap();
+        let right_speed = self.motor_right.get_speed_sp().unwrap();
+
+        (left_speed, right_speed)
     }
 
     fn stop(&mut self, side: MotorSide) {
@@ -95,6 +105,10 @@ impl BotMotor for MockMotors {
         if side == MotorSide::Right || side == MotorSide::Both {
             self.motor_right = speed;
         }
+    }
+
+    fn get_speed(&mut self) -> (i32, i32) {
+        (self.motor_left, self.motor_right)
     }
 
     fn stop(&mut self, side: MotorSide) {

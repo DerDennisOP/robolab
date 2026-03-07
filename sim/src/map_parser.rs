@@ -1,4 +1,4 @@
-use movement::movement_impl::Color;
+use movement::sensors::Color;
 use robolab_bot_base::planet::Node;
 use serde::{Deserialize, Serialize};
 use std::fs;

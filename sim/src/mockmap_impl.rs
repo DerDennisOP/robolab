@@ -1,4 +1,4 @@
-use crate::map_parser::{MapDump, MapNodeVec, MapPolyline};
+use crate::mockmap_parser::{MockMapDump, MockMapNodeVec, MockMapPolyline};
 use macroquad::prelude::*;
 use movement::sensors::Color;
 use robolab_bot_base::planet::{Direction, Node};
@@ -8,15 +8,15 @@ pub const GRID_SPACE: f32 = 500.;
 pub const NODE_SIZE: f32 = 50.;
 
 #[derive(Default, Debug, Clone)]
-pub(super) struct Map {
-    pub start: Option<(MapNodeVec, Direction)>,
+pub(super) struct MockMap {
+    pub start: Option<(MockMapNodeVec, Direction)>,
     pub gridsize: Node,
-    pub nodes: Vec<(MapNodeVec, Color)>,
-    pub edges: Vec<MapPolyline>,
+    pub nodes: Vec<(MockMapNodeVec, Color)>,
+    pub edges: Vec<MockMapPolyline>,
     last_size_factor: Option<f32>,
 }
 
-impl Map {
+impl MockMap {
     pub fn new() -> Self {
         Self {
             ..Default::default()
@@ -24,7 +24,7 @@ impl Map {
     }
 
     pub fn parse(&mut self, filepath: &str) {
-        let map_dump = MapDump::new(filepath);
+        let map_dump = MockMapDump::new(filepath);
 
         let start = map_dump.get_start();
         let start_direction = match start.1 {
@@ -77,8 +77,12 @@ impl Map {
         size_factor
     }
 
-    fn find_closest(points: &Vec<MapNodeVec>, target: MapNodeVec) -> Option<MapNodeVec> {
-        fn dist_sq(p1: MapNodeVec, p2: MapNodeVec) -> f32 {
+    #[allow(clippy::ptr_arg)]
+    fn find_closest(
+        points: &Vec<MockMapNodeVec>,
+        target: MockMapNodeVec,
+    ) -> Option<MockMapNodeVec> {
+        fn dist_sq(p1: MockMapNodeVec, p2: MockMapNodeVec) -> f32 {
             let dx = p1.0 - p2.0;
             let dy = p1.1 - p2.1;
             dx * dx + dy * dy
@@ -96,8 +100,8 @@ impl Map {
             .copied()
     }
 
-    fn draw_polyline(points: MapPolyline, thickness: f32, color: macroquad::color::Color) {
-        let mut last_point: Option<MapNodeVec> = None;
+    fn draw_polyline(points: MockMapPolyline, thickness: f32, color: macroquad::color::Color) {
+        let mut last_point: Option<MockMapNodeVec> = None;
 
         for p in points {
             draw_circle(p.0, p.1, thickness / 2., color);

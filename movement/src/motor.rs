@@ -11,6 +11,8 @@ pub trait BotMotor {
     fn setup(&mut self);
     fn set_speed(&mut self, speed: i32, side: MotorSide);
     fn get_speed(&mut self) -> (i32, i32);
+    fn get_rotations(&mut self) -> (f32, f32);
+    fn simulate_rotations(&mut self, rotations: (f32, f32));
     fn stop(&mut self, side: MotorSide);
 }
 
@@ -18,6 +20,12 @@ pub trait BotMotor {
 pub struct Motors {
     motor_left: LargeMotor,
     motor_right: LargeMotor,
+}
+
+impl Default for Motors {
+    fn default() -> Self {
+        Self::new()
+    }
 }
 
 impl Motors {
@@ -62,6 +70,24 @@ impl BotMotor for Motors {
         (left_speed, right_speed)
     }
 
+    fn get_rotations(&mut self) -> (f32, f32) {
+        let get_rotation = |motor: &LargeMotor| -> f32 {
+            let position = motor.get_position().unwrap() as f32;
+            let count_per_rot = motor.get_count_per_rot().unwrap() as f32;
+
+            position / count_per_rot
+        };
+
+        let left_rotations = get_rotation(&self.motor_left);
+        let right_rotations = get_rotation(&self.motor_right);
+
+        (left_rotations, right_rotations)
+    }
+
+    fn simulate_rotations(&mut self, _rotations: (f32, f32)) {
+        panic!("Should not simulate Rotations on real motor");
+    }
+
     fn stop(&mut self, side: MotorSide) {
         if side == MotorSide::Left || side == MotorSide::Both {
             self.motor_left.stop().unwrap();
@@ -77,6 +103,7 @@ impl BotMotor for Motors {
 pub struct MockMotors {
     pub motor_left: i32,
     pub motor_right: i32,
+    pub motor_rotations: (f32, f32),
     active: bool,
 }
 
@@ -109,6 +136,14 @@ impl BotMotor for MockMotors {
 
     fn get_speed(&mut self) -> (i32, i32) {
         (self.motor_left, self.motor_right)
+    }
+
+    fn get_rotations(&mut self) -> (f32, f32) {
+        self.motor_rotations
+    }
+
+    fn simulate_rotations(&mut self, rotations: (f32, f32)) {
+        self.motor_rotations = rotations;
     }
 
     fn stop(&mut self, side: MotorSide) {

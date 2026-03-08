@@ -7,6 +7,8 @@ license.workspace = true
 
 # DO NOT EDIT
 [dependencies]
+rand = "0.10"
+rand_distr = "0.6"
 macroquad = "0.4"
 movement = { path = '../movement', features = ["mock"] }
 communication.workspace = true

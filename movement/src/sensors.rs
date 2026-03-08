@@ -13,8 +13,9 @@ pub enum Color {
 pub trait BotSensor {
     fn setup(&mut self);
     fn read_rgb(&mut self) -> (i32, i32, i32);
-    fn read_orientation(&mut self) -> i32;
     fn simulate_rgb(&mut self, rgb: (i32, i32, i32));
+    fn read_orientation(&mut self) -> i32;
+    fn simulate_orientation(&mut self, orientation: i32);
 }
 
 #[derive(Debug, Clone)]
@@ -23,11 +24,19 @@ pub struct Sensors {
     gyro: GyroSensor,
 }
 
-impl Sensors {
-    pub fn new() -> Self {
+impl Default for Sensors {
+    fn default() -> Self {
         Self {
             laser: ColorSensor::find().unwrap(),
             gyro: GyroSensor::find().unwrap(),
+        }
+    }
+}
+
+impl Sensors {
+    pub fn new() -> Self {
+        Self {
+            ..Default::default()
         }
     }
 }
@@ -43,12 +52,16 @@ impl BotSensor for Sensors {
         self.laser.get_rgb().unwrap()
     }
 
+    fn simulate_rgb(&mut self, _rgb: (i32, i32, i32)) {
+        panic!("Should not simulate RGB on real laser");
+    }
+
     fn read_orientation(&mut self) -> i32 {
         self.gyro.get_angle().unwrap()
     }
 
-    fn simulate_rgb(&mut self, _rgb: (i32, i32, i32)) {
-        panic!("Should not simulate RGB on real laser");
+    fn simulate_orientation(&mut self, _orientation: i32) {
+        panic!("Should not simulate orientation on real gyro");
     }
 }
 
@@ -80,11 +93,15 @@ impl BotSensor for MockSensor {
         self.laser
     }
 
+    fn simulate_rgb(&mut self, rgb: (i32, i32, i32)) {
+        self.laser = rgb;
+    }
+
     fn read_orientation(&mut self) -> i32 {
         self.gyro
     }
 
-    fn simulate_rgb(&mut self, rgb: (i32, i32, i32)) {
-        self.laser = rgb;
+    fn simulate_orientation(&mut self, orientation: i32) {
+        self.gyro = orientation;
     }
 }

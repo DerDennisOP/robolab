@@ -3,21 +3,21 @@ use robolab_bot_base::planet::Node;
 use serde::{Deserialize, Serialize};
 use std::fs;
 
-pub type MapNodeVec = (f32, f32);
-pub type MapNode = (MapNodeVec, i64);
-pub type MapNodeDump = (Vec<MapNodeVec>, i64);
-pub type MapPolyline = Vec<MapNodeVec>;
+pub type MockMapNodeVec = (f32, f32);
+pub type MockMapNode = (MockMapNodeVec, i64);
+pub type MockMapNodeDump = (Vec<MockMapNodeVec>, i64);
+pub type MockMapPolyline = Vec<MockMapNodeVec>;
 
 #[derive(Serialize, Deserialize, Debug)]
-pub(super) struct MapDump {
-    start: (MapNodeVec, i64),
+pub(super) struct MockMapDump {
+    start: (MockMapNodeVec, i64),
     gridsize: Node,
-    nodes: Vec<MapNodeDump>,
-    edges: Vec<MapPolyline>,
+    nodes: Vec<MockMapNodeDump>,
+    edges: Vec<MockMapPolyline>,
 }
 
-impl MapDump {
-    pub fn new(filepath: &str) -> MapDump {
+impl MockMapDump {
+    pub fn new(filepath: &str) -> MockMapDump {
         let json_data = fs::read_to_string(filepath).unwrap();
         serde_json::from_str(&json_data).unwrap()
     }
@@ -26,18 +26,18 @@ impl MapDump {
         numbers.iter().sum::<f32>() / numbers.len() as f32
     }
 
-    pub fn get_midpoint(points: Vec<MapNodeVec>) -> MapNodeVec {
+    pub fn get_midpoint(points: Vec<MockMapNodeVec>) -> MockMapNodeVec {
         let mid_x = Self::average(points.iter().map(|v| v.0).collect());
         let mid_y = Self::average(points.iter().map(|v| v.1).collect());
 
         (mid_x, mid_y)
     }
 
-    pub fn get_start(&self) -> MapNode {
+    pub fn get_start(&self) -> MockMapNode {
         self.start
     }
 
-    pub fn get_centered_nodes(&self) -> Vec<(MapNodeVec, Color)> {
+    pub fn get_centered_nodes(&self) -> Vec<(MockMapNodeVec, Color)> {
         self.nodes
             .iter()
             .map(|v| {
@@ -53,7 +53,7 @@ impl MapDump {
             .collect()
     }
 
-    pub fn get_edges(&self) -> Vec<Vec<MapNodeVec>> {
+    pub fn get_edges(&self) -> Vec<Vec<MockMapNodeVec>> {
         self.edges.clone()
     }
 

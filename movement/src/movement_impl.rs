@@ -33,6 +33,12 @@ pub struct Movement {
     pub sensor: Box<dyn BotSensor>,
 }
 
+impl Default for Movement {
+    fn default() -> Self {
+        Self::new()
+    }
+}
+
 impl BotMovement for Movement {
     // WARN: DO NOT EDIT FUNCTION SIGNATURE.
     // You can edit the body of this function however you want but the function signature MUST NOT be changed.

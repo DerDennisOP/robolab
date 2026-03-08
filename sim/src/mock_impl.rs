@@ -1,8 +1,10 @@
-use crate::map_impl::{Map, NODE_SIZE, PATH_WIDTH};
-use crate::map_parser::MapNodeVec;
+use crate::mockmap_impl::{MockMap, NODE_SIZE, PATH_WIDTH};
+use crate::mockmap_parser::MockMapNodeVec;
+use ::rand::rng;
 use brain::brain_impl::{Brain, INTERVAL_FREQ};
 use macroquad::prelude::*;
 use movement::sensors::Color;
+use rand_distr::{Distribution, Normal};
 use robolab_bot_base::planet::Direction;
 use std::f32::consts::PI;
 
@@ -13,7 +15,7 @@ const BOT_WHEEL_WIDTH: f32 = 29.;
 const BOT_WHEEL_AXIS: f32 = 20.;
 
 const BOT_WHEEL_RPM_MAX: f32 = 138.;
-const BOT_WHEEL_RPM_MAX_OFFSET: f32 = 12.;
+const BOT_WHEEL_RPM_MAX_OFFSET: f32 = 6.;
 const BOT_ACCEL_TIME_CONSTANT: f32 = 0.61; // 1.4s till 90% of max speed: -1.4 / ln(0.1)
 const BOT_DEACEEL_TIME_CONSTANT: f32 = 0.05;
 
@@ -23,10 +25,11 @@ const SIMULATION_TIMEOUT: f32 = 600.0;
 pub type BotPosition = ((f32, f32), f32);
 
 pub(super) struct Mock {
-    map: Map,
+    map: MockMap,
     bot: Brain,
     bot_position: BotPosition,
     bot_velocity: (f32, f32),
+    bot_wheel_rotations: (f32, f32),
     simulation_step: u64,
     bot_unresponsive: u64,
     last_laser: Option<(f32, f32)>,
@@ -35,7 +38,7 @@ pub(super) struct Mock {
 }
 
 impl Mock {
-    pub fn new(map: Map, bot: Brain) -> Self {
+    pub fn new(map: MockMap, bot: Brain) -> Self {
         let bot_position = if let Some(bot_start) = map.start {
             let bot_rotation = match bot_start.1 {
                 Direction::North => 0.,
@@ -54,6 +57,7 @@ impl Mock {
             bot,
             bot_position,
             bot_velocity: (0., 0.),
+            bot_wheel_rotations: (0., 0.),
             simulation_step: 0,
             bot_unresponsive: 0,
             last_laser: None,
@@ -65,7 +69,7 @@ impl Mock {
         this
     }
 
-    pub fn get_laser(&mut self) -> MapNodeVec {
+    pub fn get_laser(&mut self) -> MockMapNodeVec {
         if let Some(last_laser) = self.last_laser {
             return last_laser;
         }
@@ -158,15 +162,43 @@ impl Mock {
         color
     }
 
+    fn rng_normal_rgb(mean: (i32, i32, i32), std: f32) -> (i32, i32, i32) {
+        let sample_channel = |m: i32| -> i32 {
+            let normal = Normal::new(m as f32, std).unwrap();
+            let val: f32 = normal.sample(&mut rng());
+            val.round().clamp(0., 1050.) as i32
+        };
+
+        (
+            sample_channel(mean.0),
+            sample_channel(mean.1),
+            sample_channel(mean.2),
+        )
+    }
+
+    fn rng_normal_accel_factor() -> f32 {
+        let normal = Normal::new(1., 0.18).unwrap();
+        let val: f32 = normal.sample(&mut rng());
+        val.round().clamp(0.5, 1.5)
+    }
+
     fn mock_sensors(&mut self) {
         let laser_rgb = match self.get_laser_color() {
-            Color::Black => (30, 57, 16),
-            Color::White => (257, 377, 192),
-            Color::Red => (173, 59, 21),
-            Color::Blue => (36, 133, 82),
+            Color::Black => Self::rng_normal_rgb((30, 57, 16), 10.),
+            Color::White => Self::rng_normal_rgb((257, 377, 192), 10.),
+            Color::Red => Self::rng_normal_rgb((173, 59, 21), 10.),
+            Color::Blue => Self::rng_normal_rgb((36, 133, 82), 10.),
         };
 
         self.bot.m.sensor.simulate_rgb(laser_rgb);
+        self.bot
+            .m
+            .sensor
+            .simulate_orientation((self.bot_position.1 * (PI / 180.)).round() as i32);
+        self.bot
+            .m
+            .motors
+            .simulate_rotations(self.bot_wheel_rotations);
     }
 
     fn calculate_next_position(&mut self) {
@@ -175,8 +207,10 @@ impl Mock {
         let target_rp = target_rp as f32 / 100.;
 
         let max_v = (2. * std::f32::consts::PI * BOT_WHEEL_RADIUS) / 60.;
-        let max_v_l = BOT_WHEEL_RPM_MAX * max_v;
-        let max_v_r = (BOT_WHEEL_RPM_MAX - BOT_WHEEL_RPM_MAX_OFFSET) * max_v;
+        let max_v_l = BOT_WHEEL_RPM_MAX * max_v * Self::rng_normal_accel_factor();
+        let max_v_r = (BOT_WHEEL_RPM_MAX - BOT_WHEEL_RPM_MAX_OFFSET)
+            * max_v
+            * Self::rng_normal_accel_factor();
 
         let accel_factor_up = 1. - (-SIMULATION_DT / BOT_ACCEL_TIME_CONSTANT).exp();
         let accel_factor_down = 1. - (-SIMULATION_DT / BOT_DEACEEL_TIME_CONSTANT).exp();
@@ -203,22 +237,29 @@ impl Mock {
         let ((mut x, mut y), mut theta) = self.bot_position;
 
         let bot_axis = BOT_WIDTH - BOT_WHEEL_WIDTH;
-        let v_l = (v_r + v_l) / 2.;
+        let v_li = (v_r + v_l) / 2.;
         let v_a = (v_r - v_l) / bot_axis;
 
         if v_a.abs() < 1e-6 {
-            x += v_l * theta.sin() * SIMULATION_DT;
-            y += v_l * theta.cos() * SIMULATION_DT;
+            x += v_li * theta.sin() * SIMULATION_DT;
+            y += v_li * theta.cos() * SIMULATION_DT;
         } else {
-            let radius = v_l / v_a;
+            let radius = v_li / v_a;
             let delta_theta = v_a * SIMULATION_DT;
 
-            x -= radius * ((theta + delta_theta).cos() - theta.cos());
-            y -= radius * ((theta + delta_theta).sin() - theta.sin());
+            x += -radius * ((theta + delta_theta).cos() - theta.cos());
+            y += -radius * ((theta + delta_theta).sin() - theta.sin());
             theta += delta_theta;
         }
 
         self.bot_position = ((x, y), theta);
+
+        let (p_l, p_r) = self.bot_wheel_rotations;
+
+        let dp_l = (v_l * SIMULATION_DT) / BOT_WHEEL_RADIUS;
+        let dp_r = (v_r * SIMULATION_DT) / BOT_WHEEL_RADIUS;
+
+        self.bot_wheel_rotations = (p_l + dp_l, p_r + dp_r);
     }
 
     pub fn render_bot(&mut self, size_factor: f32) {
@@ -279,7 +320,7 @@ impl Mock {
         false
     }
 
-    pub fn simulate(&mut self) {
+    pub fn simulate(&mut self, enable_render: bool) {
         if self.is_crashed {
             return;
         }
@@ -287,14 +328,18 @@ impl Mock {
         self.bot.update();
         self.calculate_next_position();
         self.mock_sensors();
-
         self.is_crashed = self.check_crashed();
+
+        if enable_render {
+            self.render();
+        }
+
+        self.invalidate()
     }
 
     pub fn render(&mut self) {
         let size_factor = self.map.get_render_factor();
 
-        self.simulate();
         self.map.render();
         self.render_bot(size_factor);
     }

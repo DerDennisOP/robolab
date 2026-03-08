@@ -2,9 +2,8 @@ extern crate communication;
 extern crate movement;
 extern crate planet;
 
-use std::{thread, time};
-// use robolab_bot_base::planet::Direction;
 use movement::movement_impl::Movement;
+use std::time;
 
 pub const INTERVAL_FREQ: f32 = 20.;
 
@@ -13,6 +12,12 @@ pub struct Brain {
     pub m: Movement,
     // pub c: Communication,
     // pub p: Planet,
+}
+
+impl Default for Brain {
+    fn default() -> Self {
+        Self::new()
+    }
 }
 
 impl Brain {

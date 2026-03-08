@@ -1,12 +1,12 @@
-use crate::map_impl::Map;
 use crate::mock_impl::Mock;
+use crate::mockmap_impl::MockMap;
 use brain::brain_impl::Brain;
 
 use rstest::*;
 use std::path::PathBuf;
 
 fn setup_mock(planet_name: &str) -> Mock {
-    let mut map = Map::new();
+    let mut map = MockMap::new();
     let planet_path = format!("../data/planets/json/{}.json", planet_name);
 
     map.parse(&planet_path);
@@ -17,13 +17,11 @@ fn setup_mock(planet_name: &str) -> Mock {
 
 fn check_mock(mock: &mut Mock) {
     loop {
-        mock.simulate();
+        mock.simulate(false);
 
         if mock.check_crashed() {
             break;
         }
-
-        mock.invalidate();
     }
 }
 

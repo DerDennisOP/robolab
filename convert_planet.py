@@ -72,8 +72,6 @@ while True:
 svg = [ x for x in svg if not isinstance(x, Circle) ]
 
 nodes = []
-edges = []
-
 def points_to_int(points):
     out = []
     for p in points:
@@ -101,6 +99,7 @@ for x in svg:
 path_stroke_colors.sort()
 path_stroke_width = str(path_stroke_colors[len(path_stroke_colors) // 2])
 
+edges = []
 for x in svg:
     if not isinstance(x, Polyline):
         continue
@@ -108,7 +107,20 @@ for x in svg:
     if str(x.stroke_width) != path_stroke_width:
         continue
 
+    if "stroke-dashoffset" in dict(x.values).keys():
+        continue
+
     edges.append(points_to_int(x.points))
+
+obstacles = []
+for x in svg:
+    if not isinstance(x, Polyline):
+        continue
+
+    if str(x.stroke) != "#fbfbfb":
+        continue
+
+    obstacles.append(points_to_int(x.points))
 
 start = (0, 0)
 for i, x in enumerate(svg):
@@ -117,7 +129,6 @@ for i, x in enumerate(svg):
 
     if x.fill != "#333333":
         continue
-
 
     if len(x.points) != 4:
         continue
@@ -147,7 +158,7 @@ for x in svg:
     gridsize_text.append(x)
 
 gridsize_text_rows = (gridsize_text[0].x, gridsize_text[-1].y)
-gridsize = [-1, -1]
+gridsize = [-1, 0]
 
 for x in gridsize_text:
     if x.x == gridsize_text_rows[0]:
@@ -160,12 +171,17 @@ print(f"Start found: {start[1]}")
 print(f"Grid Size: {gridsize[0]} x {gridsize[1]}")
 print(f"Nodes found: {len(nodes)}")
 print(f"Edges found: {len(edges)}")
+print(f"Obstacles found: {len(obstacles)}")
+
+if len(nodes) == 0 or len(edges) == 0:
+    print("[WARN] === No Nodes or Edges found on this map ===")
 
 out_dict = {
     "start": start,
     "gridsize": gridsize,
     "nodes": nodes,
-    "edges": edges
+    "edges": edges,
+    "obstacles": obstacles,
 }
 
 out_json = json.dumps(out_dict, indent=4)

@@ -84,6 +84,7 @@ impl Planet {
             position: start,
             current_cost: 0,
         });
+
         current_costs.insert(start, 0);
 
         while let Some(DijkstraNode {

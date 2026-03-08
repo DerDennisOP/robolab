@@ -16,7 +16,7 @@ const BOT_WHEEL_AXIS: f32 = 20.;
 
 const BOT_WHEEL_RPM_MAX: f32 = 138.;
 const BOT_WHEEL_RPM_MAX_OFFSET: f32 = 6.;
-const BOT_ACCEL_TIME_CONSTANT: f32 = 0.61; // 1.4s till 90% of max speed: -1.4 / ln(0.1)
+const BOT_ACCEL_TIME_CONSTANT: f32 = 0.61; // 1.4s till 90% of max speed: -1.4 / ln(1 - 0.9)
 const BOT_DEACEEL_TIME_CONSTANT: f32 = 0.05;
 
 const SIMULATION_DT: f32 = 1. / INTERVAL_FREQ;

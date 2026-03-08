@@ -6,6 +6,7 @@ use robolab_bot_base::planet::{Direction, Node};
 pub const PATH_WIDTH: f32 = 12.5;
 pub const GRID_SPACE: f32 = 500.;
 pub const NODE_SIZE: f32 = 50.;
+pub const OBSTACLE_SIZE: f32 = 80.;
 
 #[derive(Default, Debug, Clone)]
 pub(super) struct MockMap {
@@ -13,6 +14,7 @@ pub(super) struct MockMap {
     pub gridsize: Node,
     pub nodes: Vec<(MockMapNodeVec, Color)>,
     pub edges: Vec<MockMapPolyline>,
+    pub obstacles: Vec<MockMapNodeVec>,
     last_size_factor: Option<f32>,
 }
 
@@ -36,27 +38,51 @@ impl MockMap {
         }
         .unwrap();
 
-        let nodes = map_dump.get_centered_nodes();
-        let pure_nodes = nodes.iter().map(|n| n.0).collect();
+        let nodes = map_dump.get_nodes();
+        let obstacles = map_dump.get_obstacles();
+        let mut edge_endpoints: Vec<MockMapNodeVec> = nodes.iter().map(|n| n.0).collect();
+        let mut coord_offset = Self::get_topleft_node(&edge_endpoints);
+        coord_offset.0 -= GRID_SPACE;
+        coord_offset.1 -= GRID_SPACE;
+
+        for o in obstacles.iter() {
+            edge_endpoints.push(*o)
+        }
+
+        edge_endpoints.push(start.0);
+
         let edges = map_dump
             .get_edges()
             .iter()
             .map(|edge| {
                 let mut edge = edge.clone();
 
-                let first_edge = Self::find_closest(&pure_nodes, *edge.first().unwrap()).unwrap();
-                let last_edge = Self::find_closest(&pure_nodes, *edge.last().unwrap()).unwrap();
+                let first_edge = Self::find_closest(&edge_endpoints, *edge.first().unwrap()).unwrap();
+                let last_edge = Self::find_closest(&edge_endpoints, *edge.last().unwrap()).unwrap();
 
                 edge.insert(0, first_edge);
                 edge.push(last_edge);
-                edge
+
+                edge.iter().map(|(x, y)| (x - coord_offset.0, y - coord_offset.1)).collect()
             })
             .collect();
 
-        self.start = Some((start.0, start_direction));
-        self.nodes = nodes;
+        self.start = Some(((start.0.0 - coord_offset.0, start.0.1 - coord_offset.1), start_direction));
+        self.nodes = nodes.iter().map(|((x, y), c)| ((x - coord_offset.0, y - coord_offset.1), c.clone())).collect();
         self.edges = edges;
+        self.obstacles = obstacles.iter().map(|(x, y)| (x - coord_offset.0, y - coord_offset.1)).collect();
         self.gridsize = map_dump.get_gridsize();
+    }
+
+    #[allow(clippy::ptr_arg)]
+    fn get_topleft_node(nodes: &Vec<MockMapNodeVec>) -> MockMapNodeVec {
+        if nodes.is_empty() {
+            return (0.0, 0.0);
+        }
+
+        nodes.iter().fold((f32::INFINITY, f32::INFINITY), |(min_x, min_y), &(x, y)| {
+            (min_x.min(x), min_y.min(y))
+        })
     }
 
     pub fn get_render_factor(&mut self) -> f32 {
@@ -119,16 +145,16 @@ impl MockMap {
         draw_rectangle(
             0.,
             0.,
-            size_factor * GRID_SPACE * (self.gridsize.0 + 1) as f32,
-            size_factor * GRID_SPACE * (self.gridsize.1 + 1) as f32,
+            size_factor * GRID_SPACE * self.gridsize.0 as f32,
+            size_factor * GRID_SPACE * self.gridsize.1 as f32,
             LIGHTGRAY,
         );
 
         for i in 0..self.gridsize.0 {
             for j in 0..self.gridsize.1 {
                 draw_circle(
-                    size_factor * GRID_SPACE * (i + 1) as f32,
-                    size_factor * GRID_SPACE * (j + 1) as f32,
+                    size_factor * GRID_SPACE * i as f32,
+                    size_factor * GRID_SPACE * j as f32,
                     size_factor * 7.5,
                     WHITE,
                 )
@@ -158,6 +184,21 @@ impl MockMap {
             };
 
             draw_rectangle_ex(center_x, center_y, offset, offset, rect_params);
+        }
+
+        for obstacle in self.obstacles.iter() {
+            let center_x = size_factor * obstacle.0;
+            let center_y = size_factor * obstacle.1;
+
+            draw_circle(center_x, center_y, size_factor * (OBSTACLE_SIZE / 2.), RED);
+
+            let rect_params = DrawRectangleParams {
+                offset: Vec2::new(0.5, 0.5),
+                rotation: 0.,
+                color: WHITE,
+            };
+
+            draw_rectangle_ex(center_x, center_y, 0.7 * size_factor * OBSTACLE_SIZE, 0.8 * size_factor * PATH_WIDTH, rect_params);
         }
     }
 

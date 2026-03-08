@@ -14,6 +14,7 @@ pub(super) struct MockMapDump {
     gridsize: Node,
     nodes: Vec<MockMapNodeDump>,
     edges: Vec<MockMapPolyline>,
+    obstacles: Vec<MockMapPolyline>,
 }
 
 impl MockMapDump {
@@ -37,7 +38,7 @@ impl MockMapDump {
         self.start
     }
 
-    pub fn get_centered_nodes(&self) -> Vec<(MockMapNodeVec, Color)> {
+    pub fn get_nodes(&self) -> Vec<(MockMapNodeVec, Color)> {
         self.nodes
             .iter()
             .map(|v| {
@@ -49,6 +50,15 @@ impl MockMapDump {
                 .unwrap();
 
                 (Self::get_midpoint(v.0.clone()), color)
+            })
+            .collect()
+    }
+
+    pub fn get_obstacles(&self) -> Vec<MockMapNodeVec> {
+        self.obstacles
+            .iter()
+            .map(|v| {
+                Self::get_midpoint(v.clone())
             })
             .collect()
     }

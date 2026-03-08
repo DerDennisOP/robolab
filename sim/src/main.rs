@@ -17,7 +17,7 @@ fn window_conf() -> Conf {
         window_title: "RobolabMock".to_owned(),
         high_dpi: true,
         platform: miniquad::conf::Platform {
-            // linux_backend: miniquad::conf::LinuxBackend::WaylandOnly,
+            // linux_backend: miniquad::conf::LinuxBackend::WaylandWithX11Fallback,
             ..Default::default()
         },
         ..Default::default()
@@ -28,6 +28,7 @@ fn setup_mock() -> Mock {
     let mut map = MockMap::new();
     map.parse("./data/planets/json/Mebi.json");
     // map.parse("./data/planets/json/Leinad.json");
+    // map.parse("./data/planets/json/Boseman.json");
 
     let bot = Brain::new();
     Mock::new(map, bot)

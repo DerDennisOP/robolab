@@ -26,9 +26,9 @@ fn window_conf() -> Conf {
 
 fn setup_mock() -> Mock {
     let mut map = MockMap::new();
-    map.parse("./data/planets/json/Mebi.json");
-    // map.parse("./data/planets/json/Leinad.json");
-    // map.parse("./data/planets/json/Boseman.json");
+    map.parse("Mebi");
+    // map.parse("Leinad");
+    // map.parse("Boseman");
 
     let bot = Brain::new();
     Mock::new(map, bot)

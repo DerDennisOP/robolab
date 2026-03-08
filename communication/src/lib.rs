@@ -1,3 +1,6 @@
+#![deny(clippy::float_arithmetic)]
+#![deny(clippy::float_cmp)]
+
 use robolab_bot_base::communication::BotCommunication;
 
 #[cfg(test)]

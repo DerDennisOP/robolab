@@ -25,8 +25,9 @@ impl MockMap {
         }
     }
 
-    pub fn parse(&mut self, filepath: &str) {
-        let map_dump = MockMapDump::new(filepath);
+    pub fn parse(&mut self, planet_name: &str) {
+        let filepath = format!("./data/planets/json/{}.json", planet_name);
+        let map_dump = MockMapDump::new(&filepath);
 
         let start = map_dump.get_start();
         let start_direction = match start.1 {
@@ -57,20 +58,32 @@ impl MockMap {
             .map(|edge| {
                 let mut edge = edge.clone();
 
-                let first_edge = Self::find_closest(&edge_endpoints, *edge.first().unwrap()).unwrap();
+                let first_edge =
+                    Self::find_closest(&edge_endpoints, *edge.first().unwrap()).unwrap();
                 let last_edge = Self::find_closest(&edge_endpoints, *edge.last().unwrap()).unwrap();
 
                 edge.insert(0, first_edge);
                 edge.push(last_edge);
 
-                edge.iter().map(|(x, y)| (x - coord_offset.0, y - coord_offset.1)).collect()
+                edge.iter()
+                    .map(|(x, y)| (x - coord_offset.0, y - coord_offset.1))
+                    .collect()
             })
             .collect();
 
-        self.start = Some(((start.0.0 - coord_offset.0, start.0.1 - coord_offset.1), start_direction));
-        self.nodes = nodes.iter().map(|((x, y), c)| ((x - coord_offset.0, y - coord_offset.1), c.clone())).collect();
+        self.start = Some((
+            (start.0.0 - coord_offset.0, start.0.1 - coord_offset.1),
+            start_direction,
+        ));
+        self.nodes = nodes
+            .iter()
+            .map(|((x, y), c)| ((x - coord_offset.0, y - coord_offset.1), c.clone()))
+            .collect();
         self.edges = edges;
-        self.obstacles = obstacles.iter().map(|(x, y)| (x - coord_offset.0, y - coord_offset.1)).collect();
+        self.obstacles = obstacles
+            .iter()
+            .map(|(x, y)| (x - coord_offset.0, y - coord_offset.1))
+            .collect();
         self.gridsize = map_dump.get_gridsize();
     }
 
@@ -80,9 +93,11 @@ impl MockMap {
             return (0.0, 0.0);
         }
 
-        nodes.iter().fold((f32::INFINITY, f32::INFINITY), |(min_x, min_y), &(x, y)| {
-            (min_x.min(x), min_y.min(y))
-        })
+        nodes
+            .iter()
+            .fold((f32::INFINITY, f32::INFINITY), |(min_x, min_y), &(x, y)| {
+                (min_x.min(x), min_y.min(y))
+            })
     }
 
     pub fn get_render_factor(&mut self) -> f32 {
@@ -198,7 +213,13 @@ impl MockMap {
                 color: WHITE,
             };
 
-            draw_rectangle_ex(center_x, center_y, 0.7 * size_factor * OBSTACLE_SIZE, 0.8 * size_factor * PATH_WIDTH, rect_params);
+            draw_rectangle_ex(
+                center_x,
+                center_y,
+                0.7 * size_factor * OBSTACLE_SIZE,
+                0.8 * size_factor * PATH_WIDTH,
+                rect_params,
+            );
         }
     }
 

@@ -17,3 +17,8 @@ tracing.workspace = true
 
 [dev-dependencies]
 rstest.workspace = true
+
+[profile.release]
+lto = "fat"
+opt-level = 3
+codegen-units = 3

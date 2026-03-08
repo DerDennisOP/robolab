@@ -1,3 +1,6 @@
+#![deny(clippy::float_arithmetic)]
+#![deny(clippy::float_cmp)]
+
 extern crate brain;
 
 use brain::brain_impl::Brain;

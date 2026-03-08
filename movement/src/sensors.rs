@@ -1,5 +1,6 @@
-use ev3dev_lang_rust::sensors::ColorSensor;
-use ev3dev_lang_rust::sensors::GyroSensor;
+use ev3dev_lang_rust::PowerSupply;
+use ev3dev_lang_rust::sensors::{ColorSensor, GyroSensor, UltrasonicSensor};
+use std::time::Duration;
 
 #[derive(Default, Debug, Clone, PartialEq, Eq)]
 pub enum Color {
@@ -12,27 +13,40 @@ pub enum Color {
 
 pub trait BotSensor {
     fn setup(&mut self);
-    fn get_delta_t(&self) -> f32;
-    fn set_delta_t(&mut self, dt: f32);
+
+    fn get_delta_t(&self) -> Duration;
+    fn set_delta_t(&mut self, dt: Duration);
+
+    fn read_battery(&mut self) -> i32;
+    fn simulate_battery(&mut self, voltage: i32);
+
     fn read_rgb(&mut self) -> (i32, i32, i32);
     fn simulate_rgb(&mut self, rgb: (i32, i32, i32));
+
     fn read_orientation(&mut self) -> i32;
     fn simulate_orientation(&mut self, orientation: i32);
+
+    fn read_distance(&mut self) -> i32;
+    fn simulate_distance(&mut self, distance: i32);
 }
 
 #[derive(Debug, Clone)]
 pub struct Sensors {
+    power: PowerSupply,
     laser: ColorSensor,
     gyro: GyroSensor,
-    delta_t: f32,
+    dist: UltrasonicSensor,
+    delta_t: Duration,
 }
 
 impl Default for Sensors {
     fn default() -> Self {
         Self {
+            power: PowerSupply::new().unwrap(),
             laser: ColorSensor::find().unwrap(),
             gyro: GyroSensor::find().unwrap(),
-            delta_t: 1.,
+            dist: UltrasonicSensor::find().unwrap(),
+            delta_t: Duration::from_secs(1),
         }
     }
 }
@@ -48,16 +62,27 @@ impl Sensors {
 impl BotSensor for Sensors {
     fn setup(&mut self) {
         self.laser.set_mode_rgb_raw().unwrap();
+
         self.gyro.set_mode_gyro_cal().unwrap();
         self.gyro.set_mode_gyro_ang().unwrap();
+
+        self.dist.set_mode_us_si_cm().unwrap();
     }
 
-    fn get_delta_t(&self) -> f32 {
+    fn get_delta_t(&self) -> Duration {
         self.delta_t
     }
 
-    fn set_delta_t(&mut self, dt: f32) {
+    fn set_delta_t(&mut self, dt: Duration) {
         self.delta_t = dt;
+    }
+
+    fn read_battery(&mut self) -> i32 {
+        self.power.get_voltage_now().unwrap()
+    }
+
+    fn simulate_battery(&mut self, _voltage: i32) {
+        panic!("Should not simulate Battery on real powersupply");
     }
 
     fn read_rgb(&mut self) -> (i32, i32, i32) {
@@ -75,13 +100,23 @@ impl BotSensor for Sensors {
     fn simulate_orientation(&mut self, _orientation: i32) {
         panic!("Should not simulate orientation on real gyro");
     }
+
+    fn read_distance(&mut self) -> i32 {
+        self.dist.get_distance().unwrap()
+    }
+
+    fn simulate_distance(&mut self, _distance: i32) {
+        panic!("Should not simulate distance on real ultrasonic");
+    }
 }
 
 #[derive(Debug, Clone, Default)]
 pub struct MockSensor {
+    power: i32,
     laser: (i32, i32, i32),
     gyro: i32,
-    delta_t: f32,
+    dist: i32,
+    delta_t: Duration,
     active: bool,
 }
 
@@ -102,12 +137,20 @@ impl BotSensor for MockSensor {
         self.active = true;
     }
 
-    fn get_delta_t(&self) -> f32 {
+    fn get_delta_t(&self) -> Duration {
         self.delta_t
     }
 
-    fn set_delta_t(&mut self, dt: f32) {
+    fn set_delta_t(&mut self, dt: Duration) {
         self.delta_t = dt;
+    }
+
+    fn read_battery(&mut self) -> i32 {
+        self.power
+    }
+
+    fn simulate_battery(&mut self, voltage: i32) {
+        self.power = voltage;
     }
 
     fn read_rgb(&mut self) -> (i32, i32, i32) {
@@ -124,5 +167,13 @@ impl BotSensor for MockSensor {
 
     fn simulate_orientation(&mut self, orientation: i32) {
         self.gyro = orientation;
+    }
+
+    fn read_distance(&mut self) -> i32 {
+        self.dist
+    }
+
+    fn simulate_distance(&mut self, distance: i32) {
+        self.dist = distance;
     }
 }

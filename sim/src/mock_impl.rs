@@ -19,7 +19,6 @@ const BOT_WHEEL_RPM_MAX_OFFSET: f32 = 6.;
 const BOT_ACCEL_TIME_CONSTANT: f32 = 0.61; // 1.4s till 90% of max speed: -1.4 / ln(1 - 0.9)
 const BOT_DEACEEL_TIME_CONSTANT: f32 = 0.05;
 
-const SIMULATION_DT: f32 = 1. / INTERVAL_FREQ;
 const SIMULATION_TIMEOUT: f32 = 600.0;
 
 pub type BotPosition = ((f32, f32), f32);
@@ -182,6 +181,24 @@ impl Mock {
         val.round().clamp(0.5, 1.5)
     }
 
+    fn rng_normal_distance_factor() -> f32 {
+        let normal = Normal::new(1., 0.1).unwrap();
+        let val: f32 = normal.sample(&mut rng());
+        val.round().clamp(0.8, 1.2)
+    }
+
+    fn simulate_ray_length(&mut self) -> i32 {
+        0
+    }
+
+    fn get_mock_dt(&self) -> f32 {
+        600. / (self.simulation_step as f32 * INTERVAL_FREQ.as_secs_f32() / 1000.)
+    }
+
+    fn mock_battery(&self) -> i32 {
+        8000 - (1000. * self.get_mock_dt()).round() as i32
+    }
+
     fn mock_sensors(&mut self) {
         let laser_rgb = match self.get_laser_color() {
             Color::Black => Self::rng_normal_rgb((30, 57, 16), 10.),
@@ -190,15 +207,22 @@ impl Mock {
             Color::Blue => Self::rng_normal_rgb((36, 133, 82), 10.),
         };
 
+        let mut orientation = (self.bot_position.1 * (PI / 180.)).round() as i32;
+        orientation += (self.get_mock_dt() * 30.).round() as i32;
+
+        let distance = self.simulate_ray_length();
+
+        self.bot.m.sensor.simulate_battery(self.mock_battery());
         self.bot.m.sensor.simulate_rgb(laser_rgb);
-        self.bot
-            .m
-            .sensor
-            .simulate_orientation((self.bot_position.1 * (PI / 180.)).round() as i32);
-        self.bot
-            .m
-            .motors
-            .simulate_rotations(self.bot_wheel_rotations);
+        self.bot.m.sensor.simulate_orientation(orientation);
+        self.bot.m.sensor.simulate_distance(distance);
+
+        let part_wheel_radius = (
+            (self.bot_wheel_rotations.0 * 8.).round() as i32,
+            (self.bot_wheel_rotations.1 * 8.).round() as i32,
+        );
+
+        self.bot.m.motors.simulate_rotations(part_wheel_radius);
     }
 
     fn calculate_next_position(&mut self) {
@@ -206,14 +230,16 @@ impl Mock {
         let target_lp = target_lp as f32 / 100.;
         let target_rp = target_rp as f32 / 100.;
 
-        let max_v = (2. * std::f32::consts::PI * BOT_WHEEL_RADIUS) / 60.;
+        let battery_factor = self.mock_battery() as f32 / 8000.;
+        let max_v = (2. * std::f32::consts::PI * BOT_WHEEL_RADIUS * battery_factor) / 60.;
         let max_v_l = BOT_WHEEL_RPM_MAX * max_v * Self::rng_normal_accel_factor();
         let max_v_r = (BOT_WHEEL_RPM_MAX - BOT_WHEEL_RPM_MAX_OFFSET)
             * max_v
             * Self::rng_normal_accel_factor();
 
-        let accel_factor_up = 1. - (-SIMULATION_DT / BOT_ACCEL_TIME_CONSTANT).exp();
-        let accel_factor_down = 1. - (-SIMULATION_DT / BOT_DEACEEL_TIME_CONSTANT).exp();
+        let accel_factor_up = 1. - (-INTERVAL_FREQ.as_secs_f32() / BOT_ACCEL_TIME_CONSTANT).exp();
+        let accel_factor_down =
+            1. - (-INTERVAL_FREQ.as_secs_f32() / BOT_DEACEEL_TIME_CONSTANT).exp();
 
         let dv_l = target_lp * max_v_l - self.bot_velocity.0;
         let dv_r = target_rp * max_v_r - self.bot_velocity.1;
@@ -241,11 +267,11 @@ impl Mock {
         let v_a = (v_r - v_l) / bot_axis;
 
         if v_a.abs() < 1e-6 {
-            x += v_li * theta.sin() * SIMULATION_DT;
-            y += v_li * theta.cos() * SIMULATION_DT;
+            x += v_li * theta.sin() * INTERVAL_FREQ.as_secs_f32();
+            y += v_li * theta.cos() * INTERVAL_FREQ.as_secs_f32();
         } else {
             let radius = v_li / v_a;
-            let delta_theta = v_a * SIMULATION_DT;
+            let delta_theta = v_a * INTERVAL_FREQ.as_secs_f32();
 
             x += -radius * ((theta + delta_theta).cos() - theta.cos());
             y += -radius * ((theta + delta_theta).sin() - theta.sin());
@@ -256,8 +282,8 @@ impl Mock {
 
         let (p_l, p_r) = self.bot_wheel_rotations;
 
-        let dp_l = (v_l * SIMULATION_DT) / BOT_WHEEL_RADIUS;
-        let dp_r = (v_r * SIMULATION_DT) / BOT_WHEEL_RADIUS;
+        let dp_l = (v_l * INTERVAL_FREQ.as_secs_f32()) / BOT_WHEEL_RADIUS;
+        let dp_r = (v_r * INTERVAL_FREQ.as_secs_f32()) / BOT_WHEEL_RADIUS;
 
         self.bot_wheel_rotations = (p_l + dp_l, p_r + dp_r);
     }
@@ -309,11 +335,12 @@ impl Mock {
             self.bot_unresponsive = 0;
         }
 
-        if self.simulation_step > (SIMULATION_TIMEOUT * INTERVAL_FREQ).round() as u64 {
+        if self.simulation_step > (SIMULATION_TIMEOUT / INTERVAL_FREQ.as_secs_f32()).round() as u64
+        {
             return true;
         }
 
-        if self.bot_unresponsive > (30. * INTERVAL_FREQ).round() as u64 {
+        if self.bot_unresponsive > (30. / INTERVAL_FREQ.as_secs_f32()).round() as u64 {
             return true;
         }
 

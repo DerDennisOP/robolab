@@ -57,9 +57,7 @@ impl MockMapDump {
     pub fn get_obstacles(&self) -> Vec<MockMapNodeVec> {
         self.obstacles
             .iter()
-            .map(|v| {
-                Self::get_midpoint(v.clone())
-            })
+            .map(|v| Self::get_midpoint(v.clone()))
             .collect()
     }
 

@@ -22,7 +22,8 @@ impl Default for Brain {
 
 impl Brain {
     pub fn new() -> Self {
-        let m = Movement::new();
+        let mut m = Movement::new();
+        m.sensor.set_delta_t(1. / INTERVAL_FREQ);
 
         Self {
             last_t: time::Instant::now(),
@@ -37,6 +38,11 @@ impl Brain {
         let mut dt = self.last_t - t;
 
         dt = max_t - dt;
+
+        if dt < time::Duration::from_secs(0) {
+            println!("[Warning] Interval frequency not met by {} ms", dt.as_millis())
+        }
+
         dt = dt.max(time::Duration::from_secs(0));
 
         self.last_t = t;

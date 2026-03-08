@@ -12,6 +12,8 @@ pub enum Color {
 
 pub trait BotSensor {
     fn setup(&mut self);
+    fn get_delta_t(&self) -> f32;
+    fn set_delta_t(&mut self, dt: f32);
     fn read_rgb(&mut self) -> (i32, i32, i32);
     fn simulate_rgb(&mut self, rgb: (i32, i32, i32));
     fn read_orientation(&mut self) -> i32;
@@ -22,6 +24,7 @@ pub trait BotSensor {
 pub struct Sensors {
     laser: ColorSensor,
     gyro: GyroSensor,
+    delta_t: f32,
 }
 
 impl Default for Sensors {
@@ -29,6 +32,7 @@ impl Default for Sensors {
         Self {
             laser: ColorSensor::find().unwrap(),
             gyro: GyroSensor::find().unwrap(),
+            delta_t: 1.,
         }
     }
 }
@@ -46,6 +50,14 @@ impl BotSensor for Sensors {
         self.laser.set_mode_rgb_raw().unwrap();
         self.gyro.set_mode_gyro_cal().unwrap();
         self.gyro.set_mode_gyro_ang().unwrap();
+    }
+
+    fn get_delta_t(&self) -> f32 {
+        self.delta_t
+    }
+
+    fn set_delta_t(&mut self, dt: f32) {
+        self.delta_t = dt;
     }
 
     fn read_rgb(&mut self) -> (i32, i32, i32) {
@@ -67,8 +79,9 @@ impl BotSensor for Sensors {
 
 #[derive(Debug, Clone, Default)]
 pub struct MockSensor {
-    pub laser: (i32, i32, i32),
-    pub gyro: i32,
+    laser: (i32, i32, i32),
+    gyro: i32,
+    delta_t: f32,
     active: bool,
 }
 
@@ -87,6 +100,14 @@ impl BotSensor for MockSensor {
         }
 
         self.active = true;
+    }
+
+    fn get_delta_t(&self) -> f32 {
+        self.delta_t
+    }
+
+    fn set_delta_t(&mut self, dt: f32) {
+        self.delta_t = dt;
     }
 
     fn read_rgb(&mut self) -> (i32, i32, i32) {

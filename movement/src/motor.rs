@@ -57,6 +57,9 @@ impl BotMotor for Motors {
         self.motor_left.set_speed_sp(300).unwrap();
         self.motor_right.set_speed_sp(300).unwrap();
 
+        self.motor_left.run_direct().unwrap();
+        self.motor_right.run_direct().unwrap();
+
         self.part_rot = self.motor_left.get_count_per_rot().unwrap() >> 3;
     }
 
@@ -65,12 +68,10 @@ impl BotMotor for Motors {
 
         if side == MotorSide::Left || side == MotorSide::Both {
             self.motor_left.set_duty_cycle_sp(speed).unwrap();
-            self.motor_left.run_forever().unwrap();
         }
 
         if side == MotorSide::Right || side == MotorSide::Both {
             self.motor_right.set_duty_cycle_sp(speed).unwrap();
-            self.motor_right.run_forever().unwrap();
         }
     }
 

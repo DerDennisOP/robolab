@@ -3,10 +3,10 @@ extern crate communication;
 extern crate movement;
 extern crate planet;
 
-use bus::pipeline_impl::Pipeline;
 use bus::bus_impl::BusState;
-use bus::markers::*;
 use bus::cmp::*;
+use bus::markers::*;
+use bus::pipeline_impl::Pipeline;
 use communication::communication_impl::Communication;
 use movement::movement_impl::Movement;
 use planet::planet_impl::Planet;
@@ -30,7 +30,6 @@ impl Default for Brain {
 
 impl Brain {
     pub fn new() -> Self {
-
         let mut m = Movement::new();
         m.sensor.set_delta_t(INTERVAL_FREQ);
 
@@ -77,7 +76,13 @@ impl Brain {
     }
 
     fn execute<M, I1, I2, I3, I4>(&mut self, p: Pipeline<M>) -> Pipeline<(BrainExecute, M)>
-    where M: NotIn<BrainExecute> + Contains<CommSendReady, I1> + Contains<CommPath, I2> + Contains<CommPathSelect, I3> + Contains<MoveFollowLine, I4> {
+    where
+        M: NotIn<BrainExecute>
+            + Contains<CommSendReady, I1>
+            + Contains<CommPath, I2>
+            + Contains<CommPathSelect, I3>
+            + Contains<MoveFollowLine, I4>,
+    {
         Pipeline::resolve(p)
     }
 }

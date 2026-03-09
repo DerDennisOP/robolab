@@ -6,11 +6,10 @@ pub struct There<T>(PhantomData<T>);
 pub trait Contains<Target, Index> {}
 
 impl<Target, Tail> Contains<Target, Here> for (Target, Tail) {}
-impl<Target, Head, Tail, Index> Contains<Target, There<Index>> for (Head, Tail)
-where
-    Tail: Contains<Target, Index>,
-{}
-
+impl<Target, Head, Tail, Index> Contains<Target, There<Index>> for (Head, Tail) where
+    Tail: Contains<Target, Index>
+{
+}
 
 pub trait NotIn<T> {}
 impl<T> NotIn<T> for () {}

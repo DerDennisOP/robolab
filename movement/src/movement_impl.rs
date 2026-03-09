@@ -42,7 +42,7 @@ type BotSensors = MockSensor;
 #[derive(Debug, Clone)]
 struct ErrorVec {
     last_error: i32,
-    sum: i32,
+    sum: f64,
 }
 
 #[derive(RlMovement)]
@@ -86,7 +86,7 @@ impl Movement {
 
         let mut error_vec = ErrorVec {
             last_error: 0,
-            sum: 0,
+            sum: 0.0,
         };
         //Self::write();
 
@@ -122,12 +122,11 @@ impl Movement {
     }
 
     pub fn fw(&mut self) {
-        
         let untergrund_rgb = self.sensor.read_rgb();
         let istwert = untergrund_rgb.0 + untergrund_rgb.1 + untergrund_rgb.2;
         let sollwert = 463; //(fake) L von Kante ((Weiß_L + Schwarz_L) /2)
 
-        let error = sollwert - istwert; //error soll null werden, damit pid 0° wird | linksbündig [-359, 359]
+        let error = (sollwert - istwert) as f64; //error soll null werden, damit pid 0° wird | linksbündig [-359, 359]
         //        println!("Error: {error}");
         let zielstärke_l: i32 = 25; //23 pro 10s | 8% schlechter
         let zielstärke_r: i32 = 23; //25 pro 10s | -8%, damit äqui
@@ -135,22 +134,24 @@ impl Movement {
         let K_d: i32;
 
         //Proportional
-        let K_p: i32 = -18; //m - in y = mx | (change in y)/(change in x) = (change in turnmodus?)/(change in error) | um 8 >> (-0.07)
-        let p: i32 = (K_p * error) >> 8;
+        let K_p: f64 = -0.02; //m - in y = mx | (change in y)/(change in x) = (change in turnmodus?)/(change in error) | um 8 >> (-0.07)
+        let p: i32 = (K_p * error).round() as i32;
 
         //Integral
-        let K_i: i32 = -367; //-0.0014: 2^15 nah an -46
+        let K_i: f64 = -0.02; //-0.0014: 2^15 nah an -46
         match error {
-            _ if error < 0 | 0 => self.error_vec.sum = error,
+            0.0 =>  self.error_vec.sum = 0.0,
+            _ if error < 0.0 => self.error_vec.sum = 0.0,
             _ => self.error_vec.sum += error,
         };
 
-        let i: i32 = (K_i * self.error_vec.sum) >> 18;
+        let i: i32 = (K_i * self.error_vec.sum).round() as i32; //) >> 18
 
         //let pid = K_p * error + K_i * sum(vec(error_n-1, error_n-2, ...)) + K_d *
-        let deg = p;
-        let speed_l: i32 = zielstärke_l + deg;
-        let speed_r: i32 = zielstärke_r - deg;
+        let deg = p + i;
+        println!("Degree: {deg}");
+        let speed_l: i32 = zielstärke_l - deg;
+        let speed_r: i32 = zielstärke_r + deg;
         self.motors.set_speed(speed_l, MotorSide::Left);
         self.motors.set_speed(speed_r, MotorSide::Right);
     }

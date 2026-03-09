@@ -54,8 +54,8 @@ impl BotMotor for Motors {
             .set_stop_action(LargeMotor::STOP_ACTION_BRAKE)
             .unwrap();
 
-        self.motor_left.set_speed_sp(500).unwrap();
-        self.motor_right.set_speed_sp(500).unwrap();
+        self.motor_left.set_speed_sp(300).unwrap();
+        self.motor_right.set_speed_sp(300).unwrap();
 
         self.part_rot = self.motor_left.get_count_per_rot().unwrap() >> 3;
     }

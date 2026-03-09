@@ -95,15 +95,16 @@ impl Movement {
         };
     }
     pub fn fw(&mut self) {
-        let rgb = self.sensor.read_rgb();
-        let istwert = rgb.0 + rgb.1 + rgb.2;
-        let setzwert = 600;
+        let untergrund_rgb = self.sensor.read_rgb();
+        let istwert = untergrund_rgb.0 + untergrund_rgb.1 + untergrund_rgb.2;
+        let setzwert = 600; //(fake) L von Kante | -200 zu 700
         let error: i32 = setzwert - istwert; //error soll null werden, damit pid 0° wird
         //let anz_schritte die sekunde?
-        let K_p: i32;
+        let K_p: i32 = 0; //m - in y = mx | (change in y)/(change in x) = (change in turnmodus?)/(change in error)
         let K_i: i32;
         let K_d: i32;
         //let pid = K_p * error + K_i * sum(vec(error_n-1, error_n-2, ...)) + K_d *
+        let deg = K_p * error;
         self.motors.set_speed(50, MotorSide::Both);
     }
     pub fn correct(&mut self) {

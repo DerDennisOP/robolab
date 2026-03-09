@@ -122,7 +122,6 @@ impl Movement {
     }
 
     pub fn fw(&mut self) {
-        println!("in der fw()");
         let untergrund_rgb = self.sensor.read_rgb();
         let istwert = untergrund_rgb.0 + untergrund_rgb.1 + untergrund_rgb.2;
         let sollwert = 463; //(fake) L von Kante ((Weiß_L + Schwarz_L) /2)

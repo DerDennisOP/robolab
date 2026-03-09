@@ -19,7 +19,7 @@ tracing.workspace = true
 rstest.workspace = true
 
 [features]
-default-features = ["brain/hardware"]
+default = ["brain/hardware"]
 
 [profile.release]
 lto = "fat"

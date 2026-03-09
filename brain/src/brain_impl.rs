@@ -33,6 +33,10 @@ impl Brain {
         let c = Communication::new();
         let p = Planet::new();
 
+        // let pipeline = Pipeline::setup();
+
+        // m.move_on_line(pipeline);
+
         Self {
             last_t: time::Instant::now(),
             m,

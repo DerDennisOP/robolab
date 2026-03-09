@@ -10,7 +10,6 @@
 
 use super::create_planet;
 use robolab_bot_base::planet::{BotPlanet, Direction};
-use rstest::*;
 
 /// Instantiates the planet data structure and fills it with paths
 ///
@@ -28,10 +27,7 @@ use rstest::*;
 /// (start)
 /// ```
 ///
-type Planet = Box<dyn BotPlanet>;
-
-#[fixture]
-fn planet() -> Planet {
+fn setup_test_planet() -> Box<dyn BotPlanet> {
     let mut planet = create_planet();
 
     planet.add_path(((0, 0), Direction::North), ((0, 1), Direction::South), 1);
@@ -48,8 +44,9 @@ fn planet() -> Planet {
 }
 
 /// This test should check that the dictionary returned by "planet.get_paths()" matches the expected structure
-#[rstest]
-fn test_integrity(planet: Planet) {
+#[test]
+fn test_integrity() {
+    let planet = setup_test_planet();
     let paths = planet.get_paths();
 
     let mut expected_paths = vec![
@@ -74,7 +71,7 @@ fn test_integrity(planet: Planet) {
 }
 
 /// This test should check that an empty planet really is empty
-#[rstest]
+#[test]
 fn test_empty_planet() {
     let planet = create_planet();
     assert!(
@@ -86,8 +83,10 @@ fn test_empty_planet() {
 /// This test should check that the shortest-path algorithm implemented works.
 ///
 /// Requirement: Minimum distance is three nodes (two paths in list returned)
-#[rstest]
-fn test_target(planet: Planet) {
+#[test]
+fn test_target() {
+    let planet = setup_test_planet();
+
     let start_node = (0, 0);
     let target_node = (2, 2);
 
@@ -105,8 +104,9 @@ fn test_target(planet: Planet) {
 }
 
 /// This test should check that a target outside the map or at an unexplored node is not reachable
-#[rstest]
-fn test_target_not_reachable(mut planet: Planet) {
+#[test]
+fn test_target_not_reachable() {
+    let mut planet = setup_test_planet();
     planet.add_path(((2, 3), Direction::East), ((2, 3), Direction::West), 1);
 
     let start_node = (0, 0);
@@ -121,8 +121,9 @@ fn test_target_not_reachable(mut planet: Planet) {
 /// are multiple shortest paths with the same length.
 ///
 /// Requirement: Minimum of two paths with same cost exists, only one is returned by the logic implemented
-#[rstest]
-fn test_same_length(mut planet: Planet) {
+#[test]
+fn test_same_length() {
+    let mut planet = setup_test_planet();
     planet.add_path(((2, 2), Direction::East), ((0, 1), Direction::East), 1);
 
     let start_node = (0, 0);
@@ -133,10 +134,8 @@ fn test_same_length(mut planet: Planet) {
     let node_b = shortest_path.pop().unwrap();
     let node_a = shortest_path.pop().unwrap();
 
-    let correct_route1 =
-        (node_a == ((0, 0), Direction::East)) && (node_b == ((1, 0), Direction::North));
-    let correct_route2 =
-        (node_a == ((0, 0), Direction::North)) && (node_b == ((0, 1), Direction::East));
+    let correct_route1 = (node_a == ((0, 0), Direction::East)) && (node_b == ((1, 0), Direction::North));
+    let correct_route2 = (node_a == ((0, 0), Direction::North)) && (node_b == ((0, 1), Direction::East));
     let correct_route = correct_route1 || correct_route2;
 
     assert!(correct_route, "shortest path not found")
@@ -146,7 +145,7 @@ fn test_same_length(mut planet: Planet) {
 /// searching for a target nearby
 ///
 /// Result: Target is reachable
-#[rstest]
+#[test]
 fn test_target_with_loop() {
     let mut planet = create_planet();
     planet.add_path(((0, 0), Direction::North), ((0, 1), Direction::South), 2);
@@ -164,7 +163,7 @@ fn test_target_with_loop() {
 /// searching for a target not reachable nearby
 ///
 /// Result: Target is not reachable
-#[rstest]
+#[test]
 fn test_target_not_reachable_with_loop() {
     let mut planet = create_planet();
     planet.add_path(((0, 0), Direction::North), ((0, 1), Direction::South), 2);

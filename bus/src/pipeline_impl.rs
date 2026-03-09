@@ -2,8 +2,8 @@ use crate::bus_enum::*;
 use std::marker::PhantomData;
 
 pub struct Pipeline<M, D> {
-    _m: PhantomData<M>,
-    data: D,
+    pub _m: PhantomData<M>,
+    pub data: D,
 }
 
 #[derive(Clone, Copy, Default)]

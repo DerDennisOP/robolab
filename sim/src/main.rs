@@ -9,9 +9,9 @@ extern crate brain;
 
 use brain::brain_impl::Brain;
 use macroquad::prelude::*;
-use mock_impl::{Mock, SIMULATION_FREQ};
+use mock_impl::{Mock, SIMULATION_STEP_DURATION};
 use mockmap_impl::MockMap;
-use std::time;
+use std::{thread, time};
 
 fn window_conf() -> Conf {
     Conf {
@@ -50,14 +50,19 @@ pub async fn main() {
 
         clear_background(LIGHTGRAY);
 
-        while (sim_t + SIMULATION_FREQ) < time::Instant::now() {
+        while (sim_t + SIMULATION_STEP_DURATION) < time::Instant::now() {
             mock.simulate(false);
-            sim_t += SIMULATION_FREQ;
+            sim_t += SIMULATION_STEP_DURATION;
         }
 
         mock.simulate(true);
-        sim_t += SIMULATION_FREQ;
+        sim_t += SIMULATION_STEP_DURATION;
 
-        next_frame().await
+        next_frame().await;
+
+        let left_time = sim_t - time::Instant::now();
+        if left_time > time::Duration::from_secs(0) {
+            thread::sleep(left_time);
+        }
     }
 }

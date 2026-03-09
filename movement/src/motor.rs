@@ -61,6 +61,8 @@ impl BotMotor for Motors {
     }
 
     fn set_speed(&mut self, speed: i32, side: MotorSide) {
+        let speed = speed.clamp(-100, 100);
+
         if side == MotorSide::Left || side == MotorSide::Both {
             self.motor_left.set_duty_cycle_sp(speed).unwrap();
             self.motor_left.run_forever().unwrap();
@@ -133,6 +135,8 @@ impl BotMotor for MockMotors {
     }
 
     fn set_speed(&mut self, speed: i32, side: MotorSide) {
+        let speed = speed.clamp(-100, 100);
+
         if side == MotorSide::Left || side == MotorSide::Both {
             self.motor_left = speed;
         }

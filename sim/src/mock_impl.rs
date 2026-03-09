@@ -20,7 +20,7 @@ const BOT_WHEEL_RPM_MAX_OFFSET: f32 = 6.;
 const BOT_ACCEL_TIME_CONSTANT: f32 = 0.61; // 1.4s till 90% of max speed: -1.4 / ln(1 - 0.9)
 const BOT_DEACEEL_TIME_CONSTANT: f32 = 0.05;
 
-pub(super) const SIMULATION_FREQ: time::Duration = time::Duration::from_millis(10);
+pub(super) const SIMULATION_STEP_DURATION: time::Duration = time::Duration::from_millis(10);
 const SIMULATION_TIMEOUT: f32 = 600.0;
 
 pub(super) type BotPosition = ((f32, f32), f32);
@@ -194,7 +194,7 @@ impl Mock {
     }
 
     fn get_mock_dt(&self) -> f32 {
-        (self.simulation_step as f32 * SIMULATION_FREQ.as_millis() as f32 / 1000.) / 600.
+        (self.simulation_step as f32 * SIMULATION_STEP_DURATION.as_millis() as f32 / 1000.) / 600.
     }
 
     fn mock_battery(&self) -> i32 {
@@ -229,53 +229,48 @@ impl Mock {
     }
 
     fn calculate_next_position(&mut self) {
-        let (target_lp, target_rp) = self.bot.m.motors.get_speed();
-        let target_lp = target_lp as f32 / 100.;
-        let target_rp = target_rp as f32 / 100.;
+        let dt = SIMULATION_STEP_DURATION.as_secs_f32();
+
+        let (target_lp_raw, target_rp_raw) = self.bot.m.motors.get_speed();
+        let target_lp = target_lp_raw as f32 / 100.;
+        let target_rp = target_rp_raw as f32 / 100.;
 
         let battery_factor = self.mock_battery() as f32 / 8000.;
-        let max_v = (2. * std::f32::consts::PI * BOT_WHEEL_RADIUS * battery_factor) / 60.;
-        let max_v_l = BOT_WHEEL_RPM_MAX * max_v * Self::rng_normal_accel_factor();
-        let max_v_r = (BOT_WHEEL_RPM_MAX - BOT_WHEEL_RPM_MAX_OFFSET)
-            * max_v
-            * Self::rng_normal_accel_factor();
+        let max_v_base = (2. * std::f32::consts::PI * BOT_WHEEL_RADIUS * battery_factor) / 60.;
 
-        let accel_factor_up = 1. - (-SIMULATION_FREQ.as_secs_f32() / BOT_ACCEL_TIME_CONSTANT).exp();
-        let accel_factor_down =
-            1. - (-SIMULATION_FREQ.as_secs_f32() / BOT_DEACEEL_TIME_CONSTANT).exp();
+        let max_v_l = BOT_WHEEL_RPM_MAX * max_v_base * Self::rng_normal_accel_factor();
+        let max_v_r = (BOT_WHEEL_RPM_MAX - BOT_WHEEL_RPM_MAX_OFFSET) * max_v_base * Self::rng_normal_accel_factor();
 
-        let dv_l = target_lp * max_v_l - self.bot_velocity.0;
-        let dv_r = target_rp * max_v_r - self.bot_velocity.1;
+        let accel_factor_up = 1. - (-dt / BOT_ACCEL_TIME_CONSTANT).exp();
+        let accel_factor_down = 1. - (-dt / BOT_DEACEEL_TIME_CONSTANT).exp();
 
-        let accel_factor_l = match dv_l {
-            x if x < 0. => accel_factor_down,
-            _ => accel_factor_up,
+        let goal_v_l = target_lp * max_v_l;
+        let goal_v_r = target_rp * max_v_r;
+
+        let get_factor = |current: f32, target: f32| {
+            let dv = target - current;
+            if current.abs() > target.abs() && (current * dv) < 0.0 {
+                accel_factor_down
+            } else {
+                accel_factor_up
+            }
         };
 
-        let accel_factor_r = match dv_r {
-            x if x < 0. => accel_factor_down,
-            _ => accel_factor_up,
-        };
+        self.bot_velocity.0 += (goal_v_l - self.bot_velocity.0) * get_factor(self.bot_velocity.0, goal_v_l);
+        self.bot_velocity.1 += (goal_v_r - self.bot_velocity.1) * get_factor(self.bot_velocity.1, goal_v_r);
 
-        self.bot_velocity.0 += dv_l * accel_factor_l;
-        self.bot_velocity.1 += dv_r * accel_factor_r;
-
-        let v_l = self.bot_velocity.0;
-        let v_r = self.bot_velocity.1;
-
+        let (v_l, v_r) = self.bot_velocity;
         let ((mut x, mut y), mut theta) = self.bot_position;
-
         let bot_axis = BOT_WIDTH - BOT_WHEEL_WIDTH;
         let v_li = (v_r + v_l) / 2.;
         let v_a = (v_r - v_l) / bot_axis;
 
         if v_a.abs() < 1e-6 {
-            x += v_li * theta.sin() * SIMULATION_FREQ.as_secs_f32();
-            y += v_li * theta.cos() * SIMULATION_FREQ.as_secs_f32();
+            x += v_li * theta.sin() * dt;
+            y += v_li * theta.cos() * dt;
         } else {
             let radius = v_li / v_a;
-            let delta_theta = v_a * SIMULATION_FREQ.as_secs_f32();
-
+            let delta_theta = v_a * dt;
             x += -radius * ((theta + delta_theta).cos() - theta.cos());
             y += -radius * ((theta + delta_theta).sin() - theta.sin());
             theta += delta_theta;
@@ -284,9 +279,8 @@ impl Mock {
         self.bot_position = ((x, y), theta);
 
         let (p_l, p_r) = self.bot_wheel_rotations;
-
-        let dp_l = (v_l * SIMULATION_FREQ.as_secs_f32()) / BOT_WHEEL_RADIUS;
-        let dp_r = (v_r * SIMULATION_FREQ.as_secs_f32()) / BOT_WHEEL_RADIUS;
+        let dp_l = (v_l * dt) / BOT_WHEEL_RADIUS;
+        let dp_r = (v_r * dt) / BOT_WHEEL_RADIUS;
 
         self.bot_wheel_rotations = (p_l + dp_l, p_r + dp_r);
     }
@@ -339,12 +333,12 @@ impl Mock {
         }
 
         if self.simulation_step
-            > (SIMULATION_TIMEOUT / SIMULATION_FREQ.as_secs_f32()).round() as u64
+            > (SIMULATION_TIMEOUT / SIMULATION_STEP_DURATION.as_secs_f32()).round() as u64
         {
             return true;
         }
 
-        if self.bot_unresponsive > (30. / SIMULATION_FREQ.as_secs_f32()).round() as u64 {
+        if self.bot_unresponsive > (30. / SIMULATION_STEP_DURATION.as_secs_f32()).round() as u64 {
             return true;
         }
 
@@ -353,7 +347,7 @@ impl Mock {
 
     fn is_bot_update(&mut self) -> bool {
         self.simulation_step
-            .is_multiple_of(INTERVAL_FREQ.as_millis() as u64 / SIMULATION_FREQ.as_millis() as u64)
+            .is_multiple_of(INTERVAL_FREQ.as_millis() as u64 / SIMULATION_STEP_DURATION.as_millis() as u64)
     }
 
     pub fn simulate(&mut self, enable_render: bool) {

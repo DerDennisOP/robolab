@@ -1,7 +1,7 @@
 use robolab_bot_base::planet::Direction;
 
 #[derive(PartialEq, PartialOrd, Clone, Copy, Default)]
-pub enum Priority {
+pub enum BusPriority {
     #[default]
     Low,
     Medium,

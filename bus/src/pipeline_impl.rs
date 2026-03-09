@@ -1,23 +1,30 @@
-use crate::bus_enum::*;
 use std::marker::PhantomData;
+use crate::bus_impl::{BusIntent, BusState};
 
 pub struct Pipeline<M, D> {
     pub _m: PhantomData<M>,
     pub data: D,
 }
 
-#[derive(Clone, Copy, Default)]
-pub struct BotIntent {
-    direction: f32,
-    speed: f32,
-    priority: Priority,
-}
-
-impl Pipeline<(), BotIntent> {
-    pub fn setup() -> Self {
+impl Pipeline<(), BusIntent> {
+    pub fn start() -> Self {
         Self {
             _m: PhantomData,
-            data: BotIntent::default(),
+            data: BusIntent::default(),
         }
     }
+}
+
+impl<M, D> Pipeline<M, D> {
+    pub fn process<S>(self, step: S) -> Pipeline<S::OutM, D>
+    where
+        S: PipeStep<M, D>,
+    {
+        step.transform(self)
+    }
+}
+
+pub trait PipeStep<M, D> {
+    type OutM;
+    fn transform(self, p: Pipeline<M, D>) -> Pipeline<Self::OutM, D>;
 }

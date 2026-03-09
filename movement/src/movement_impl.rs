@@ -1,8 +1,9 @@
-use bus::markers::MoveMotor;
-use bus::pipeline_impl::BotIntent;
-use bus::pipeline_impl::Pipeline;
-use robolab_bot_base::{RlMovement, movement::BotMovement};
 use std::marker::PhantomData;
+use robolab_bot_base::{RlMovement, movement::BotMovement};
+use bus::markers::MoveMotor;
+use bus::bus_impl::{BusIntent, BusState};
+use bus::pipeline_impl::{Pipeline, PipeStep};
+use bus::cmp::*;
 
 #[allow(unused_imports)]
 use tracing::{debug, error, info, trace, warn};
@@ -100,16 +101,16 @@ impl Movement {
             thread::sleep(Duration::from_millis(200));
         }
     }
-    // pub fn move_on_line<M>(&mut self, p: Pipeline<M, BotIntent>) -> Pipeline<(MoveMotor, M), BotIntent>
-    // where M: NotIn<MoveMotor> + Contains<Sensors> {
-    //     let line = self.sensor.read_rgb();
-    //     match line {
-    //         _ if (line.0 + line.1 + line.2) >= 700 => self.correct(),
-    //         _ => self.fw(),
-    //     };
+    pub fn move_on_line<M>(&mut self, p: Pipeline<M, BusIntent>) -> Pipeline<(MoveMotor, M), BusIntent>
+    where M: NotIn<MoveMotor> {
+        let line = self.sensor.read_rgb();
+        match line {
+            _ if (line.0 + line.1 + line.2) >= 700 => self.correct(),
+            _ => self.fw(),
+        };
 
-    //     Pipeline { _m: PhantomData, data: p.data }
-    // }
+        Pipeline { _m: PhantomData, data: p.data }
+    }
     pub fn follow_line(&mut self) {
         let line = self.sensor.read_rgb();
         self.fw();

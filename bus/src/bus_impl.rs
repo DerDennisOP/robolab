@@ -1,10 +1,10 @@
 use crate::bus_enum::*;
 
-pub struct Bus {
+pub struct BusState {
     movement_status: BotMovementStatus,
 }
 
-impl Default for Bus {
+impl Default for BusState {
     fn default() -> Self {
         Self {
             movement_status: BotMovementStatus::Idle,
@@ -12,7 +12,20 @@ impl Default for Bus {
     }
 }
 
-impl Bus {
+impl BusState {
+    pub fn new() -> Self {
+        Self::default()
+    }
+}
+
+#[derive(Clone, Copy, Default)]
+pub struct BusIntent {
+    direction: f32,
+    speed: f32,
+    priority: BusPriority,
+}
+
+impl BusIntent {
     pub fn new() -> Self {
         Self::default()
     }

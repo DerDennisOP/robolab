@@ -8,6 +8,11 @@ use serde_json::Value;
 use serde_json::json;
 use std::fmt;
 use std::time::Duration;
+use std::marker::PhantomData;
+use bus::markers::CommSendReady;
+use bus::bus_impl::{BusIntent, BusState};
+use bus::pipeline_impl::{Pipeline, PipeStep};
+use bus::cmp::*;
 
 #[allow(unused_imports)]
 use tracing::{debug, error, info, trace, warn};
@@ -195,17 +200,19 @@ impl Communication {
         Ok(())
     }
 
-    pub fn send_ready(&mut self) -> Result<(), Box<dyn core::error::Error>> {
+    pub fn send_ready<M>(&mut self, p: Pipeline<M, BusIntent>) -> Pipeline<(CommSendReady, M), BusIntent>
+    where M: NotIn<CommSendReady> {
         let message = MessageReady {
             from: "client".into(),
             message_type: MessageType::Ready,
         };
 
-        let payload = serde_json::to_string(&message)?;
+        let payload = serde_json::to_string(&message).unwrap();
 
         self.client
-            .publish("explorer/002", QoS::ExactlyOnce, false, payload)?;
-        Ok(())
+            .publish("explorer/002", QoS::ExactlyOnce, false, payload).unwrap();
+
+        Pipeline { _m: PhantomData, data: p.data }
     }
 
     pub fn send_target_message(

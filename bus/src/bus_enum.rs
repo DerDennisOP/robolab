@@ -9,8 +9,9 @@ pub enum BusPriority {
     Critical,
 }
 
-#[derive(PartialEq, Clone, Copy)]
+#[derive(PartialEq, Default, Clone, Copy)]
 pub enum BotMovementStatus {
+    #[default]
     Idle,
     PathFollow { direction: Direction },
     ScanningNode,

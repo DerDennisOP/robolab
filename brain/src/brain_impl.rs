@@ -67,15 +67,17 @@ impl Brain {
     }
 
     pub fn update(&mut self) {
-        let pipe = Pipeline::start(self.state);
+        let pipe = Pipeline::start(self.state.clone());
         let pipe = self.c.send_ready(pipe);
-        let pipe = self.c.send_ready(pipe);
+        let pipe = self.c.send_path(pipe);
+        let pipe = self.c.send_path_select(pipe);
         let pipe = self.m.move_on_line(pipe);
         let pipe = self.execute(pipe);
+        self.state = pipe.state;
     }
 
-    fn execute<M, I1, I2>(&mut self, p: Pipeline<M>) -> Pipeline<(BrainExecute, M)>
-    where M: NotIn<BrainExecute> + Contains<CommSendReady, I1> + Contains<MoveFollowLine, I2> {
+    fn execute<M, I1, I2, I3, I4>(&mut self, p: Pipeline<M>) -> Pipeline<(BrainExecute, M)>
+    where M: NotIn<BrainExecute> + Contains<CommSendReady, I1> + Contains<CommPath, I2> + Contains<CommPathSelect, I3> + Contains<MoveFollowLine, I4> {
         Pipeline::resolve(p)
     }
 }

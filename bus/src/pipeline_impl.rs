@@ -1,10 +1,10 @@
-use std::marker::PhantomData;
 use crate::bus_impl::{BusIntent, BusState};
+use std::marker::PhantomData;
 
 pub struct Pipeline<M> {
     pub _m: PhantomData<M>,
     pub intent: BusIntent,
-    pub state: BusState
+    pub state: BusState,
 }
 
 impl Pipeline<()> {

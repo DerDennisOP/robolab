@@ -64,6 +64,7 @@ impl Brain {
     pub fn update(&mut self) {
         let pipe = Pipeline::start();
         let pipe = self.c.send_ready(pipe);
+        let pipe = self.c.send_ready(pipe);
         let pipe = self.m.move_on_line(pipe);
     }
 }

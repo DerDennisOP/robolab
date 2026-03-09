@@ -1,4 +1,8 @@
 use crate::easy_client::EasyMqttClient;
+use bus::bus_impl::{BusIntent, BusState};
+use bus::cmp::*;
+use bus::markers::{CommPath, CommPathSelect, CommSendReady};
+use bus::pipeline_impl::{PipeStep, Pipeline};
 use robolab_bot_base::{RlCommunication, communication::BotCommunication};
 use rumqttc as mqtt;
 use rumqttc::{Client, MqttOptions, Publish, QoS};
@@ -7,12 +11,8 @@ use serde::{Deserialize, Serialize};
 use serde_json::Value;
 use serde_json::json;
 use std::fmt;
-use std::time::Duration;
 use std::marker::PhantomData;
-use bus::markers::CommSendReady;
-use bus::bus_impl::{BusIntent, BusState};
-use bus::pipeline_impl::{Pipeline, PipeStep};
-use bus::cmp::*;
+use std::time::Duration;
 
 #[allow(unused_imports)]
 use tracing::{debug, error, info, trace, warn};
@@ -108,7 +108,7 @@ impl BotCommunication for Communication {
 
     fn parse_message(
         &mut self,
-        topic: &str,
+        _topic: &str,
         mqtt_payload: &[u8],
     ) -> Result<Option<Self::M>, Box<dyn core::error::Error>> {
         let message: Message = serde_json::from_slice(mqtt_payload)?;
@@ -153,6 +153,11 @@ impl BotCommunication for Communication {
     }
 }
 
+impl Default for Communication {
+    fn default() -> Self {
+        Self::new()
+    }
+}
 impl Communication {
     /// Initializes communication module, connect to server, subscribe, etc.
     pub fn new() -> Self {
@@ -201,7 +206,9 @@ impl Communication {
     }
 
     pub fn send_ready<M>(&mut self, p: Pipeline<M>) -> Pipeline<(CommSendReady, M)>
-    where M: NotIn<CommSendReady> {
+    where
+        M: NotIn<CommSendReady>,
+    {
         let message = MessageReady {
             from: "client".into(),
             message_type: MessageType::Ready,
@@ -210,7 +217,8 @@ impl Communication {
         let payload = serde_json::to_string(&message).unwrap();
 
         self.client
-            .publish("explorer/002", QoS::ExactlyOnce, false, payload).unwrap();
+            .publish("explorer/002", QoS::ExactlyOnce, false, payload)
+            .unwrap();
 
         Pipeline::resolve(p)
     }
@@ -255,17 +263,23 @@ impl Communication {
         self.send_target_message(group, MessageType::ExplorationCompleted, text)
     }
 
-    pub fn send_path_select(
+    pub fn send_path_select<M, I>(
         &mut self,
-        planet: &str,
-        start_x: i32,
-        start_y: i32,
-        start_direction: i32,
-    ) -> Result<(), Box<dyn core::error::Error>> {
+        p: Pipeline<M>,
+        state: &BusState,
+    ) -> Pipeline<(CommPathSelect, M)>
+    where
+        M: NotIn<CommPathSelect> + Contains<CommSendReady, I>,
+    {
+        if state.communication_status.send_path_select.is_none() {
+            return Pipeline::resolve(p);
+        }
+        let send_data = state.communication_status.send_path_select.unwrap();
+
         let payload = serde_json::json!({
-            "startX": start_x,
-            "startY": start_y,
-            "startDirection": start_direction
+            "startX": send_data.start.0,
+            "startY": send_data.start.1,
+            "startDirection": send_data.start_direction
         });
 
         let message = Message {
@@ -274,32 +288,34 @@ impl Communication {
             payload: Some(payload),
         };
 
-        let payload = serde_json::to_string(&message)?;
-        let topic = format!("planet/{}/002", planet);
+        let payload = serde_json::to_string(&message).unwrap();
+        let topic = format!("planet/{}/002", state.planet_name);
 
         println!("Sending pathSelect {}", payload);
         self.client
-            .publish(&topic, QoS::ExactlyOnce, false, payload)?;
-        Ok(())
+            .publish(&topic, QoS::ExactlyOnce, false, payload)
+            .unwrap();
+
+        Pipeline::resolve(p)
     }
 
-    pub fn send_path(
-        &mut self,
-        planet: &str,
-        start: (i32, i32),
-        start_direction: i32,
-        end: (i32, i32),
-        end_direction: i32,
-        path_status: &i32,
-    ) -> Result<(), Box<dyn core::error::Error>> {
+    pub fn send_path<M, I>(&mut self, p: Pipeline<M>, state: &BusState) -> Pipeline<(CommPath, M)>
+    where
+        M: NotIn<CommPath> + Contains<CommSendReady, I>,
+    {
+        if state.communication_status.send_path.is_none() {
+            return Pipeline::resolve(p);
+        }
+        let send_data = state.communication_status.send_path.unwrap();
+
         let payload = serde_json::json!({
-            "startX": start.0,
-            "startY": start.1,
-            "startDirection": start_direction,
-            "endX": end.0,
-            "endY": end.1,
-            "endDirection": end_direction,
-            "pathStatus": path_status
+            "startX": send_data.start.0,
+            "startY": send_data.start.1,
+            "startDirection": send_data.start_direction,
+            "endX": send_data.end.0,
+            "endY": send_data.end.1,
+            "endDirection": send_data.end_direction,
+            "pathStatus": send_data.path_status
         });
 
         let message = Message {
@@ -308,12 +324,14 @@ impl Communication {
             payload: Some(payload),
         };
 
-        let payload = serde_json::to_string(&message)?;
-        let topic = format!("planet/{}/002", planet);
+        let payload = serde_json::to_string(&message).unwrap();
+        let topic = format!("planet/{}/002", state.planet_name);
 
         self.client
-            .publish(&topic, QoS::ExactlyOnce, false, payload)?;
-        Ok(())
+            .publish(&topic, QoS::ExactlyOnce, false, payload)
+            .unwrap();
+
+        Pipeline::resolve(p)
     }
 
     pub fn parse_path_unveiled_payload(

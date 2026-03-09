@@ -24,6 +24,7 @@ impl EasyMqttClient {
         Self { client, connection }
     }
 
+    /*
     pub fn receive_message(
         &mut self,
         timeout: std::time::Duration,
@@ -57,8 +58,9 @@ impl EasyMqttClient {
         Ok(None)
     }
 
-    /// Adds a Subscribe to the EventLoop and iterates over it until the Subscribe is sent
-    /// Panics if it finds any unhandled Message, Subscribe, or Publish Events
+     */
+
+    /*
     pub fn subscribe(&mut self, topic: &str) -> Result<(), EasyError> {
         while let Ok(Ok(event)) = self.connection.recv_timeout(Duration::from_millis(500)) {
             match event {
@@ -82,8 +84,9 @@ impl EasyMqttClient {
         Ok(())
     }
 
-    /// Adds a Publish to the EventLoop and iterates over it until the Publish is sent
-    /// Panics if it finds any unhandled Message, Subscribe, or Publish Events
+     */
+
+    /*
     pub fn publish(&mut self, topic: &str, payload: Vec<u8>) -> Result<(), EasyError> {
         while let Ok(Ok(event)) = self.connection.recv_timeout(Duration::from_millis(500)) {
             match event {
@@ -108,10 +111,11 @@ impl EasyMqttClient {
 
         Ok(())
     }
+
+     */
 }
 
-/// Example error for flattening rumqttc errors.
-/// Feel free to use this, extend it or write your own based off of this.
+/*
 #[derive(Debug)]
 pub enum EasyError {
     Client(mqtt::ClientError),
@@ -127,3 +131,5 @@ impl core::fmt::Display for EasyError {
 }
 
 impl core::error::Error for EasyError {}
+
+ */

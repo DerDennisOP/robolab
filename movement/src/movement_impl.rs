@@ -122,24 +122,24 @@ impl Movement {
     }
 
     pub fn fw(&mut self) {
-        println!("in der fw()");
+        
         let untergrund_rgb = self.sensor.read_rgb();
         let istwert = untergrund_rgb.0 + untergrund_rgb.1 + untergrund_rgb.2;
         let sollwert = 463; //(fake) L von Kante ((Weiß_L + Schwarz_L) /2)
 
         let error = sollwert - istwert; //error soll null werden, damit pid 0° wird | linksbündig [-359, 359]
         //        println!("Error: {error}");
-        let zielstärke_l: i32 = 10; //23 pro 10s | 8% schlechter
-        let zielstärke_r: i32 = 9; //25 pro 10s | -8%, damit äqui
+        let zielstärke_l: i32 = 25; //23 pro 10s | 8% schlechter
+        let zielstärke_r: i32 = 23; //25 pro 10s | -8%, damit äqui
 
         let K_d: i32;
 
         //Proportional
-        let K_p: i32 = -52429; //m - in y = mx | (change in y)/(change in x) = (change in turnmodus?)/(change in error) | um 18 >> (-0.2)
-        let p: i32 = (K_p * error) >> 18;
+        let K_p: i32 = -18; //m - in y = mx | (change in y)/(change in x) = (change in turnmodus?)/(change in error) | um 8 >> (-0.07)
+        let p: i32 = (K_p * error) >> 8;
 
         //Integral
-        let K_i: i32 = -367; //-0.0014: 2^18 nah an -367
+        let K_i: i32 = -367; //-0.0014: 2^15 nah an -46
         match error {
             _ if error < 0 | 0 => self.error_vec.sum = error,
             _ => self.error_vec.sum += error,

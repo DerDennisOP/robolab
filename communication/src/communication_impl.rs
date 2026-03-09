@@ -16,7 +16,7 @@ use tracing::{debug, error, info, trace, warn};
 /// Feel free to add functions, remove fields, or update the constructor to
 /// satisfy the requirements and thereby solve the task according to the specifications
 #[derive(RlCommunication)]
-pub(super) struct Communication {
+pub struct Communication {
     client: mqtt::Client,
     connection: mqtt::Connection,
 }

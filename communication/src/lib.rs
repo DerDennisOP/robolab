@@ -6,7 +6,7 @@ use robolab_bot_base::communication::BotCommunication;
 #[cfg(test)]
 mod tests;
 
-mod communication_impl;
+pub mod communication_impl;
 
 mod easy_client;
 use easy_client::EasyMqttClient;

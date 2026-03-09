@@ -108,7 +108,7 @@ impl BotCommunication for Communication {
     ) -> Result<Option<Self::M>, Box<dyn core::error::Error>> {
         let message: Message = serde_json::from_slice(mqtt_payload)?;
 
-        //irgnore sent message
+        //ignore sent message
         if message.from == "client" {
             return Ok(None);
         }
@@ -233,7 +233,69 @@ impl Communication {
         self.send_target_message(group, MessageType::ExplorationCompleted, text)
     }
 
-    /*
+    pub fn send_path_select(
+        &mut self,
+        planet: &str,
+        start_x: i32,
+        start_y: i32,
+        start_direction: i32,
+    ) -> Result<(), Box<dyn core::error::Error>> {
+        let payload = serde_json::json!({
+            "startX": start_x,
+            "startY": start_y,
+            "startDirection": start_direction
+        });
+
+        let message = Message {
+            from: "client".to_string(),
+            message_type: MessageType::PathSelect,
+            payload: Some(payload),
+        };
+
+        let payload = serde_json::to_string(&message)?;
+        let topic = format!("planet/{}/002", planet);
+
+        println!("Sending pathSelect {}", payload);
+        self.client
+            .publish(&topic, QoS::ExactlyOnce, false, payload)?;
+        Ok(())
+    }
+
+    pub fn send_path(
+        &mut self,
+        planet: &str,
+        start_x: i32,
+        start_y: i32,
+        start_direction: i32,
+        end_x: i32,
+        end_y: i32,
+        end_direction: i32,
+        path_status: &i32,
+    ) -> Result<(), Box<dyn core::error::Error>> {
+        let payload = serde_json::json!({
+            "startX": start_x,
+            "startY": start_y,
+            "startDirection": start_direction,
+            "endX": end_x,
+            "endY": end_y,
+            "endDirection": end_direction,
+            "pathStatus": path_status
+        });
+
+        let message = Message {
+            from: "client".to_string(),
+            message_type: MessageType::Path,
+            payload: Some(payload),
+        };
+
+        let payload = serde_json::to_string(&message)?;
+        let topic = format!("planet/{}/002", planet);
+
+        self.client
+            .publish(&topic, QoS::ExactlyOnce, false, payload)?;
+        Ok(())
+    }
+
     pub fn run(&mut self) -> Result<(), Box<dyn std::error::Error>> {
         use std::time::Duration;
 
@@ -258,7 +320,6 @@ impl Communication {
 
                     match self.parse_message(&publish.topic, &publish.payload) {
                         Ok(Some(message)) => {
-                            //Eigenen Narchrichten ignorieren
                             if message.from == "client" {
                                 continue;
                             }
@@ -270,7 +331,11 @@ impl Communication {
                                     println!("Server requested PLANET");
 
                                     if let Some(payload) = message.payload {
-                                        let planet = payload.planet_name;
+                                        let planet = payload
+                                            .get("planetName")
+                                            .and_then(|v| v.as_str())
+                                            .unwrap_or("");
+
                                         println!("Planet: {}", planet);
 
                                         self.subscribe_planet(&planet)?;
@@ -310,6 +375,4 @@ impl Communication {
         }
         Ok(())
     }
-
-     */
 }

@@ -111,29 +111,27 @@ impl Movement {
     //     Pipeline { _m: PhantomData, data: p.data }
     // }
     pub fn follow_line(&mut self) {
-        println!("follow_line");
         let line = self.sensor.read_rgb();
+        self.fw();
+        /* 
         match line {
             _ if (line.0 + line.1 + line.2) >= 700 => self.correct(),
             _ => self.fw(),
-        };
+        };*/
     }
     pub fn fw(&mut self) {
-        println!("fw");
         let untergrund_rgb = self.sensor.read_rgb();
         let istwert = untergrund_rgb.0 + untergrund_rgb.1 + untergrund_rgb.2;
-        let setzwert = 450; //(fake) L von Kante
-        let error: f64 = (istwert - setzwert) as f64; //error soll null werden, damit pid 0° wird | linksbündig [-350, 350]
-        //let anz_schritte die sekunde?
-        // zielstärke als variable, für geradeausfahren stärke der mototren?
-        //Zielstärke +/- pid, um richtige kurven zu fahren
-        let zielstärke_l: i32 = 10; //23 pro 10s
-        let zielstärke_r: i32 = 0; //25 pro 10s
-        let K_p: f64 = 0.0; //m - in y = mx | (change in y)/(change in x) = (change in turnmodus?)/(change in error)
-        let K_i: f64;
+        let sollwert = 463; //(fake) L von Kante ((Weiß_L + Schwarz_L) /2)
+        let error: f64 = (sollwert - istwert) as f64; //error soll null werden, damit pid 0° wird | linksbündig [-359, 359]
+
+        let zielstärke_l: i32 = 50; //23 pro 10s | 8% schlechter
+        let zielstärke_r: i32 = 46; //25 pro 10s | -8%, damit äqui
+        let K_p: f64 = -0.07; //m - in y = mx | (change in y)/(change in x) = (change in turnmodus?)/(change in error)
+        let K_i: f64 = 0.0;
         let K_d: f64;
         //let pid = K_p * error + K_i * sum(vec(error_n-1, error_n-2, ...)) + K_d *
-        let deg: i32 = (K_p * error).round() as i32;
+        let deg: i32 = (K_p * error + K_i).round() as i32;
         let speed_l: i32 = zielstärke_l + deg;
         let speed_r: i32 = zielstärke_r - deg;
         self.motors.set_speed(speed_l, MotorSide::Left);

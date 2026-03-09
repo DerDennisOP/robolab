@@ -2,6 +2,8 @@ use robolab_bot_base::{RlCommunication, communication::BotCommunication};
 use rumqttc as mqtt;
 use rumqttc::{Client, MqttOptions, Publish, QoS};
 use serde::{Deserialize, Serialize};
+use serde_json::Value;
+use serde_json::json;
 use std::fmt::Formatter;
 use std::thread;
 use std::time::Duration;
@@ -27,26 +29,14 @@ pub struct Message {
     pub from: String,
     #[serde(rename = "type")]
     pub message_type: MessageType,
-    pub payload: Option<Payload>,
+    pub payload: Option<Value>,
 }
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
-pub struct Message_Ready {
+pub struct MessageReady {
     pub from: String,
     #[serde(rename = "type")]
     pub message_type: MessageType,
-}
-
-#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
-#[serde(rename_all = "camelCase")]
-pub struct Payload {
-    pub planet_name: String,
-    pub message: Option<String>,
-    pub start_x: Option<i32>,
-    pub start_y: Option<i32>,
-    pub start_orientation: Option<i32>,
-    pub target_x: Option<i32>,
-    pub target_y: Option<i32>,
 }
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
@@ -62,6 +52,7 @@ pub enum MessageType {
     PathUnveiled,
     Target,
     Notice,
+    Done,
 }
 
 #[derive(Debug)]
@@ -116,6 +107,12 @@ impl BotCommunication for Communication {
         mqtt_payload: &[u8],
     ) -> Result<Option<Self::M>, Box<dyn core::error::Error>> {
         let message: Message = serde_json::from_slice(mqtt_payload)?;
+
+        //irgnore sent message
+        if message.from == "client" {
+            return Ok(None);
+        }
+
         Ok(Some(message))
     }
 
@@ -147,18 +144,13 @@ impl Communication {
     }
 
     fn test_planet(&mut self, planet_name: &str) -> Result<(), Box<dyn core::error::Error>> {
+        let payload = json!({"planetName": planet_name
+        });
+
         let message = Message {
             from: "client".to_string(),
             message_type: MessageType::TestPlanet,
-            payload: Some(Payload {
-                planet_name: planet_name.to_string(),
-                message: None,
-                start_x: None,
-                start_y: None,
-                start_orientation: None,
-                target_x: None,
-                target_y: None,
-            }),
+            payload: Some(payload),
         };
 
         let message_payload = serde_json::to_string(&message).unwrap();
@@ -185,7 +177,7 @@ impl Communication {
     }
 
     pub fn send_ready(&mut self) -> Result<(), Box<dyn core::error::Error>> {
-        let message = Message_Ready {
+        let message = MessageReady {
             from: "client".into(),
             message_type: MessageType::Ready,
         };
@@ -207,18 +199,14 @@ impl Communication {
         message_type: MessageType,
         text: &str,
     ) -> Result<(), Box<dyn core::error::Error>> {
+        let payload = serde_json::json!({
+            "message": text
+        });
+
         let message = Message {
             from: "client".to_string(),
             message_type,
-            payload: Some(Payload {
-                planet_name: "".to_string(),
-                message: Some(text.to_string()),
-                start_x: None,
-                start_y: None,
-                start_orientation: None,
-                target_x: None,
-                target_y: None,
-            }),
+            payload: Some(payload),
         };
 
         let payload_json = serde_json::to_string(&message)?;
@@ -229,6 +217,23 @@ impl Communication {
         Ok(())
     }
 
+    pub fn send_target_reached(
+        &mut self,
+        group: &str,
+        text: &str,
+    ) -> Result<(), Box<dyn core::error::Error>> {
+        self.send_target_message(group, MessageType::TargetReached, text)
+    }
+
+    pub fn send_exploration_completed(
+        &mut self,
+        group: &str,
+        text: &str,
+    ) -> Result<(), Box<dyn core::error::Error>> {
+        self.send_target_message(group, MessageType::ExplorationCompleted, text)
+    }
+
+    /*
     pub fn run(&mut self) -> Result<(), Box<dyn std::error::Error>> {
         use std::time::Duration;
 
@@ -305,4 +310,6 @@ impl Communication {
         }
         Ok(())
     }
+
+     */
 }

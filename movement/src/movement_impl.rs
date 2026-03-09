@@ -69,9 +69,6 @@ impl Movement {
 
         Self { motors, sensor }
     }
-    pub fn get_color(&mut self) -> (i32, i32, i32) {
-        self.sensor.read_rgb()
-    }
     pub fn write(&mut self) {
         //schreibt nicht einsehbare .txt auf den bot
         println!("Welche farbe kalibrieren? [rot, blau, schwarz, weiss]: ");
@@ -83,7 +80,7 @@ impl Movement {
         let mut file = File::create(path).unwrap();
 
         for _ in 1..=100 {
-            let rgb: (i32, i32, i32) = self.get_color();
+            let rgb: (i32, i32, i32) = self.sensor.read_rgb();
             let rgb_str = format!("{} {} {}\n", rgb.0, rgb.1, rgb.2);
             file.write_all(rgb_str.as_bytes());
 
@@ -91,13 +88,22 @@ impl Movement {
         }
     }
     pub fn follow_line(&mut self) {
-        let line = self.get_color();
+        let line = self.sensor.read_rgb();
         match line {
             _ if (line.0 + line.1 + line.2) >= 700 => self.correct(),
             _ => self.fw(),
         };
     }
     pub fn fw(&mut self) {
+        let rgb = self.sensor.read_rgb();
+        let istwert = rgb.0 + rgb.1 + rgb.2;
+        let setzwert = 600;
+        let error: i32 = setzwert - istwert; //error soll null werden, damit pid 0° wird
+        //let anz_schritte die sekunde?
+        let K_p: i32;
+        let K_i: i32;
+        let K_d: i32;
+        //let pid = K_p * error + K_i * sum(vec(error_n-1, error_n-2, ...)) + K_d *
         self.motors.set_speed(50, MotorSide::Both);
     }
     pub fn correct(&mut self) {

@@ -17,7 +17,6 @@ use crate::sensors::{BotSensor, MockSensor};
 #[cfg(feature = "hardware")]
 use crate::sensors::Sensors;
 
-
 use std::{thread, time::Duration};
 
 use std::fs::File;

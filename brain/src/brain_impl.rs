@@ -1,12 +1,12 @@
+extern crate bus;
 extern crate communication;
 extern crate movement;
 extern crate planet;
-extern crate bus;
 
+use bus::pipeline_impl::Pipeline;
 use communication::communication_impl::Communication;
 use movement::movement_impl::Movement;
 use planet::planet_impl::Planet;
-use bus::pipeline_impl::Pipeline;
 use std::time;
 
 pub const INTERVAL_FREQ: time::Duration = time::Duration::from_millis(50);
@@ -32,7 +32,6 @@ impl Brain {
 
         let c = Communication::new();
         let p = Planet::new();
-
 
         Self {
             last_t: time::Instant::now(),

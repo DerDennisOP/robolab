@@ -7,6 +7,7 @@ use movement::sensors::Color;
 use rand_distr::{Distribution, Normal};
 use robolab_bot_base::planet::Direction;
 use std::f32::consts::PI;
+use std::time;
 
 const BOT_WIDTH: f32 = 131.;
 const BOT_HEIGHT: f32 = 150.;
@@ -19,9 +20,10 @@ const BOT_WHEEL_RPM_MAX_OFFSET: f32 = 6.;
 const BOT_ACCEL_TIME_CONSTANT: f32 = 0.61; // 1.4s till 90% of max speed: -1.4 / ln(1 - 0.9)
 const BOT_DEACEEL_TIME_CONSTANT: f32 = 0.05;
 
+pub(super) const SIMULATION_FREQ: time::Duration = time::Duration::from_millis(10);
 const SIMULATION_TIMEOUT: f32 = 600.0;
 
-pub type BotPosition = ((f32, f32), f32);
+pub(super) type BotPosition = ((f32, f32), f32);
 
 pub(super) struct Mock {
     map: MockMap,
@@ -192,7 +194,7 @@ impl Mock {
     }
 
     fn get_mock_dt(&self) -> f32 {
-        (self.simulation_step as f32 * INTERVAL_FREQ.as_millis() as f32 / 1000.) / 600.
+        (self.simulation_step as f32 * SIMULATION_FREQ.as_millis() as f32 / 1000.) / 600.
     }
 
     fn mock_battery(&self) -> i32 {
@@ -238,9 +240,9 @@ impl Mock {
             * max_v
             * Self::rng_normal_accel_factor();
 
-        let accel_factor_up = 1. - (-INTERVAL_FREQ.as_secs_f32() / BOT_ACCEL_TIME_CONSTANT).exp();
+        let accel_factor_up = 1. - (-SIMULATION_FREQ.as_secs_f32() / BOT_ACCEL_TIME_CONSTANT).exp();
         let accel_factor_down =
-            1. - (-INTERVAL_FREQ.as_secs_f32() / BOT_DEACEEL_TIME_CONSTANT).exp();
+            1. - (-SIMULATION_FREQ.as_secs_f32() / BOT_DEACEEL_TIME_CONSTANT).exp();
 
         let dv_l = target_lp * max_v_l - self.bot_velocity.0;
         let dv_r = target_rp * max_v_r - self.bot_velocity.1;
@@ -268,11 +270,11 @@ impl Mock {
         let v_a = (v_r - v_l) / bot_axis;
 
         if v_a.abs() < 1e-6 {
-            x += v_li * theta.sin() * INTERVAL_FREQ.as_secs_f32();
-            y += v_li * theta.cos() * INTERVAL_FREQ.as_secs_f32();
+            x += v_li * theta.sin() * SIMULATION_FREQ.as_secs_f32();
+            y += v_li * theta.cos() * SIMULATION_FREQ.as_secs_f32();
         } else {
             let radius = v_li / v_a;
-            let delta_theta = v_a * INTERVAL_FREQ.as_secs_f32();
+            let delta_theta = v_a * SIMULATION_FREQ.as_secs_f32();
 
             x += -radius * ((theta + delta_theta).cos() - theta.cos());
             y += -radius * ((theta + delta_theta).sin() - theta.sin());
@@ -283,8 +285,8 @@ impl Mock {
 
         let (p_l, p_r) = self.bot_wheel_rotations;
 
-        let dp_l = (v_l * INTERVAL_FREQ.as_secs_f32()) / BOT_WHEEL_RADIUS;
-        let dp_r = (v_r * INTERVAL_FREQ.as_secs_f32()) / BOT_WHEEL_RADIUS;
+        let dp_l = (v_l * SIMULATION_FREQ.as_secs_f32()) / BOT_WHEEL_RADIUS;
+        let dp_r = (v_r * SIMULATION_FREQ.as_secs_f32()) / BOT_WHEEL_RADIUS;
 
         self.bot_wheel_rotations = (p_l + dp_l, p_r + dp_r);
     }
@@ -336,16 +338,20 @@ impl Mock {
             self.bot_unresponsive = 0;
         }
 
-        if self.simulation_step > (SIMULATION_TIMEOUT / INTERVAL_FREQ.as_secs_f32()).round() as u64
+        if self.simulation_step > (SIMULATION_TIMEOUT / SIMULATION_FREQ.as_secs_f32()).round() as u64
         {
             return true;
         }
 
-        if self.bot_unresponsive > (30. / INTERVAL_FREQ.as_secs_f32()).round() as u64 {
+        if self.bot_unresponsive > (30. / SIMULATION_FREQ.as_secs_f32()).round() as u64 {
             return true;
         }
 
         false
+    }
+
+    fn is_bot_update(&mut self) -> bool {
+        self.simulation_step.is_multiple_of(INTERVAL_FREQ.as_millis() as u64 / SIMULATION_FREQ.as_millis() as u64)
     }
 
     pub fn simulate(&mut self, enable_render: bool) {
@@ -353,7 +359,10 @@ impl Mock {
             return;
         }
 
-        self.bot.update();
+        if self.is_bot_update() {
+            self.bot.update();
+        }
+
         self.calculate_next_position();
         self.mock_sensors();
         self.is_crashed = self.check_crashed();

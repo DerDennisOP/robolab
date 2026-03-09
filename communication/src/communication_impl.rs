@@ -209,6 +209,9 @@ impl Communication {
     where
         M: NotIn<CommSendReady>,
     {
+        if !p.state.communication_status.send_ready {
+            return Pipeline::resolve(p);
+        }
         let message = MessageReady {
             from: "client".into(),
             message_type: MessageType::Ready,
@@ -263,18 +266,14 @@ impl Communication {
         self.send_target_message(group, MessageType::ExplorationCompleted, text)
     }
 
-    pub fn send_path_select<M, I>(
-        &mut self,
-        p: Pipeline<M>,
-        state: &BusState,
-    ) -> Pipeline<(CommPathSelect, M)>
+    pub fn send_path_select<M, I>(&mut self, p: Pipeline<M>) -> Pipeline<(CommPathSelect, M)>
     where
         M: NotIn<CommPathSelect> + Contains<CommSendReady, I>,
     {
-        if state.communication_status.send_path_select.is_none() {
+        if p.state.communication_status.send_path_select.is_none() {
             return Pipeline::resolve(p);
         }
-        let send_data = state.communication_status.send_path_select.unwrap();
+        let send_data = p.state.communication_status.send_path_select.unwrap();
 
         let payload = serde_json::json!({
             "startX": send_data.start.0,
@@ -289,7 +288,7 @@ impl Communication {
         };
 
         let payload = serde_json::to_string(&message).unwrap();
-        let topic = format!("planet/{}/002", state.planet_name);
+        let topic = format!("planet/{}/002", p.state.planet_name);
 
         println!("Sending pathSelect {}", payload);
         self.client
@@ -299,14 +298,14 @@ impl Communication {
         Pipeline::resolve(p)
     }
 
-    pub fn send_path<M, I>(&mut self, p: Pipeline<M>, state: &BusState) -> Pipeline<(CommPath, M)>
+    pub fn send_path<M, I>(&mut self, p: Pipeline<M>) -> Pipeline<(CommPath, M)>
     where
         M: NotIn<CommPath> + Contains<CommSendReady, I>,
     {
-        if state.communication_status.send_path.is_none() {
+        if p.state.communication_status.send_path.is_none() {
             return Pipeline::resolve(p);
         }
-        let send_data = state.communication_status.send_path.unwrap();
+        let send_data = p.state.communication_status.send_path.unwrap();
 
         let payload = serde_json::json!({
             "startX": send_data.start.0,
@@ -325,7 +324,7 @@ impl Communication {
         };
 
         let payload = serde_json::to_string(&message).unwrap();
-        let topic = format!("planet/{}/002", state.planet_name);
+        let topic = format!("planet/{}/002", p.state.planet_name);
 
         self.client
             .publish(&topic, QoS::ExactlyOnce, false, payload)

@@ -38,6 +38,7 @@ type BotSensors = MockSensor;
 pub struct Movement {
     pub motors: Box<dyn BotMotor>,
     pub sensor: Box<dyn BotSensor>,
+    //error_vec: Vec<i32>
 }
 
 impl Default for Movement {
@@ -95,6 +96,7 @@ impl Movement {
         }
     }
     pub fn follow_line(&mut self) {
+        println!("follow_line");
         let line = self.sensor.read_rgb();
         match line {
             _ if (line.0 + line.1 + line.2) >= 700 => self.correct(),
@@ -102,25 +104,28 @@ impl Movement {
         };
     }
     pub fn fw(&mut self) {
+        println!("fw");
         let untergrund_rgb = self.sensor.read_rgb();
         let istwert = untergrund_rgb.0 + untergrund_rgb.1 + untergrund_rgb.2;
-        let setzwert = 450; //(fake) L von Kante | -200 zu 700
-        let error: i32 = istwert - setzwert; //error soll null werden, damit pid 0° wird | linksbündig [-350, 350]
+        let setzwert = 450; //(fake) L von Kante
+        let error: f64 = (istwert - setzwert) as f64; //error soll null werden, damit pid 0° wird | linksbündig [-350, 350]
         //let anz_schritte die sekunde?
         // zielstärke als variable, für geradeausfahren stärke der mototren?
         //Zielstärke +/- pid, um richtige kurven zu fahren
-        let zielstärke_l: i32 = 50;
-        let zielstärke_r: i32 = 50;
-        let K_p: i32 = 0; //m - in y = mx | (change in y)/(change in x) = (change in turnmodus?)/(change in error)
-        let K_i: i32;
-        let K_d: i32;
+        let zielstärke_l: i32 = 10; //23 pro 10s
+        let zielstärke_r: i32 = 0; //25 pro 10s
+        let K_p: f64 = 0.0; //m - in y = mx | (change in y)/(change in x) = (change in turnmodus?)/(change in error)
+        let K_i: f64;
+        let K_d: f64;
         //let pid = K_p * error + K_i * sum(vec(error_n-1, error_n-2, ...)) + K_d *
-        let deg = K_p * error;
-        self.motors.set_speed((zielstärke_l + deg), MotorSide::Left);
-        self.motors
-            .set_speed((zielstärke_r - deg), MotorSide::Right);
+        let deg: i32 = (K_p * error).round() as i32;
+        let speed_l: i32 = zielstärke_l + deg;
+        let speed_r: i32 = zielstärke_r - deg;
+        self.motors.set_speed(speed_l, MotorSide::Left);
+        self.motors.set_speed(speed_r, MotorSide::Right);
     }
     pub fn correct(&mut self) {
+        println!("Korrektion");
         let orientation = self.get_orientation();
         self.motors.stop(MotorSide::Both);
     }

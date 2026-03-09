@@ -338,7 +338,8 @@ impl Mock {
             self.bot_unresponsive = 0;
         }
 
-        if self.simulation_step > (SIMULATION_TIMEOUT / SIMULATION_FREQ.as_secs_f32()).round() as u64
+        if self.simulation_step
+            > (SIMULATION_TIMEOUT / SIMULATION_FREQ.as_secs_f32()).round() as u64
         {
             return true;
         }
@@ -351,7 +352,8 @@ impl Mock {
     }
 
     fn is_bot_update(&mut self) -> bool {
-        self.simulation_step.is_multiple_of(INTERVAL_FREQ.as_millis() as u64 / SIMULATION_FREQ.as_millis() as u64)
+        self.simulation_step
+            .is_multiple_of(INTERVAL_FREQ.as_millis() as u64 / SIMULATION_FREQ.as_millis() as u64)
     }
 
     pub fn simulate(&mut self, enable_render: bool) {

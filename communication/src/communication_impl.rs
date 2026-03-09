@@ -1,3 +1,4 @@
+use crate::easy_client::EasyMqttClient;
 use robolab_bot_base::{RlCommunication, communication::BotCommunication};
 use rumqttc as mqtt;
 use rumqttc::{Client, MqttOptions, Publish, QoS};
@@ -16,7 +17,7 @@ use tracing::{debug, error, info, trace, warn};
 /// Feel free to add functions, remove fields, or update the constructor to
 /// satisfy the requirements and thereby solve the task according to the specifications
 #[derive(RlCommunication)]
-pub(super) struct Communication {
+pub struct Communication {
     client: mqtt::Client,
     connection: mqtt::Connection,
 }
@@ -108,7 +109,7 @@ impl BotCommunication for Communication {
     ) -> Result<Option<Self::M>, Box<dyn core::error::Error>> {
         let message: Message = serde_json::from_slice(mqtt_payload)?;
 
-        //irgnore sent message
+        //ignore sent message
         if message.from == "client" {
             return Ok(None);
         }
@@ -139,7 +140,16 @@ impl BotCommunication for Communication {
 
 impl Communication {
     /// Initializes communication module, connect to server, subscribe, etc.
-    pub(crate) fn new(client: mqtt::Client, connection: mqtt::Connection) -> Self {
+    pub fn new() -> Self {
+        let ec = EasyMqttClient::new(
+            "mothership.inf.tu-dresden.de",
+            8883,
+            "002",
+            "0dbP8ppcSj",
+            "002",
+        );
+        let EasyMqttClient { client, connection } = ec;
+
         Self { client, connection }
     }
 
@@ -233,7 +243,69 @@ impl Communication {
         self.send_target_message(group, MessageType::ExplorationCompleted, text)
     }
 
-    /*
+    pub fn send_path_select(
+        &mut self,
+        planet: &str,
+        start_x: i32,
+        start_y: i32,
+        start_direction: i32,
+    ) -> Result<(), Box<dyn core::error::Error>> {
+        let payload = serde_json::json!({
+            "startX": start_x,
+            "startY": start_y,
+            "startDirection": start_direction
+        });
+
+        let message = Message {
+            from: "client".to_string(),
+            message_type: MessageType::PathSelect,
+            payload: Some(payload),
+        };
+
+        let payload = serde_json::to_string(&message)?;
+        let topic = format!("planet/{}/002", planet);
+
+        println!("Sending pathSelect {}", payload);
+        self.client
+            .publish(&topic, QoS::ExactlyOnce, false, payload)?;
+        Ok(())
+    }
+
+    pub fn send_path(
+        &mut self,
+        planet: &str,
+        start_x: i32,
+        start_y: i32,
+        start_direction: i32,
+        end_x: i32,
+        end_y: i32,
+        end_direction: i32,
+        path_status: &i32,
+    ) -> Result<(), Box<dyn core::error::Error>> {
+        let payload = serde_json::json!({
+            "startX": start_x,
+            "startY": start_y,
+            "startDirection": start_direction,
+            "endX": end_x,
+            "endY": end_y,
+            "endDirection": end_direction,
+            "pathStatus": path_status
+        });
+
+        let message = Message {
+            from: "client".to_string(),
+            message_type: MessageType::Path,
+            payload: Some(payload),
+        };
+
+        let payload = serde_json::to_string(&message)?;
+        let topic = format!("planet/{}/002", planet);
+
+        self.client
+            .publish(&topic, QoS::ExactlyOnce, false, payload)?;
+        Ok(())
+    }
+
     pub fn run(&mut self) -> Result<(), Box<dyn std::error::Error>> {
         use std::time::Duration;
 
@@ -249,67 +321,63 @@ impl Communication {
 
         println!("Waiting for server...");
 
-        loop {
-            match self.receive_message(Duration::from_millis(5000)) {
-                Ok(Some(publish)) => {
-                    println!("MQTT MESSAGE RECEIVED");
-                    println!("Topic: {}", publish.topic);
-                    println!("Payload: {}", String::from_utf8_lossy(&publish.payload));
+        match self.receive_message(Duration::from_millis(5000)) {
+            Ok(Some(publish)) => {
+                println!("MQTT MESSAGE RECEIVED");
+                println!("Topic: {}", publish.topic);
+                println!("Payload: {}", String::from_utf8_lossy(&publish.payload));
 
-                    match self.parse_message(&publish.topic, &publish.payload) {
-                        Ok(Some(message)) => {
-                            //Eigenen Narchrichten ignorieren
-                            if message.from == "client" {
-                                continue;
-                            }
+                match self.parse_message(&publish.topic, &publish.payload) {
+                    Ok(Some(message)) => {
+                        println!("Parsed message: {:?}", message);
 
-                            println!("Parsed message: {:?}", message);
+                        match message.message_type {
+                            MessageType::Planet => {
+                                println!("Server requested PLANET");
 
-                            match message.message_type {
-                                MessageType::Planet => {
-                                    println!("Server requested PLANET");
+                                if let Some(payload) = message.payload {
+                                    let planet = payload
+                                        .get("planetName")
+                                        .and_then(|v| v.as_str())
+                                        .unwrap_or("");
 
-                                    if let Some(payload) = message.payload {
-                                        let planet = payload.planet_name;
-                                        println!("Planet: {}", planet);
+                                    println!("Planet: {}", planet);
 
-                                        self.subscribe_planet(&planet)?;
-                                    }
-                                }
-
-                                MessageType::Target => {
-                                    println!("Target received");
-                                }
-
-                                MessageType::Path => {
-                                    println!("Path received");
-                                }
-
-                                MessageType::Notice => {
-                                    println!("Notice received");
-                                }
-
-                                _ => {
-                                    println!("Unhandled message: {:?}", message.message_type);
+                                    self.subscribe_planet(&planet)?;
                                 }
                             }
-                        }
 
-                        Ok(None) => {}
+                            MessageType::Target => {
+                                println!("Target received");
+                            }
 
-                        Err(e) => {
-                            println!("Parse error: {:?}", e);
+                            MessageType::Path => {
+                                println!("Path received");
+                            }
+
+                            MessageType::Notice => {
+                                println!("Notice received");
+                            }
+
+                            _ => {
+                                println!("Unhandled message: {:?}", message.message_type);
+                            }
                         }
                     }
+
+                    Ok(None) => {}
+
+                    Err(e) => {
+                        println!("Parse error: {:?}", e);
+                    }
                 }
-
-                Ok(None) => {}
-
-                Err(_) => {}
             }
+
+            Ok(None) => {}
+
+            Err(_) => {}
         }
+
         Ok(())
     }
-
-     */
 }

@@ -192,10 +192,11 @@ impl Mock {
     }
 
     fn get_mock_dt(&self) -> f32 {
-        600. / (self.simulation_step as f32 * INTERVAL_FREQ.as_secs_f32() / 1000.)
+        (self.simulation_step as f32 * INTERVAL_FREQ.as_millis() as f32 / 1000.) / 600.
     }
 
     fn mock_battery(&self) -> i32 {
+        // TODO: based on measured data
         8000 - (1000. * self.get_mock_dt()).round() as i32
     }
 

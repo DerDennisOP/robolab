@@ -111,8 +111,19 @@ impl EasyMqttClient {
 }
 
 /// Example error for flattening rumqttc errors.
+/// Feel free to use this, extend it or write your own based off of this.
+#[derive(Debug)]
 pub enum EasyError {
+    Client(mqtt::ClientError),
     Connection(mqtt::ConnectionError),
     Recv(mqtt::RecvError),
     RecvTimeout(mqtt::RecvTimeoutError),
 }
+
+impl core::fmt::Display for EasyError {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        write!(f, "{:?}", self)
+    }
+}
+
+impl core::error::Error for EasyError {}

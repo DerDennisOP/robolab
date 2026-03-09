@@ -2,8 +2,8 @@ extern crate communication;
 extern crate movement;
 extern crate planet;
 
-use movement::movement_impl::Movement;
 use communication::communication_impl::Communication;
+use movement::movement_impl::Movement;
 use std::time;
 
 pub const INTERVAL_FREQ: time::Duration = time::Duration::from_millis(50);
@@ -56,7 +56,7 @@ impl Brain {
     }
 
     pub fn update(&mut self) {
-        self.c.run();
+        //self.c.run();
         self.m.follow_line();
     }
 }

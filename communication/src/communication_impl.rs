@@ -1,3 +1,4 @@
+use crate::easy_client::EasyMqttClient;
 use robolab_bot_base::{RlCommunication, communication::BotCommunication};
 use rumqttc as mqtt;
 use rumqttc::{Client, MqttOptions, Publish, QoS};
@@ -139,7 +140,16 @@ impl BotCommunication for Communication {
 
 impl Communication {
     /// Initializes communication module, connect to server, subscribe, etc.
-    pub(crate) fn new(client: mqtt::Client, connection: mqtt::Connection) -> Self {
+    pub fn new() -> Self {
+        let ec = EasyMqttClient::new(
+            "mothership.inf.tu-dresden.de",
+            8883,
+            "002",
+            "0dbP8ppcSj",
+            "002",
+        );
+        let EasyMqttClient { client, connection } = ec;
+
         Self { client, connection }
     }
 
@@ -311,68 +321,63 @@ impl Communication {
 
         println!("Waiting for server...");
 
-        loop {
-            match self.receive_message(Duration::from_millis(5000)) {
-                Ok(Some(publish)) => {
-                    println!("MQTT MESSAGE RECEIVED");
-                    println!("Topic: {}", publish.topic);
-                    println!("Payload: {}", String::from_utf8_lossy(&publish.payload));
+        match self.receive_message(Duration::from_millis(5000)) {
+            Ok(Some(publish)) => {
+                println!("MQTT MESSAGE RECEIVED");
+                println!("Topic: {}", publish.topic);
+                println!("Payload: {}", String::from_utf8_lossy(&publish.payload));
 
-                    match self.parse_message(&publish.topic, &publish.payload) {
-                        Ok(Some(message)) => {
-                            if message.from == "client" {
-                                continue;
-                            }
+                match self.parse_message(&publish.topic, &publish.payload) {
+                    Ok(Some(message)) => {
+                        println!("Parsed message: {:?}", message);
 
-                            println!("Parsed message: {:?}", message);
+                        match message.message_type {
+                            MessageType::Planet => {
+                                println!("Server requested PLANET");
 
-                            match message.message_type {
-                                MessageType::Planet => {
-                                    println!("Server requested PLANET");
+                                if let Some(payload) = message.payload {
+                                    let planet = payload
+                                        .get("planetName")
+                                        .and_then(|v| v.as_str())
+                                        .unwrap_or("");
 
-                                    if let Some(payload) = message.payload {
-                                        let planet = payload
-                                            .get("planetName")
-                                            .and_then(|v| v.as_str())
-                                            .unwrap_or("");
+                                    println!("Planet: {}", planet);
 
-                                        println!("Planet: {}", planet);
-
-                                        self.subscribe_planet(&planet)?;
-                                    }
-                                }
-
-                                MessageType::Target => {
-                                    println!("Target received");
-                                }
-
-                                MessageType::Path => {
-                                    println!("Path received");
-                                }
-
-                                MessageType::Notice => {
-                                    println!("Notice received");
-                                }
-
-                                _ => {
-                                    println!("Unhandled message: {:?}", message.message_type);
+                                    self.subscribe_planet(&planet)?;
                                 }
                             }
-                        }
 
-                        Ok(None) => {}
+                            MessageType::Target => {
+                                println!("Target received");
+                            }
 
-                        Err(e) => {
-                            println!("Parse error: {:?}", e);
+                            MessageType::Path => {
+                                println!("Path received");
+                            }
+
+                            MessageType::Notice => {
+                                println!("Notice received");
+                            }
+
+                            _ => {
+                                println!("Unhandled message: {:?}", message.message_type);
+                            }
                         }
                     }
+
+                    Ok(None) => {}
+
+                    Err(e) => {
+                        println!("Parse error: {:?}", e);
+                    }
                 }
-
-                Ok(None) => {}
-
-                Err(_) => {}
             }
+
+            Ok(None) => {}
+
+            Err(_) => {}
         }
+
         Ok(())
     }
 }

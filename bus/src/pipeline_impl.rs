@@ -1,30 +1,42 @@
 use std::marker::PhantomData;
 use crate::bus_impl::{BusIntent, BusState};
 
-pub struct Pipeline<M, D> {
+pub struct Pipeline<M> {
     pub _m: PhantomData<M>,
-    pub data: D,
+    pub intent: BusIntent,
+    pub state: BusState
 }
 
-impl Pipeline<(), BusIntent> {
-    pub fn start() -> Self {
+impl Pipeline<()> {
+    pub fn start(state: BusState) -> Self {
         Self {
             _m: PhantomData,
-            data: BusIntent::default(),
+            intent: BusIntent::default(),
+            state,
         }
     }
 }
 
-impl<M, D> Pipeline<M, D> {
-    pub fn process<S>(self, step: S) -> Pipeline<S::OutM, D>
+impl<M> Pipeline<M> {
+    pub fn process<S>(self, step: S) -> Pipeline<S::OutM>
     where
-        S: PipeStep<M, D>,
+        S: PipeStep<M>,
     {
         step.transform(self)
     }
 }
 
-pub trait PipeStep<M, D> {
+impl<NextM> Pipeline<NextM> {
+    pub fn resolve<M>(pipeline: Pipeline<M>) -> Self {
+        Self {
+            _m: PhantomData,
+            intent: pipeline.intent,
+            state: pipeline.state,
+        }
+    }
+}
+
+pub trait PipeStep<M> {
     type OutM;
-    fn transform(self, p: Pipeline<M, D>) -> Pipeline<Self::OutM, D>;
+    fn transform(self, p: Pipeline<M>) -> Pipeline<Self::OutM>;
 }

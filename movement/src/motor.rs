@@ -57,7 +57,7 @@ impl BotMotor for Motors {
         self.motor_left.set_speed_sp(100).unwrap();
         self.motor_right.set_speed_sp(100).unwrap();
 
-        self.part_rot = self.motor_left.get_count_per_rot().unwrap() / 8;
+        self.part_rot = self.motor_left.get_count_per_rot().unwrap() >> 3;
     }
 
     fn set_speed(&mut self, speed: i32, side: MotorSide) {

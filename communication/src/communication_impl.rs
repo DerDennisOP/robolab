@@ -200,7 +200,7 @@ impl Communication {
         Ok(())
     }
 
-    pub fn send_ready<M>(&mut self, p: Pipeline<M, BusIntent>) -> Pipeline<(CommSendReady, M), BusIntent>
+    pub fn send_ready<M>(&mut self, p: Pipeline<M>) -> Pipeline<(CommSendReady, M)>
     where M: NotIn<CommSendReady> {
         let message = MessageReady {
             from: "client".into(),
@@ -212,7 +212,7 @@ impl Communication {
         self.client
             .publish("explorer/002", QoS::ExactlyOnce, false, payload).unwrap();
 
-        Pipeline { _m: PhantomData, data: p.data }
+        Pipeline::resolve(p)
     }
 
     pub fn send_target_message(

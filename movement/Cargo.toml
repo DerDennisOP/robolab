@@ -5,13 +5,10 @@ version.workspace = true
 edition.workspace = true
 license.workspace = true
 
-[features]
-mock = []
-
 [dependencies]
 robolab-bot-base.workspace = true
-ev3dev-lang-rust.workspace = true
-ev3dev-lang-rust.features = ["ev3"]
+ev3dev-lang-rust = { workspace = true, features = ["ev3"], optional = true }
+bus.workspace = true
 
 # extra
 clap.workspace = true
@@ -20,3 +17,7 @@ tracing.workspace = true
 
 [dev-dependencies]
 rstest.workspace = true
+
+[features]
+hardware = ["dep:ev3dev-lang-rust"]
+

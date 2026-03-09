@@ -10,10 +10,11 @@ license.workspace = true
 rand = "0.10"
 rand_distr = "0.6"
 macroquad = "0.4"
-movement = { path = '../movement', features = ["mock"] }
+movement = { path = '../movement', default-features = false }
+brain = { path = '../brain', default-features = false }
 communication.workspace = true
 planet.workspace = true
-brain.workspace = true
+bus.workspace = true
 robolab-bot-base.workspace = true
 
 # extra

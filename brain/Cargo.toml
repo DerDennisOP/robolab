@@ -10,6 +10,7 @@ robolab-bot-base.workspace = true
 communication.workspace = true
 movement.workspace = true
 planet.workspace = true
+bus.workspace = true
 
 # extra
 clap.workspace = true
@@ -18,3 +19,6 @@ tracing.workspace = true
 
 [dev-dependencies]
 rstest.workspace = true
+
+[features]
+hardware = [ "movement/hardware" ]

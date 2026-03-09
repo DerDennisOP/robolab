@@ -7,6 +7,7 @@ license.workspace = true
 
 [dependencies]
 robolab-bot-base.workspace = true
+bus.workspace = true
 
 # extra
 clap.workspace = true

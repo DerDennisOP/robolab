@@ -1,18 +1,22 @@
 extern crate communication;
 extern crate movement;
 extern crate planet;
+extern crate bus;
 
 use communication::communication_impl::Communication;
 use movement::movement_impl::Movement;
+use planet::planet_impl::Planet;
+use bus::pipeline_impl::Pipeline;
 use std::time;
 
 pub const INTERVAL_FREQ: time::Duration = time::Duration::from_millis(50);
 
 pub struct Brain {
     pub last_t: time::Instant,
+    // pipeline: Pipeline<M, D>,
     pub m: Movement,
     pub c: Communication,
-    // pub p: Planet,
+    pub p: Planet,
 }
 
 impl Default for Brain {
@@ -24,14 +28,17 @@ impl Default for Brain {
 impl Brain {
     pub fn new() -> Self {
         let mut m = Movement::new();
-        let c = Communication::new();
-
         m.sensor.set_delta_t(INTERVAL_FREQ);
+
+        let c = Communication::new();
+        let p = Planet::new();
+
 
         Self {
             last_t: time::Instant::now(),
             m,
             c,
+            p,
         }
     }
 
@@ -56,7 +63,7 @@ impl Brain {
     }
 
     pub fn update(&mut self) {
-        //self.c.run();
+        // self.c.run();
         self.m.follow_line();
     }
 }

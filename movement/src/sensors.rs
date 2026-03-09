@@ -1,5 +1,9 @@
+#[cfg(feature = "hardware")]
 use ev3dev_lang_rust::PowerSupply;
+
+#[cfg(feature = "hardware")]
 use ev3dev_lang_rust::sensors::{ColorSensor, GyroSensor, UltrasonicSensor};
+
 use std::time::Duration;
 
 #[derive(Default, Debug, Clone, PartialEq, Eq)]
@@ -30,6 +34,7 @@ pub trait BotSensor {
     fn simulate_distance(&mut self, distance: i32);
 }
 
+#[cfg(feature = "hardware")]
 #[derive(Debug, Clone)]
 pub struct Sensors {
     power: PowerSupply,
@@ -39,6 +44,7 @@ pub struct Sensors {
     delta_t: Duration,
 }
 
+#[cfg(feature = "hardware")]
 impl Default for Sensors {
     fn default() -> Self {
         Self {
@@ -51,6 +57,7 @@ impl Default for Sensors {
     }
 }
 
+#[cfg(feature = "hardware")]
 impl Sensors {
     pub fn new() -> Self {
         Self {
@@ -59,6 +66,7 @@ impl Sensors {
     }
 }
 
+#[cfg(feature = "hardware")]
 impl BotSensor for Sensors {
     fn setup(&mut self) {
         self.laser.set_mode_rgb_raw().unwrap();

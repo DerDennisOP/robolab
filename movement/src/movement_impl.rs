@@ -2,13 +2,21 @@ use robolab_bot_base::{RlMovement, movement::BotMovement};
 #[allow(unused_imports)]
 use tracing::{debug, error, info, trace, warn};
 
+#[cfg(feature = "hardware")]
 extern crate ev3dev_lang_rust;
 
 #[allow(unused_imports)]
-use crate::motor::{BotMotor, MockMotors, MotorSide, Motors};
+use crate::motor::{BotMotor, MockMotors, MotorSide};
+
+#[cfg(feature = "hardware")]
+use crate::motor::Motors;
 
 #[allow(unused_imports)]
-use crate::sensors::{BotSensor, MockSensor, Sensors};
+use crate::sensors::{BotSensor, MockSensor};
+
+#[cfg(feature = "hardware")]
+use crate::sensors::Sensors;
+
 
 use std::{thread, time::Duration};
 
@@ -17,14 +25,14 @@ use std::io::Write;
 
 use std::io;
 
-#[cfg(not(feature = "mock"))]
+#[cfg(feature = "hardware")]
 type BotMotors = Motors;
-#[cfg(not(feature = "mock"))]
+#[cfg(feature = "hardware")]
 type BotSensors = Sensors;
 
-#[cfg(feature = "mock")]
+#[cfg(not(feature = "hardware"))]
 type BotMotors = MockMotors;
-#[cfg(feature = "mock")]
+#[cfg(not(feature = "hardware"))]
 type BotSensors = MockSensor;
 
 #[derive(RlMovement)]

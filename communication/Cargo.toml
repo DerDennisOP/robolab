@@ -7,6 +7,7 @@ license.workspace = true
 
 [dependencies]
 robolab-bot-base.workspace = true
+bus.workspace = true
 rumqttc.workspace = true
 uuid.workspace = true
 serde.workspace = true

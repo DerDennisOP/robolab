@@ -1,6 +1,8 @@
 #![deny(clippy::float_arithmetic)]
 #![deny(clippy::float_cmp)]
 
+extern crate bus;
+
 use robolab_bot_base::movement::BotMovement;
 
 #[cfg(test)]

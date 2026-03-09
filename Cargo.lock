@@ -144,6 +144,7 @@ dependencies = [
 name = "brain"
 version = "0.0.0"
 dependencies = [
+ "bus",
  "clap",
  "communication",
  "movement",
@@ -159,6 +160,17 @@ name = "bumpalo"
 version = "3.20.2"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "5d20789868f4b01b2f2caec9f5c4e0213b41e3e5702a50157d699ae31ced2fcb"
+
+[[package]]
+name = "bus"
+version = "0.0.0"
+dependencies = [
+ "clap",
+ "robolab-bot-base",
+ "rstest",
+ "serde",
+ "tracing",
+]
 
 [[package]]
 name = "bytemuck"
@@ -283,6 +295,7 @@ checksum = "b05b61dc5112cbb17e4b6cd61790d9845d13888356391624cbe7e41efeac1e75"
 name = "communication"
 version = "0.0.0"
 dependencies = [
+ "bus",
  "clap",
  "robolab-bot-base",
  "rstest",
@@ -753,6 +766,7 @@ dependencies = [
 name = "movement"
 version = "0.0.0"
 dependencies = [
+ "bus",
  "clap",
  "ev3dev-lang-rust",
  "robolab-bot-base",
@@ -829,6 +843,7 @@ checksum = "a89322df9ebe1c1578d689c92318e070967d1042b512afbe49518723f4e6d5cd"
 name = "planet"
 version = "0.0.0"
 dependencies = [
+ "bus",
  "clap",
  "robolab-bot-base",
  "rstest",
@@ -1230,6 +1245,7 @@ name = "sim"
 version = "0.0.0"
 dependencies = [
  "brain",
+ "bus",
  "clap",
  "communication",
  "macroquad",

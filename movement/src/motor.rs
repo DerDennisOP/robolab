@@ -1,3 +1,4 @@
+#[cfg(feature = "hardware")]
 use ev3dev_lang_rust::motors::{LargeMotor, MotorPort};
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -16,6 +17,7 @@ pub trait BotMotor {
     fn stop(&mut self, side: MotorSide);
 }
 
+#[cfg(feature = "hardware")]
 #[derive(Debug, Clone)]
 pub struct Motors {
     motor_left: LargeMotor,
@@ -23,12 +25,14 @@ pub struct Motors {
     part_rot: i32,
 }
 
+#[cfg(feature = "hardware")]
 impl Default for Motors {
     fn default() -> Self {
         Self::new()
     }
 }
 
+#[cfg(feature = "hardware")]
 impl Motors {
     pub fn new() -> Self {
         Self {
@@ -39,6 +43,7 @@ impl Motors {
     }
 }
 
+#[cfg(feature = "hardware")]
 impl BotMotor for Motors {
     fn setup(&mut self) {
         self.motor_left

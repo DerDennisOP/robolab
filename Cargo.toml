@@ -1,7 +1,7 @@
 # DO NOT EDIT
 [workspace]
 resolver = "3"
-members = ["communication", "movement", "planet", "bot", "brain", "sim"]
+members = ["bus", "communication", "movement", "planet", "bot", "brain", "sim"]
 default-members = ["bot"]
 
 [workspace.package]
@@ -18,6 +18,7 @@ communication.path = './communication'
 movement.path = './movement'
 planet.path = './planet'
 brain.path = './brain'
+bus.path = './bus'
 
 ev3dev-lang-rust = "0.15.1"
 robolab-bot-base = { git = "ssh://git@se-gitlab.inf.tu-dresden.de/robolab-public/bot-base.git", branch = "main" }

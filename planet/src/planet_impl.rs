@@ -6,7 +6,7 @@ use std::collections::{BinaryHeap, HashMap};
 use tracing::{debug, error, info, trace, warn};
 
 #[derive(Copy, Clone, Eq, PartialEq, Debug)]
-pub struct DijkstraNode {
+struct DijkstraNode {
     pub position: Node,
     pub current_cost: Weight,
 }
@@ -27,7 +27,7 @@ impl PartialOrd for DijkstraNode {
 }
 
 #[derive(Default, Debug, Clone, RlPlanet)]
-pub(super) struct Planet {
+pub struct Planet {
     paths: HashMap<Node, OutgoingPaths>,
 }
 
@@ -71,7 +71,7 @@ fn reconstruct_path(
 }
 
 impl Planet {
-    pub(crate) fn new() -> Self {
+    pub fn new() -> Self {
         Self::default()
     }
 

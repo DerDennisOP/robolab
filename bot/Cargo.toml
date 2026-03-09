@@ -18,6 +18,9 @@ tracing.workspace = true
 [dev-dependencies]
 rstest.workspace = true
 
+[features]
+default-features = ["brain/hardware"]
+
 [profile.release]
 lto = "fat"
 opt-level = 3

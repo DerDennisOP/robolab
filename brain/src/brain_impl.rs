@@ -4,6 +4,9 @@ extern crate movement;
 extern crate planet;
 
 use bus::pipeline_impl::Pipeline;
+use bus::bus_impl::BusState;
+use bus::markers::*;
+use bus::cmp::*;
 use communication::communication_impl::Communication;
 use movement::movement_impl::Movement;
 use planet::planet_impl::Planet;
@@ -13,7 +16,7 @@ pub const INTERVAL_FREQ: time::Duration = time::Duration::from_millis(50);
 
 pub struct Brain {
     pub last_t: time::Instant,
-    // pipeline: Pipeline<M, D>,
+    pub state: BusState,
     pub m: Movement,
     pub c: Communication,
     pub p: Planet,
@@ -27,6 +30,7 @@ impl Default for Brain {
 
 impl Brain {
     pub fn new() -> Self {
+
         let mut m = Movement::new();
         m.sensor.set_delta_t(INTERVAL_FREQ);
 
@@ -35,6 +39,7 @@ impl Brain {
 
         Self {
             last_t: time::Instant::now(),
+            state: BusState::default(),
             m,
             c,
             p,
@@ -62,9 +67,15 @@ impl Brain {
     }
 
     pub fn update(&mut self) {
-        let pipe = Pipeline::start();
+        let pipe = Pipeline::start(self.state);
         let pipe = self.c.send_ready(pipe);
         let pipe = self.c.send_ready(pipe);
         let pipe = self.m.move_on_line(pipe);
+        let pipe = self.execute(pipe);
+    }
+
+    fn execute<M, I1, I2>(&mut self, p: Pipeline<M>) -> Pipeline<(BrainExecute, M)>
+    where M: NotIn<BrainExecute> + Contains<CommSendReady, I1> + Contains<MoveFollowLine, I2> {
+        Pipeline::resolve(p)
     }
 }

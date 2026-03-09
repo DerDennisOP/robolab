@@ -1,4 +1,10 @@
+<<<<<<< Updated upstream
 use bus::bus_impl::{BusIntent, BusState};
+=======
+use robolab_bot_base::{RlMovement, movement::BotMovement};
+use bus::markers::MoveFollowLine;
+use bus::pipeline_impl::Pipeline;
+>>>>>>> Stashed changes
 use bus::cmp::*;
 use bus::markers::MoveMotor;
 use bus::pipeline_impl::{PipeStep, Pipeline};
@@ -101,23 +107,15 @@ impl Movement {
             thread::sleep(Duration::from_millis(200));
         }
     }
-    pub fn move_on_line<M>(
-        &mut self,
-        p: Pipeline<M, BusIntent>,
-    ) -> Pipeline<(MoveMotor, M), BusIntent>
-    where
-        M: NotIn<MoveMotor>,
-    {
+    pub fn move_on_line<M>(&mut self, p: Pipeline<M>) -> Pipeline<(MoveFollowLine, M)>
+    where M: NotIn<MoveFollowLine> {
         let line = self.sensor.read_rgb();
         match line {
             _ if (line.0 + line.1 + line.2) >= 700 => self.correct(),
             _ => self.fw(),
         };
 
-        Pipeline {
-            _m: PhantomData,
-            data: p.data,
-        }
+        Pipeline::resolve(p)
     }
     pub fn follow_line(&mut self) {
         let line = self.sensor.read_rgb();

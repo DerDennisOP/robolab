@@ -1,4 +1,7 @@
+use std::time::Duration;
+
 use rumqttc as mqtt;
+use rumqttc::*;
 
 /// An example implementation for an mqtt client.
 /// Feel free to use this or write your own based off of this.
@@ -52,6 +55,58 @@ impl EasyMqttClient {
         }
 
         Ok(None)
+    }
+
+    /// Adds a Subscribe to the EventLoop and iterates over it until the Subscribe is sent
+    /// Panics if it finds any unhandled Message, Subscribe, or Publish Events
+    pub fn subscribe(&mut self, topic: &str) -> Result<(), EasyError> {
+        while let Ok(Ok(event)) = self.connection.recv_timeout(Duration::from_millis(500)) {
+            match event {
+                Event::Incoming(Incoming::Publish(_)) => panic!("Found unhandled Message!"),
+                Event::Outgoing(Outgoing::Publish(_)) => panic!("Found unhandled Publish!"),
+                Event::Outgoing(Outgoing::Subscribe(_)) => panic!("Found unhandled Subscribe!"),
+                _ => (),
+            }
+        }
+        self.client
+            .subscribe(topic, mqtt::QoS::ExactlyOnce)
+            .map_err(EasyError::Client)?;
+        while let Ok(Ok(event)) = self.connection.recv() {
+            match event {
+                Event::Incoming(Incoming::Publish(_)) => panic!("Found unhandled Message!"),
+                Event::Outgoing(Outgoing::Publish(_)) => panic!("Found unhandled Publish!"),
+                Event::Outgoing(Outgoing::Subscribe(_)) => break,
+                _ => (),
+            }
+        }
+        Ok(())
+    }
+
+    /// Adds a Publish to the EventLoop and iterates over it until the Publish is sent
+    /// Panics if it finds any unhandled Message, Subscribe, or Publish Events
+    pub fn publish(&mut self, topic: &str, payload: Vec<u8>) -> Result<(), EasyError> {
+        while let Ok(Ok(event)) = self.connection.recv_timeout(Duration::from_millis(500)) {
+            match event {
+                Event::Incoming(Incoming::Publish(_)) => panic!("Found unhandled Message!"),
+                Event::Outgoing(Outgoing::Subscribe(_)) => panic!("Found unhandled Subscribe!"),
+                Event::Outgoing(Outgoing::Publish(_)) => panic!("Found unhandled Publish!"),
+                _ => (),
+            }
+        }
+
+        self.client
+            .publish(topic, mqtt::QoS::ExactlyOnce, false, payload)
+            .map_err(EasyError::Client)?;
+        while let Ok(Ok(event)) = self.connection.recv_timeout(Duration::from_millis(500)) {
+            match event {
+                Event::Incoming(Incoming::Publish(_)) => panic!("Found unhandled Message!"),
+                Event::Outgoing(Outgoing::Subscribe(_)) => panic!("Found unhandled Subscribe!"),
+                Event::Outgoing(Outgoing::Publish(_)) => break,
+                _ => (),
+            }
+        }
+
+        Ok(())
     }
 }
 

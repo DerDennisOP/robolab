@@ -3,6 +3,7 @@ use bus::markers::MoveFollowLine;
 use bus::pipeline_impl::Pipeline;
 use bus::cmp::*;
 
+
 #[allow(unused_imports)]
 use tracing::{debug, error, info, trace, warn};
 
@@ -27,6 +28,7 @@ use std::fs::File;
 use std::io::Write;
 
 use std::io;
+use std::ptr;
 
 #[cfg(feature = "hardware")]
 type BotMotors = Motors;
@@ -37,12 +39,17 @@ type BotSensors = Sensors;
 type BotMotors = MockMotors;
 #[cfg(not(feature = "hardware"))]
 type BotSensors = MockSensor;
+#[derive(Debug, Clone)]
+struct ErrorVec {
+    last_error: i32,
+    sum: i32,
+}
 
 #[derive(RlMovement)]
 pub struct Movement {
     pub motors: Box<dyn BotMotor>,
     pub sensor: Box<dyn BotSensor>,
-    //error_vec: Vec<i32>
+    error_vec: ErrorVec,
 }
 
 impl Default for Movement {
@@ -64,7 +71,7 @@ impl BotMovement for Movement {
         &mut self,
         _start_direction: robolab_bot_base::planet::Direction,
     ) -> Option<Vec<robolab_bot_base::movement::OdometryData>> {
-        self.follow_line();
+        self.fw();
         None
     }
 }
@@ -77,9 +84,17 @@ impl Movement {
         let mut sensor = Box::new(BotSensors::new());
         sensor.setup();
 
+        let mut error_vec = ErrorVec {
+            last_error: 0,
+            sum: 0,
+        };
         //Self::write();
 
-        Self { motors, sensor }
+        Self {
+            motors,
+            sensor,
+            error_vec,
+        }
     }
     pub fn write(&mut self) {
         //schreibt nicht einsehbare .txt auf den bot
@@ -99,38 +114,41 @@ impl Movement {
             thread::sleep(Duration::from_millis(200));
         }
     }
-    pub fn move_on_line<M>(&mut self, p: Pipeline<M>) -> Pipeline<(MoveFollowLine, M)>
+    pub fn follow_line<M>(&mut self, p: Pipeline<M>) -> Pipeline<(MoveFollowLine, M)>
     where M: NotIn<MoveFollowLine> {
-        let line = self.sensor.read_rgb();
-        match line {
-            _ if (line.0 + line.1 + line.2) >= 700 => self.correct(),
-            _ => self.fw(),
-        };
+        self.fw(); //irgendwann da reinpasten
 
         Pipeline::resolve(p)
     }
-    pub fn follow_line(&mut self) {
-        let line = self.sensor.read_rgb();
-        self.fw();
-        /*
-        match line {
-            _ if (line.0 + line.1 + line.2) >= 700 => self.correct(),
-            _ => self.fw(),
-        };*/
-    }
+
     pub fn fw(&mut self) {
+        println!("in der fw()");
         let untergrund_rgb = self.sensor.read_rgb();
         let istwert = untergrund_rgb.0 + untergrund_rgb.1 + untergrund_rgb.2;
         let sollwert = 463; //(fake) L von Kante ((Weiß_L + Schwarz_L) /2)
-        let error: f64 = (sollwert - istwert) as f64; //error soll null werden, damit pid 0° wird | linksbündig [-359, 359]
 
-        let zielstärke_l: i32 = 50; //23 pro 10s | 8% schlechter
-        let zielstärke_r: i32 = 46; //25 pro 10s | -8%, damit äqui
-        let K_p: f64 = -0.07; //m - in y = mx | (change in y)/(change in x) = (change in turnmodus?)/(change in error)
-        let K_i: f64 = 0.0;
-        let K_d: f64;
+        let error = sollwert - istwert; //error soll null werden, damit pid 0° wird | linksbündig [-359, 359]
+        //        println!("Error: {error}");
+        let zielstärke_l: i32 = 10; //23 pro 10s | 8% schlechter
+        let zielstärke_r: i32 = 9; //25 pro 10s | -8%, damit äqui
+
+        let K_d: i32;
+
+        //Proportional
+        let K_p: i32 = -52429; //m - in y = mx | (change in y)/(change in x) = (change in turnmodus?)/(change in error) | um 18 >> (-0.2)
+        let p: i32 = (K_p * error) >> 18;
+
+        //Integral
+        let K_i: i32 = -367; //-0.0014: 2^18 nah an -367
+        match error {
+            _ if error < 0 | 0 => self.error_vec.sum = error,
+            _ => self.error_vec.sum += error,
+        };
+
+        let i: i32 = (K_i * self.error_vec.sum) >> 18;
+
         //let pid = K_p * error + K_i * sum(vec(error_n-1, error_n-2, ...)) + K_d *
-        let deg: i32 = (K_p * error + K_i).round() as i32;
+        let deg = p;
         let speed_l: i32 = zielstärke_l + deg;
         let speed_r: i32 = zielstärke_r - deg;
         self.motors.set_speed(speed_l, MotorSide::Left);

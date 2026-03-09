@@ -71,7 +71,7 @@ impl Brain {
         let pipe = self.c.send_ready(pipe);
         let pipe = self.c.send_path(pipe);
         let pipe = self.c.send_path_select(pipe);
-        let pipe = self.m.move_on_line(pipe);
+        let pipe = self.m.follow_line(pipe);
         let pipe = self.execute(pipe);
         self.state = pipe.state;
     }

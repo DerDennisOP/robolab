@@ -2,13 +2,12 @@ use crate::easy_client::EasyMqttClient;
 use robolab_bot_base::{RlCommunication, communication::BotCommunication};
 use rumqttc as mqtt;
 use rumqttc::{Client, MqttOptions, Publish, QoS};
+use rumqttc::{Event, Incoming, Outgoing};
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 use serde_json::json;
-use std::fmt::Formatter;
-use std::thread;
+use std::fmt;
 use std::time::Duration;
-use std::{fmt, time};
 
 #[allow(unused_imports)]
 use tracing::{debug, error, info, trace, warn};
@@ -118,6 +117,15 @@ impl BotCommunication for Communication {
     }
 
     fn subscribe(&mut self, topic: &str) -> Result<(), Box<dyn core::error::Error>> {
+        /*
+        while let Ok(Ok(event)) = self.connection.recv_timeout(Duration::from_millis(500)) {
+            match event {
+                Event::Incoming(Incoming::Publish(_)) => break,
+                _ => (),
+            }
+        }
+
+         */
         self.client.subscribe(topic, QoS::ExactlyOnce)?;
         Ok(())
     }
@@ -132,6 +140,8 @@ impl BotCommunication for Communication {
         topic: &str,
         payload: Vec<u8>,
     ) -> Result<(), Box<dyn core::error::Error>> {
+        //let _ = self.receive_message(Duration::from_millis(500));
+
         self.client
             .publish(topic, QoS::ExactlyOnce, false, payload)?;
         Ok(())
@@ -153,9 +163,8 @@ impl Communication {
         Self { client, connection }
     }
 
-    fn test_planet(&mut self, planet_name: &str) -> Result<(), Box<dyn core::error::Error>> {
-        let payload = json!({"planetName": planet_name
-        });
+    pub fn test_planet(&mut self, planet_name: &str) -> Result<(), Box<dyn core::error::Error>> {
+        let payload = json!({"planetName": planet_name});
 
         let message = Message {
             from: "client".to_string(),
@@ -193,10 +202,6 @@ impl Communication {
         };
 
         let payload = serde_json::to_string(&message)?;
-
-        println!("SENDING READY");
-        println!("Topic: explorer/002");
-        println!("Payload JSON: {}", payload);
 
         self.client
             .publish("explorer/002", QoS::ExactlyOnce, false, payload)?;
@@ -274,20 +279,18 @@ impl Communication {
     pub fn send_path(
         &mut self,
         planet: &str,
-        start_x: i32,
-        start_y: i32,
+        start: (i32, i32),
         start_direction: i32,
-        end_x: i32,
-        end_y: i32,
+        end: (i32, i32),
         end_direction: i32,
         path_status: &i32,
     ) -> Result<(), Box<dyn core::error::Error>> {
         let payload = serde_json::json!({
-            "startX": start_x,
-            "startY": start_y,
+            "startX": start.0,
+            "startY": start.1,
             "startDirection": start_direction,
-            "endX": end_x,
-            "endY": end_y,
+            "endX": end.0,
+            "endY": end.1,
             "endDirection": end_direction,
             "pathStatus": path_status
         });
@@ -306,78 +309,46 @@ impl Communication {
         Ok(())
     }
 
-    pub fn run(&mut self) -> Result<(), Box<dyn std::error::Error>> {
-        use std::time::Duration;
+    pub fn parse_path_unveiled_payload(
+        payload: &Value,
+    ) -> (i32, i32, i32, i32, i32, i32, String, i32) {
+        let start_x = payload.get("startX").and_then(|v| v.as_i64()).unwrap_or(0) as i32;
+        let start_y = payload.get("startY").and_then(|v| v.as_i64()).unwrap_or(0) as i32;
+        let start_direction = payload
+            .get("startDirection")
+            .and_then(|v| v.as_i64())
+            .unwrap_or(0) as i32;
+        let end_x = payload.get("endX").and_then(|v| v.as_i64()).unwrap_or(0) as i32;
+        let end_y = payload.get("endY").and_then(|v| v.as_i64()).unwrap_or(0) as i32;
+        let end_direction = payload
+            .get("endDirection")
+            .and_then(|v| v.as_i64())
+            .unwrap_or(0) as i32;
+        let status = payload
+            .get("status")
+            .and_then(|v| v.as_str())
+            .unwrap_or("free")
+            .to_string();
+        let weight = payload
+            .get("pathWeight")
+            .and_then(|v| v.as_i64())
+            .unwrap_or(-1) as i32;
 
-        println!("Starting communication");
+        (
+            start_x,
+            start_y,
+            start_direction,
+            end_x,
+            end_y,
+            end_direction,
+            status,
+            weight,
+        )
+    }
 
-        // subscribe explorer
-        println!("Subscribing explorer...");
-        self.subscribe_explorer()?;
-
-        // send ready
-        println!("Sending READY...");
-        self.send_ready()?;
-
-        println!("Waiting for server...");
-
-        match self.receive_message(Duration::from_millis(5000)) {
-            Ok(Some(publish)) => {
-                println!("MQTT MESSAGE RECEIVED");
-                println!("Topic: {}", publish.topic);
-                println!("Payload: {}", String::from_utf8_lossy(&publish.payload));
-
-                match self.parse_message(&publish.topic, &publish.payload) {
-                    Ok(Some(message)) => {
-                        println!("Parsed message: {:?}", message);
-
-                        match message.message_type {
-                            MessageType::Planet => {
-                                println!("Server requested PLANET");
-
-                                if let Some(payload) = message.payload {
-                                    let planet = payload
-                                        .get("planetName")
-                                        .and_then(|v| v.as_str())
-                                        .unwrap_or("");
-
-                                    println!("Planet: {}", planet);
-
-                                    self.subscribe_planet(&planet)?;
-                                }
-                            }
-
-                            MessageType::Target => {
-                                println!("Target received");
-                            }
-
-                            MessageType::Path => {
-                                println!("Path received");
-                            }
-
-                            MessageType::Notice => {
-                                println!("Notice received");
-                            }
-
-                            _ => {
-                                println!("Unhandled message: {:?}", message.message_type);
-                            }
-                        }
-                    }
-
-                    Ok(None) => {}
-
-                    Err(e) => {
-                        println!("Parse error: {:?}", e);
-                    }
-                }
-            }
-
-            Ok(None) => {}
-
-            Err(_) => {}
-        }
-
-        Ok(())
+    pub fn parse_target_payload(payload: &Value) -> Option<(i32, i32)> {
+        let x = payload.get("targetX")?.as_i64()? as i32;
+        let y = payload.get("targetY")?.as_i64()? as i32;
+        Some((x, y))
     }
 }

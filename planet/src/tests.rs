@@ -134,8 +134,10 @@ fn test_same_length() {
     let node_b = shortest_path.pop().unwrap();
     let node_a = shortest_path.pop().unwrap();
 
-    let correct_route1 = (node_a == ((0, 0), Direction::East)) && (node_b == ((1, 0), Direction::North));
-    let correct_route2 = (node_a == ((0, 0), Direction::North)) && (node_b == ((0, 1), Direction::East));
+    let correct_route1 =
+        (node_a == ((0, 0), Direction::East)) && (node_b == ((1, 0), Direction::North));
+    let correct_route2 =
+        (node_a == ((0, 0), Direction::North)) && (node_b == ((0, 1), Direction::East));
     let correct_route = correct_route1 || correct_route2;
 
     assert!(correct_route, "shortest path not found")

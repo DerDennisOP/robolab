@@ -1,8 +1,8 @@
-use robolab_bot_base::{RlMovement, movement::BotMovement};
-use std::marker::PhantomData;
-use bus::pipeline_impl::Pipeline;
 use bus::markers::MoveMotor;
 use bus::pipeline_impl::BotIntent;
+use bus::pipeline_impl::Pipeline;
+use robolab_bot_base::{RlMovement, movement::BotMovement};
+use std::marker::PhantomData;
 
 #[allow(unused_imports)]
 use tracing::{debug, error, info, trace, warn};
@@ -113,7 +113,7 @@ impl Movement {
     pub fn follow_line(&mut self) {
         let line = self.sensor.read_rgb();
         self.fw();
-        /* 
+        /*
         match line {
             _ if (line.0 + line.1 + line.2) >= 700 => self.correct(),
             _ => self.fw(),

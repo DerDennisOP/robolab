@@ -1,7 +1,8 @@
 use bus::cmp::*;
-use bus::markers::MoveFollowLine;
+use bus::markers::{MoveFollowLine, MoveScanNode};
 use bus::pipeline_impl::Pipeline;
 use robolab_bot_base::{RlMovement, movement::BotMovement};
+use bus::bus_enum::BotMovementStatus;
 
 #[allow(unused_imports)]
 use tracing::{debug, error, info, trace, warn};
@@ -37,6 +38,15 @@ type BotSensors = Sensors;
 type BotMotors = MockMotors;
 #[cfg(not(feature = "hardware"))]
 type BotSensors = MockSensor;
+
+#[derive(Default, Debug, Clone, Hash, PartialEq, Eq)]
+pub enum Color {
+    Black = 0,
+    #[default]
+    White = 1,
+    Red = 2,
+    Blue = 3,
+}
 
 #[derive(Debug, Clone)]
 struct ErrorVec {
@@ -118,106 +128,71 @@ impl Movement {
     where
         M: NotIn<MoveFollowLine>,
     {
+        if p.state.movement_status != BotMovementStatus::PathFollow{
+            return Pipeline::resolve(p);
+        }
         self.fw(); //irgendwann da reinpasten
 
         Pipeline::resolve(p)
     }
 
     pub fn fw(&mut self) {
-        let untergrund_rgb = self.sensor.read_rgb();
-        let istwert = untergrund_rgb.0 + untergrund_rgb.1 + untergrund_rgb.2;
-        let sollwert = 463; //(fake) L von Kante ((Weiß_L + Schwarz_L) /2)
-        let error = istwert - sollwert; //error soll null werden, damit pid 0° wird | linksbündig [-359, 359] [Schwarz, Weiß]
-        println!("Error: {error}");
-        if error < 0 {
-            println!("Lefthand Turn");
-        } else if error > 0 {
-            println!("Righthand Turn");
-        };
+        //sensorik gyro auslesen
+        let ori = self.sensor.read_orientation();
+        println!("Orientation: {ori}");
 
-        //Proportional
-        let k_p: i32 = 9; //m - in y = mx | (change in y)/(change in x) = (change in turnmodus?)/(change in error) | um 8 >> (-0.07) | mby 0.28 für 18 >> 6
-        let p: i32 = (k_p * error) >> 8;
-        println!("P: {p}");
+        let (r, g, b) = self.sensor.read_rgb();
+        let istwert = r + g + b;
+        const SOLLWERT: i32 = 463; //(fake) L von Kante ((Weiß_L + Schwarz_L) /2)
+        let error = istwert - SOLLWERT; //error soll null werden, damit pid 0° wird | linksbündig [-359, 359] [Schwarz, Weiß]
 
-        //Integral
-        let k_i: i32 = 367; //-0.0014: 2^18 nah an -367
+        let k_p: i32 = 9; // 0,03515625 (bei >> 8)
+        let k_i: i32 = 367; //0,000349 (bei >> 20)
+        let k_d: i32 = 18; //0,03515625 (bei >> 9)
 
+        let p_term: i32 = (k_p * error) >> 8;
+        
         self.error_vec.sum = self.error_vec.sum.saturating_add(error).clamp(-1000, 1000);
-        let i: i32 = (k_i * self.error_vec.sum) >> 20;
-        println!("I: {i}");
+        let i_term: i32 = (k_i * self.error_vec.sum) >> 20;
 
-        //Derivitave
-        let k_d: i32 = 18;
-        let d: i32 = (k_d * (error - self.error_vec.last_error)) >> 9;
+        let d_term: i32 = (k_d * (error - self.error_vec.last_error)) >> 9;
         self.error_vec.last_error = error;
-        println!("D: {d}");
 
-        //let pid = K_p * error + K_i * sum(vec(error_n-1, error_n-2, ...)) + K_d *
-        let deg = p + i + d;
-        println!("degree: {deg}");
+        let deg = p_term + i_term + d_term;
 
-        let zielstärke_l: i32 = 50; //23 pro 10s | 8% schlechter
-        let zielstärke_r: i32 = 46; //25 pro 10s | -8%, damit äqui
+        let richtstärke_l: i32 = 37; //23 pro 10s | 8% schlechter
+        let richtstärke_r: i32 = 34; //25 pro 10s | -8%, damit äqui
+
         let speed_l: i32 = zielstärke_l + deg;
         let speed_r: i32 = zielstärke_r - deg;
-        println!("speed_l: {speed_l}");
-        println!("speed_r: {speed_r}");
 
         self.motors.set_speed(speed_l, MotorSide::Left);
         self.motors.set_speed(speed_r, MotorSide::Right);
     }
 
-    pub fn fw2(&mut self) {
-        let (r, g, b) = self.sensor.read_rgb();
-        let current_value = r + g + b;
-
-        const TARGET_VALUE: i32 = 463;
-        let error = current_value - TARGET_VALUE;
-
-        const K_P: i32 = 18; // Gain >> 8
-        const K_I: i32 = 367; // Gain >> 20
-        const K_D: i32 = 18; // Gain >> 8
-
-        let p_term = (K_P * error) >> 8;
-
-        self.error_vec.sum = self.error_vec.sum.saturating_add(error).clamp(-1000, 1000);
-        let i_term = (K_I * self.error_vec.sum) >> 20;
-
-        let delta_error = error - self.error_vec.last_error;
-        let d_term = (K_D * delta_error) >> 8;
-        self.error_vec.last_error = error;
-
-        let steering_adjustment = p_term + i_term + d_term;
-
-        let base_speed_l: i32 = 25;
-        let base_speed_r: i32 = 23;
-
-        let speed_l = base_speed_l.saturating_add(steering_adjustment);
-        let speed_r = base_speed_r.saturating_sub(steering_adjustment);
-
-        self.motors.set_speed(speed_l, MotorSide::Left);
-        self.motors.set_speed(speed_r, MotorSide::Right);
-    }
-
-    pub fn get_orientation(&mut self) -> i32 {
-        self.sensor.read_orientation()
-    }
-
-    pub fn scan_nodes(&mut self) {
-        //lumi >= 200 && lumi <= 300
-        let mut zielstärke_l: i32 = 25; //23 pro 10s | 8% schlechter (realität)
-        let mut zielstärke_r: i32 = 23; //25 pro 10s | -8%, damit äqui
+    pub fn scan_nodes<M>(&mut self, p: Pipeline<M>) -> Pipeline<(MoveScanNode, M)>
+    where
+        M: NotIn<MoveScanNode>,{
+        if p.state.movement_status != BotMovementStatus::ScanningNode{
+            return Pipeline::resolve(p);
+        }
+        let zielstärke_l: i32 = 25; //23 pro 10s | 8% schlechter (realität)
+        let zielstärke_r: i32 = 23; //25 pro 10s | -8%, damit äqui
 
         let node = self.sensor.read_rgb();
-        /*if node.0 > node.1 && node.0 > node.2{
-            todo!("Rot")
+        let node_color: Color;
+        if node.0 > node.1 && node.0 > node.2{
+            node_color = Color::Red;
         } else if node.1 > node.0 && node.2 > node.0{
-            todo!("Blau")
-        } */
+            node_color = Color::Blue;
+        } else{
+            node_color= Color::White;
+        }
         //let versetung = versetzung des lichsensors (ich will genau drüber sein)
         //vorwärts um versetzung()
         let lumi: i32 = node.0 + node.1 + node.2;
         //Solange kein node da ist
+        Pipeline::resolve(p)
     }
 }
+

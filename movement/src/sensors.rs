@@ -5,7 +5,6 @@ use ev3dev_lang_rust::PowerSupply;
 use ev3dev_lang_rust::sensors::{ColorSensor, GyroSensor, UltrasonicSensor};
 
 use std::time::Duration;
-
 #[derive(Default, Debug, Clone, Hash, PartialEq, Eq)]
 pub enum Color {
     Black = 0,
@@ -49,9 +48,9 @@ impl Default for Sensors {
     fn default() -> Self {
         Self {
             power: PowerSupply::new().unwrap(),
-            laser: ColorSensor::find().unwrap(),
-            gyro: GyroSensor::find().unwrap(),
-            dist: UltrasonicSensor::find().unwrap(),
+            laser: ColorSensor::find().map_err(|e| println!("Error Farbe def: {e}")).unwrap(),
+            gyro: GyroSensor::find().map_err(|e| println!("Error Gyro def: {e}")).unwrap(),
+            dist: UltrasonicSensor::find().map_err(|e| println!("Error Untraschall def: {e}")).unwrap(),
             delta_t: Duration::from_secs(1),
         }
     }
@@ -69,12 +68,12 @@ impl Sensors {
 #[cfg(feature = "hardware")]
 impl BotSensor for Sensors {
     fn setup(&mut self) {
-        self.laser.set_mode_rgb_raw().unwrap();
+        self.laser.set_mode_rgb_raw().map_err(|e| println!("Error Farbe: {e}")).unwrap();
 
-        self.gyro.set_mode_gyro_cal().unwrap();
-        self.gyro.set_mode_gyro_ang().unwrap();
+        self.gyro.set_mode_gyro_cal().map_err(|e| println!("Error Gyro cal: {e}")).unwrap();
+        self.gyro.set_mode_gyro_ang().map_err(|e| println!("Error Gyro ang: {e}")).unwrap();
 
-        self.dist.set_mode_us_si_cm().unwrap();
+        self.dist.set_mode_us_si_cm().map_err(|e| println!("Error Untraschall: {e}")).unwrap();
     }
 
     fn get_delta_t(&self) -> Duration {

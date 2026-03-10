@@ -58,7 +58,7 @@ impl BotMotor for Motors {
 
         self.motor_left.set_speed_sp(MOTOR_BASE_SPEED).unwrap();
         self.motor_right.set_speed_sp(MOTOR_BASE_SPEED).unwrap();
-
+        self.set_speed(0, MotorSide::Both);
         self.motor_left.run_direct().unwrap();
         self.motor_right.run_direct().unwrap();
 

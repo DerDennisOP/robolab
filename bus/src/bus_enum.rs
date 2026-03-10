@@ -13,9 +13,7 @@ pub enum BusPriority {
 pub enum BotMovementStatus {
     #[default]
     Idle,
-    PathFollow {
-        direction: Direction,
-    },
+    PathFollow,
     ScanningNode,
 }
 

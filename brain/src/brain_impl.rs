@@ -81,17 +81,19 @@ impl Brain {
         let pipe = self.c.send_path(pipe);
         let pipe = self.c.send_path_select(pipe);
         let pipe = self.m.follow_line(pipe);
+        let pipe = self.m.scan_nodes(pipe);
         let pipe = self.execute(pipe);
         self.state = pipe.state;
     }
 
-    fn execute<M, I1, I2, I3, I4>(&mut self, p: Pipeline<M>) -> Pipeline<(BrainExecute, M)>
+    fn execute<M, I1, I2, I3, I4, I5>(&mut self, p: Pipeline<M>) -> Pipeline<(BrainExecute, M)>
     where
         M: NotIn<BrainExecute>
             + Contains<CommSendReady, I1>
             + Contains<CommPath, I2>
             + Contains<CommPathSelect, I3>
-            + Contains<MoveFollowLine, I4>,
+            + Contains<MoveFollowLine, I4>
+            + Contains<MoveScanNode, I5>,
     {
         Pipeline::resolve(p)
     }

@@ -87,7 +87,6 @@ impl Movement {
             last_error: 0,
             sum: 0,
         };
-        //Self::write();
 
         Self {
             motors,
@@ -119,7 +118,7 @@ impl Movement {
     where
         M: NotIn<MoveFollowLine>,
     {
-        self.fw2(); //irgendwann da reinpasten
+        self.fw(); //irgendwann da reinpasten
 
         Pipeline::resolve(p)
     }
@@ -137,19 +136,20 @@ impl Movement {
         };
 
         //Proportional
-        let k_p: i32 = 18; //m - in y = mx | (change in y)/(change in x) = (change in turnmodus?)/(change in error) | um 8 >> (-0.07) | mby 0.28 für 18 >> 6
+        let k_p: i32 = 9; //m - in y = mx | (change in y)/(change in x) = (change in turnmodus?)/(change in error) | um 8 >> (-0.07) | mby 0.28 für 18 >> 6
         let p: i32 = (k_p * error) >> 8;
         println!("P: {p}");
 
         //Integral
         let k_i: i32 = 367; //-0.0014: 2^18 nah an -367
-        self.error_vec.sum += error;
+        
+        self.error_vec.sum = self.error_vec.sum.saturating_add(error).clamp(-1000, 1000);
         let i: i32 = (k_i * self.error_vec.sum) >> 20;
         println!("I: {i}");
 
         //Derivitave
         let k_d: i32 = 18;
-        let d: i32 = (k_d * (error - self.error_vec.last_error)) >> 8;
+        let d: i32 = (k_d * (error - self.error_vec.last_error)) >> 9;
         self.error_vec.last_error = error;
         println!("D: {d}");
 
@@ -157,8 +157,8 @@ impl Movement {
         let deg = p + i + d;
         println!("degree: {deg}");
 
-        let zielstärke_l: i32 = 25; //23 pro 10s | 8% schlechter
-        let zielstärke_r: i32 = 23; //25 pro 10s | -8%, damit äqui
+        let zielstärke_l: i32 = 50; //23 pro 10s | 8% schlechter
+        let zielstärke_r: i32 = 46; //25 pro 10s | -8%, damit äqui
         let speed_l: i32 = zielstärke_l + deg;
         let speed_r: i32 = zielstärke_r - deg;
         println!("speed_l: {speed_l}");

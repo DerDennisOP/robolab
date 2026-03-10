@@ -13,6 +13,7 @@ pub mod movement_impl;
 pub mod sensors;
 
 pub fn create_movement() -> Box<dyn BotMovement> {
-    let movement = movement_impl::Movement::new();
+    let mut movement = movement_impl::Movement::new();
+    //movement.write();
     Box::new(movement)
 }

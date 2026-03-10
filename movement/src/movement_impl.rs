@@ -175,9 +175,9 @@ impl Movement {
         const TARGET_VALUE: i32 = 463;
         let error = current_value - TARGET_VALUE;
 
-        const K_P: i32 = 18;  // Gain >> 8
+        const K_P: i32 = 18; // Gain >> 8
         const K_I: i32 = 367; // Gain >> 20
-        const K_D: i32 = 18;  // Gain >> 8
+        const K_D: i32 = 18; // Gain >> 8
 
         let p_term = (K_P * error) >> 8;
 

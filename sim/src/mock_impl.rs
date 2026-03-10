@@ -344,9 +344,14 @@ impl Mock {
     }
 
     pub fn render_sensors(&mut self, size_factor: f32) {
-
         let time_str = format!("{}s", self.get_simualtion_time().as_millis() as f32 / 1000.);
-        draw_text(&time_str, size_factor * 50., size_factor * 120., size_factor * 100., BLACK);
+        draw_text(
+            &time_str,
+            size_factor * 50.,
+            size_factor * 120.,
+            size_factor * 100.,
+            BLACK,
+        );
 
         let laser_color = self.get_laser_color();
         draw_circle(

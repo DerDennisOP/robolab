@@ -1,7 +1,10 @@
 use crate::easy_client::EasyMqttClient;
+use bus::bus_enum::{MessageTarget, TargetMessageType};
 use bus::bus_impl::{BusIntent, BusState};
 use bus::cmp::*;
-use bus::markers::{CommPath, CommPathSelect, CommSendReady};
+use bus::markers::{
+    CommPath, CommPathSelect, CommReceiveMessage, CommSendReady, CommTargetMessage, CommTestPlanet,
+};
 use bus::pipeline_impl::{PipeStep, Pipeline};
 use robolab_bot_base::{RlCommunication, communication::BotCommunication};
 use rumqttc as mqtt;
@@ -11,7 +14,6 @@ use serde::{Deserialize, Serialize};
 use serde_json::Value;
 use serde_json::json;
 use std::fmt;
-use std::marker::PhantomData;
 use std::time::Duration;
 
 #[allow(unused_imports)]
@@ -60,6 +62,36 @@ pub enum MessageType {
     Done,
 }
 
+#[derive(Clone, Debug)]
+pub enum IncomingMessage {
+    Path {
+        start_x: i32,
+        start_y: i32,
+        start_direction: i32,
+        end_x: i32,
+        end_y: i32,
+        end_direction: i32,
+        status: String,
+        weight: i32,
+    },
+    Target {
+        x: i32,
+        y: i32,
+    },
+    PathSelect {
+        start_direction: i32,
+    },
+    Planet {
+        name: String,
+        start_x: i32,
+        start_y: i32,
+        orientation: i32,
+    },
+    Done {
+        message: String,
+    },
+}
+
 #[derive(Debug)]
 pub enum EasyError {
     Connection(mqtt::ConnectionError),
@@ -78,8 +110,8 @@ impl BotCommunication for Communication {
     type M = Message;
     fn receive_message(
         &mut self,
-        timeout: std::time::Duration,
-    ) -> Result<Option<mqtt::Publish>, Box<dyn core::error::Error>> {
+        timeout: Duration,
+    ) -> Result<Option<Publish>, Box<dyn core::error::Error>> {
         use mqtt::{Event, Incoming, Outgoing};
         use tracing::*;
 
@@ -173,8 +205,15 @@ impl Communication {
         Self { client, connection }
     }
 
-    pub fn test_planet(&mut self, planet_name: &str) -> Result<(), Box<dyn core::error::Error>> {
-        let payload = json!({"planetName": planet_name});
+    pub fn test_planet<M>(&mut self, mut p: Pipeline<M>) -> Pipeline<(CommTestPlanet, M)>
+    where
+        M: NotIn<CommTestPlanet>,
+    {
+        if !p.state.communication_status.send_test_planet {
+            return Pipeline::resolve(p);
+        }
+
+        let payload = json!({"planetName": p.state.planet_name});
 
         let message = Message {
             from: "client".to_string(),
@@ -186,8 +225,12 @@ impl Communication {
         println!("Sending: {}", message_payload);
 
         self.client
-            .publish("explorer/002", QoS::ExactlyOnce, false, message_payload)?;
-        Ok(())
+            .publish("explorer/002", QoS::ExactlyOnce, false, message_payload)
+            .unwrap();
+
+        p.state.communication_status.send_test_planet = false;
+
+        Pipeline::resolve(p)
     }
 
     pub fn subscribe_explorer(&mut self) -> Result<(), Box<dyn core::error::Error>> {
@@ -205,9 +248,9 @@ impl Communication {
         Ok(())
     }
 
-    pub fn send_ready<M>(&mut self, p: Pipeline<M>) -> Pipeline<(CommSendReady, M)>
+    pub fn send_ready<M, I>(&mut self, mut p: Pipeline<M>) -> Pipeline<(CommSendReady, M)>
     where
-        M: NotIn<CommSendReady>,
+        M: NotIn<CommSendReady> + Contains<CommReceiveMessage, I>,
     {
         if !p.state.communication_status.send_ready {
             return Pipeline::resolve(p);
@@ -219,22 +262,42 @@ impl Communication {
 
         let payload = serde_json::to_string(&message).unwrap();
 
+        println!("Sending: {}", payload);
+
         self.client
             .publish("explorer/002", QoS::ExactlyOnce, false, payload)
             .unwrap();
 
+        p.state.communication_status.send_ready = false;
+
         Pipeline::resolve(p)
     }
 
-    pub fn send_target_message(
+    pub fn send_target_message<M, I>(
         &mut self,
-        group: &str,
-        message_type: MessageType,
-        text: &str,
-    ) -> Result<(), Box<dyn core::error::Error>> {
+        mut p: Pipeline<M>,
+    ) -> Pipeline<(CommTargetMessage, M)>
+    where
+        M: NotIn<CommTargetMessage> + Contains<CommReceiveMessage, I>,
+    {
+        if !p.state.communication_status.send_target_message.is_none() {
+            return Pipeline::resolve(p);
+        }
+        let msg = p
+            .state
+            .communication_status
+            .send_target_message
+            .as_ref()
+            .unwrap();
+
         let payload = serde_json::json!({
-            "message": text
+            "message": msg.text
         });
+
+        let message_type = match msg.message_type {
+            TargetMessageType::TargetReached => MessageType::TargetReached,
+            TargetMessageType::ExplorationCompleted => MessageType::ExplorationCompleted,
+        };
 
         let message = Message {
             from: "client".to_string(),
@@ -242,33 +305,34 @@ impl Communication {
             payload: Some(payload),
         };
 
-        let payload_json = serde_json::to_string(&message)?;
-        let topic = format!("explorer/{}", group);
+        let payload_json = serde_json::to_string(&message).unwrap();
 
         self.client
-            .publish(&topic, QoS::ExactlyOnce, true, payload_json)?;
-        Ok(())
+            .publish("explorer/002", QoS::ExactlyOnce, false, payload_json)
+            .unwrap();
+
+        p.state.communication_status.send_target_message = None;
+
+        Pipeline::resolve(p)
     }
 
-    pub fn send_target_reached(
-        &mut self,
-        group: &str,
-        text: &str,
-    ) -> Result<(), Box<dyn core::error::Error>> {
-        self.send_target_message(group, MessageType::TargetReached, text)
+    pub fn send_target_reached(state: &mut BusState, text: &str) {
+        state.communication_status.send_target_message = Some(MessageTarget {
+            message_type: TargetMessageType::TargetReached,
+            text: text.to_string(),
+        });
     }
 
-    pub fn send_exploration_completed(
-        &mut self,
-        group: &str,
-        text: &str,
-    ) -> Result<(), Box<dyn core::error::Error>> {
-        self.send_target_message(group, MessageType::ExplorationCompleted, text)
+    pub fn send_exploration_completed(state: &mut BusState, text: &str) {
+        state.communication_status.send_target_message = Some(MessageTarget {
+            message_type: TargetMessageType::ExplorationCompleted,
+            text: text.to_string(),
+        });
     }
 
-    pub fn send_path_select<M, I>(&mut self, p: Pipeline<M>) -> Pipeline<(CommPathSelect, M)>
+    pub fn send_path_select<M, I>(&mut self, mut p: Pipeline<M>) -> Pipeline<(CommPathSelect, M)>
     where
-        M: NotIn<CommPathSelect> + Contains<CommSendReady, I>,
+        M: NotIn<CommPathSelect> + Contains<CommSendReady, I> + Contains<CommReceiveMessage, I>,
     {
         if p.state.communication_status.send_path_select.is_none() {
             return Pipeline::resolve(p);
@@ -295,12 +359,14 @@ impl Communication {
             .publish(&topic, QoS::ExactlyOnce, false, payload)
             .unwrap();
 
+        p.state.communication_status.send_path_select = None;
+
         Pipeline::resolve(p)
     }
 
-    pub fn send_path<M, I>(&mut self, p: Pipeline<M>) -> Pipeline<(CommPath, M)>
+    pub fn send_path<M, I>(&mut self, mut p: Pipeline<M>) -> Pipeline<(CommPath, M)>
     where
-        M: NotIn<CommPath> + Contains<CommSendReady, I>,
+        M: NotIn<CommPath> + Contains<CommSendReady, I> + Contains<CommReceiveMessage, I>,
     {
         if p.state.communication_status.send_path.is_none() {
             return Pipeline::resolve(p);
@@ -330,49 +396,136 @@ impl Communication {
             .publish(&topic, QoS::ExactlyOnce, false, payload)
             .unwrap();
 
+        p.state.communication_status.send_path = None;
+
         Pipeline::resolve(p)
     }
 
-    pub fn parse_path_unveiled_payload(
-        payload: &Value,
-    ) -> (i32, i32, i32, i32, i32, i32, String, i32) {
-        let start_x = payload.get("startX").and_then(|v| v.as_i64()).unwrap_or(0) as i32;
-        let start_y = payload.get("startY").and_then(|v| v.as_i64()).unwrap_or(0) as i32;
-        let start_direction = payload
-            .get("startDirection")
-            .and_then(|v| v.as_i64())
-            .unwrap_or(0) as i32;
-        let end_x = payload.get("endX").and_then(|v| v.as_i64()).unwrap_or(0) as i32;
-        let end_y = payload.get("endY").and_then(|v| v.as_i64()).unwrap_or(0) as i32;
-        let end_direction = payload
-            .get("endDirection")
-            .and_then(|v| v.as_i64())
-            .unwrap_or(0) as i32;
-        let status = payload
-            .get("status")
-            .and_then(|v| v.as_str())
-            .unwrap_or("free")
-            .to_string();
-        let weight = payload
-            .get("pathWeight")
-            .and_then(|v| v.as_i64())
-            .unwrap_or(-1) as i32;
+    pub fn parse_incoming(&self, message: &Message) -> Option<IncomingMessage> {
+        let payload = message.payload.as_ref()?;
 
-        (
-            start_x,
-            start_y,
-            start_direction,
-            end_x,
-            end_y,
-            end_direction,
-            status,
-            weight,
-        )
+        match message.message_type {
+            MessageType::Path => Some(IncomingMessage::Path {
+                start_x: payload.get("startX").and_then(|v| v.as_i64()).unwrap_or(0) as i32,
+                start_y: payload.get("startY").and_then(|v| v.as_i64()).unwrap_or(0) as i32,
+                start_direction: payload
+                    .get("startDirection")
+                    .and_then(|v| v.as_i64())
+                    .unwrap_or(0) as i32,
+                end_x: payload.get("endX").and_then(|v| v.as_i64()).unwrap_or(0) as i32,
+                end_y: payload.get("endY").and_then(|v| v.as_i64()).unwrap_or(0) as i32,
+                end_direction: payload
+                    .get("endDirection")
+                    .and_then(|v| v.as_i64())
+                    .unwrap_or(0) as i32,
+                status: payload
+                    .get("pathStatus")
+                    .and_then(|v| v.as_str())
+                    .unwrap_or("free")
+                    .to_string(),
+                weight: payload.get("weight").and_then(|v| v.as_i64()).unwrap_or(-1) as i32,
+            }),
+            MessageType::Target => Some(IncomingMessage::Target {
+                x: payload.get("targetX").and_then(|v| v.as_i64()).unwrap_or(0) as i32,
+                y: payload.get("targetY").and_then(|v| v.as_i64()).unwrap_or(0) as i32,
+            }),
+            MessageType::PathSelect => Some(IncomingMessage::PathSelect {
+                start_direction: payload
+                    .get("startDirection")
+                    .and_then(|v| v.as_i64())
+                    .unwrap_or(0) as i32,
+            }),
+            MessageType::Planet => Some(IncomingMessage::Planet {
+                name: payload
+                    .get("planetName")
+                    .and_then(|v| v.as_str())
+                    .unwrap_or("")
+                    .to_string(),
+                start_x: payload.get("startX").and_then(|v| v.as_i64()).unwrap_or(0) as i32,
+                start_y: payload.get("startY").and_then(|v| v.as_i64()).unwrap_or(0) as i32,
+                orientation: payload
+                    .get("startOrientation")
+                    .and_then(|v| v.as_i64())
+                    .unwrap_or(0) as i32,
+            }),
+            MessageType::Done => Some(IncomingMessage::Done {
+                message: payload
+                    .get("message")
+                    .and_then(|v| v.as_str())
+                    .unwrap_or("")
+                    .to_string(),
+            }),
+            _ => None,
+        }
     }
 
-    pub fn parse_target_payload(payload: &Value) -> Option<(i32, i32)> {
-        let x = payload.get("targetX")?.as_i64()? as i32;
-        let y = payload.get("targetY")?.as_i64()? as i32;
-        Some((x, y))
+    pub fn handle_incoming_message<M>(&mut self, msg: &IncomingMessage, p: &mut Pipeline<M>) {
+        match msg {
+            //state
+            IncomingMessage::Path {
+                start_x,
+                start_y,
+                start_direction,
+                end_x,
+                end_y,
+                end_direction,
+                status,
+                weight,
+            } => {
+                println!(
+                    "Gefahrener Pfad: {} {} {} {} {} {} {} {} {}",
+                    start_x,
+                    start_y,
+                    start_direction,
+                    end_x,
+                    end_y,
+                    end_y,
+                    end_direction,
+                    status,
+                    weight
+                );
+            }
+            //state
+            IncomingMessage::Target { x, y } => {
+                println!("Target: {} {}", x, y);
+            }
+            //intent
+            IncomingMessage::PathSelect { start_direction } => {
+                println!("gewählter Pfad: {}", start_direction);
+            }
+            //state
+            IncomingMessage::Planet {
+                name,
+                start_x,
+                start_y,
+                orientation,
+            } => {
+                println!("Planet: {} {} {} {}", name, start_x, start_y, orientation);
+            }
+            //state + intent
+            IncomingMessage::Done { message } => {
+                println!("Server sagt Done: {}", message);
+            }
+        }
+    }
+
+    pub fn receive_and_handle<M>(&mut self, mut p: Pipeline<M>) -> Pipeline<(CommReceiveMessage, M)>
+    where
+        M: NotIn<CommReceiveMessage>,
+    {
+        if !p.state.communication_status.receive_message {
+            return Pipeline::resolve(p);
+        }
+
+        if let Ok(Some(publish)) = self.receive_message(Duration::from_millis(0)) {
+            if let Ok(Some(msg)) = self.parse_message(&publish.topic, &publish.payload) {
+                if let Some(incoming) = self.parse_incoming(&msg) {
+                    self.handle_incoming_message(&incoming, &mut p);
+                    p.state.communication_status.receive_message = false;
+                }
+            }
+        }
+
+        Pipeline::resolve(p)
     }
 }

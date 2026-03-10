@@ -34,9 +34,24 @@ pub struct MessagePathSelect {
     pub start_direction: i32,
 }
 
-#[derive(Default, Clone, Copy)]
+#[derive(Clone)]
+pub enum TargetMessageType {
+    TargetReached,
+    ExplorationCompleted,
+}
+
+#[derive(Clone)]
+pub struct MessageTarget {
+    pub message_type: TargetMessageType,
+    pub text: String,
+}
+
+#[derive(Default, Clone)]
 pub struct BotCommunicationStatuses {
     pub send_ready: bool,
     pub send_path: Option<MessagePath>,
     pub send_path_select: Option<MessagePathSelect>,
+    pub send_target_message: Option<MessageTarget>,
+    pub send_test_planet: bool,
+    pub receive_message: bool,
 }

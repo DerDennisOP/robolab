@@ -33,12 +33,17 @@ impl Brain {
         let mut m = Movement::new();
         m.sensor.set_delta_t(INTERVAL_FREQ);
 
-        let c = Communication::new();
+        let mut c = Communication::new();
+        c.subscribe_explorer().unwrap();
+
         let p = Planet::new();
+        let mut state = BusState::default();
+        state.communication_status.send_ready = true;
+        state.communication_status.send_test_planet = true;
 
         Self {
             last_t: time::Instant::now(),
-            state: BusState::default(),
+            state,
             m,
             c,
             p,
@@ -67,6 +72,7 @@ impl Brain {
 
     pub fn update(&mut self) {
         let pipe = Pipeline::start(self.state.clone());
+        let pipe = self.c.receive_and_handle(pipe);
         let pipe = self.c.send_ready(pipe);
         let pipe = self.c.send_path(pipe);
         let pipe = self.c.send_path_select(pipe);

@@ -74,12 +74,12 @@ impl Brain {
 
     pub fn update(&mut self) {
         let pipe = Pipeline::start(self.state.clone());
-        let pipe = self.c.receive_and_handle(pipe);
+        //let pipe = self.c.receive_and_handle(pipe);
         let pipe = self.p.update(pipe);
-        let pipe = self.c.test_planet(pipe);
-        let pipe = self.c.send_ready(pipe);
-        let pipe = self.c.send_path(pipe);
-        let pipe = self.c.send_path_select(pipe);
+        //let pipe = self.c.test_planet(pipe);
+        //let pipe = self.c.send_ready(pipe);
+        //let pipe = self.c.send_path(pipe);
+        //let pipe = self.c.send_path_select(pipe);
         let pipe = self.m.follow_line(pipe);
         let pipe = self.m.scan_nodes(pipe);
         let pipe = self.execute(pipe);

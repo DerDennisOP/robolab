@@ -163,8 +163,8 @@ impl Movement {
         let richtstärke_l: i32 = 37; //23 pro 10s | 8% schlechter
         let richtstärke_r: i32 = 34; //25 pro 10s | -8%, damit äqui
 
-        let speed_l: i32 = zielstärke_l + deg;
-        let speed_r: i32 = zielstärke_r - deg;
+        let speed_l: i32 = richtstärke_l + deg;
+        let speed_r: i32 = richtstärke_r - deg;
 
         self.motors.set_speed(speed_l, MotorSide::Left);
         self.motors.set_speed(speed_r, MotorSide::Right);

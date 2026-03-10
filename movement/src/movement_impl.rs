@@ -119,7 +119,7 @@ impl Movement {
     where
         M: NotIn<MoveFollowLine>,
     {
-        self.fw(); //irgendwann da reinpasten
+        self.fw2(); //irgendwann da reinpasten
 
         Pipeline::resolve(p)
     }
@@ -163,6 +163,38 @@ impl Movement {
         let speed_r: i32 = zielstärke_r - deg;
         println!("speed_l: {speed_l}");
         println!("speed_r: {speed_r}");
+
+        self.motors.set_speed(speed_l, MotorSide::Left);
+        self.motors.set_speed(speed_r, MotorSide::Right);
+    }
+
+    pub fn fw2(&mut self) {
+        let (r, g, b) = self.sensor.read_rgb();
+        let current_value = r + g + b;
+
+        const TARGET_VALUE: i32 = 463;
+        let error = current_value - TARGET_VALUE;
+
+        const K_P: i32 = 18;  // Gain >> 8
+        const K_I: i32 = 367; // Gain >> 20
+        const K_D: i32 = 18;  // Gain >> 8
+
+        let p_term = (K_P * error) >> 8;
+
+        self.error_vec.sum = self.error_vec.sum.saturating_add(error).clamp(-1000, 1000);
+        let i_term = (K_I * self.error_vec.sum) >> 20;
+
+        let delta_error = error - self.error_vec.last_error;
+        let d_term = (K_D * delta_error) >> 8;
+        self.error_vec.last_error = error;
+
+        let steering_adjustment = p_term + i_term + d_term;
+
+        let base_speed_l: i32 = 25;
+        let base_speed_r: i32 = 23;
+
+        let speed_l = base_speed_l.saturating_add(steering_adjustment);
+        let speed_r = base_speed_r.saturating_sub(steering_adjustment);
 
         self.motors.set_speed(speed_l, MotorSide::Left);
         self.motors.set_speed(speed_r, MotorSide::Right);

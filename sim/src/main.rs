@@ -9,7 +9,7 @@ extern crate brain;
 
 use brain::brain_impl::Brain;
 use macroquad::prelude::*;
-use mock_impl::{Mock, SIMULATION_STEP_DURATION};
+use mock_impl::Mock;
 use mockmap_impl::MockMap;
 use std::{thread, time};
 
@@ -38,29 +38,27 @@ fn setup_mock() -> Mock {
 #[macroquad::main(window_conf)]
 pub async fn main() {
     let mut mock = setup_mock();
-    let mut sim_t = time::Instant::now();
+    let mut sim_start_t = time::Instant::now();
 
     println!("==== SIM ====");
 
     loop {
         if mock.check_crashed() {
             mock = setup_mock();
-            sim_t = time::Instant::now();
+            sim_start_t = time::Instant::now();
         }
 
         clear_background(LIGHTGRAY);
 
-        while (sim_t + SIMULATION_STEP_DURATION) < time::Instant::now() {
+        while (sim_start_t + mock.get_simualtion_time()) < time::Instant::now() {
             mock.simulate(false);
-            sim_t += SIMULATION_STEP_DURATION;
         }
 
         mock.simulate(true);
-        sim_t += SIMULATION_STEP_DURATION;
 
         next_frame().await;
 
-        let left_time = sim_t - time::Instant::now();
+        let left_time = sim_start_t + mock.get_simualtion_time() - time::Instant::now();
         if left_time > time::Duration::from_secs(0) {
             thread::sleep(left_time);
         }

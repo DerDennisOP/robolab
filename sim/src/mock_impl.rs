@@ -30,10 +30,11 @@ const BOT_WHEEL_RADIUS: f32 = 14.;
 const BOT_WHEEL_WIDTH: f32 = 29.;
 const BOT_WHEEL_AXIS: f32 = 20.;
 
-const BOT_WHEEL_RPM_MAX: f32 = 138.;
-const BOT_WHEEL_RPM_MAX_OFFSET: f32 = 6.;
-const BOT_ACCEL_TIME_CONSTANT: f32 = 0.61; // 1.4s till 90% of max speed: -1.4 / ln(1 - 0.9)
-const BOT_DEACEEL_TIME_CONSTANT: f32 = 0.05;
+const BOT_WHEEL_RPM_MAX: f32 = 138. * 5.;
+const BOT_WHEEL_RPM_MAX_OFFSET: f32 = 6. * 5.;
+const BOT_WHEEL_CURVATURE: f32 = 0.1;
+const BOT_ACCEL_TIME_CONSTANT: f32 = 0.2; // 1.4s till 90% of max speed: -1.4 / ln(1 - 0.9)
+const BOT_DEACEEL_TIME_CONSTANT: f32 = 0.1;
 
 pub(super) const SIMULATION_STEP_DURATION: time::Duration = time::Duration::from_millis(10);
 const SIMULATION_TIMEOUT: f32 = 600.0;
@@ -122,7 +123,6 @@ impl Mock {
     }
 
     fn get_laser_path_color(&mut self) -> (i32, i32, i32) {
-        let r_sq = PATH_WIDTH * PATH_WIDTH;
         let (px, py) = self.get_laser();
 
         let c1 = PATH_MEAN_COLORS[&Color::Black];
@@ -245,13 +245,16 @@ impl Mock {
 
     fn calculate_next_position(&mut self) {
         let dt = SIMULATION_STEP_DURATION.as_secs_f32();
+        let battery_factor = self.mock_battery() as f32 / 8000.;
+        let speed_curve = |x: f32| -> f32 {
+            (1. - (BOT_WHEEL_CURVATURE / (x + BOT_WHEEL_CURVATURE))) * battery_factor
+        };
 
         let (target_lp_raw, target_rp_raw) = self.bot.m.motors.get_speed();
-        let target_lp = target_lp_raw as f32 / 100.;
-        let target_rp = target_rp_raw as f32 / 100.;
+        let target_lp = speed_curve((target_lp_raw as f32 / 100.).clamp(-1., 1.)).clamp(-1., 1.);
+        let target_rp = speed_curve((target_rp_raw as f32 / 100.).clamp(-1., 1.)).clamp(-1., 1.);
 
-        let battery_factor = self.mock_battery() as f32 / 8000.;
-        let max_v_base = (2. * std::f32::consts::PI * BOT_WHEEL_RADIUS * battery_factor) / 60.;
+        let max_v_base = (2. * std::f32::consts::PI * BOT_WHEEL_RADIUS) / 60.;
 
         let max_v_l = BOT_WHEEL_RPM_MAX * max_v_base * Self::rng_normal_accel_factor();
         let max_v_r = (BOT_WHEEL_RPM_MAX - BOT_WHEEL_RPM_MAX_OFFSET)
@@ -336,17 +339,24 @@ impl Mock {
         draw_circle(size_factor * laser.0, size_factor * laser.1, 3., RED);
     }
 
-    pub fn render_sensors(&mut self, size_factor: f32) {
-        let laser_color = self.get_laser_color();
+    pub fn get_simualtion_time(&self) -> time::Duration {
+        self.simulation_step as u32 * SIMULATION_STEP_DURATION
+    }
 
+    pub fn render_sensors(&mut self, size_factor: f32) {
+
+        let time_str = format!("{}s", self.get_simualtion_time().as_millis() as f32 / 1000.);
+        draw_text(&time_str, size_factor * 50., size_factor * 120., size_factor * 100., BLACK);
+
+        let laser_color = self.get_laser_color();
         draw_circle(
-            size_factor * 200.,
-            size_factor * 200.,
+            size_factor * 500.,
             size_factor * 100.,
+            size_factor * 80.,
             macroquad::color::Color {
-                r: (laser_color.0 as f32 / 500.),
-                g: (laser_color.1 as f32 / 500.),
-                b: (laser_color.1 as f32 / 500.),
+                r: (laser_color.0 as f32 / 400.),
+                g: (laser_color.1 as f32 / 400.),
+                b: (laser_color.1 as f32 / 400.),
                 a: 1.,
             },
         )

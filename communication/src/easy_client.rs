@@ -1,7 +1,4 @@
-use std::time::Duration;
-
 use rumqttc as mqtt;
-use rumqttc::*;
 
 /// An example implementation for an mqtt client.
 /// Feel free to use this or write your own based off of this.

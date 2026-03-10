@@ -1,12 +1,9 @@
 use crate::easy_client::EasyMqttClient;
-use bus::bus_enum::{
-    MessagePathReceived, MessagePlanet, MessageTarget,
-    TargetMessageType,
-};
-use bus::bus_impl::{BusIntent, BusState};
+use bus::bus::{MessagePathReceived, MessagePlanet, TargetMessageType};
 use bus::cmp::*;
 use bus::markers::{
-    CommPath, CommPathSelect, CommReceiveMessage, CommSendReady, CommTargetMessage, CommTestPlanet, MapUpdate,
+    CommPath, CommPathSelect, CommReceiveMessage, CommSendReady, CommTargetMessage, CommTestPlanet,
+    MapUpdate,
 };
 use bus::pipeline_impl::Pipeline;
 use robolab_bot_base::{RlCommunication, communication::BotCommunication};
@@ -293,7 +290,8 @@ impl Communication {
     where
         M: NotIn<CommTargetMessage>
             + Contains<CommSendReady, I1>
-            + Contains<CommReceiveMessage, I2> + Contains<MapUpdate, I3>,
+            + Contains<CommReceiveMessage, I2>
+            + Contains<MapUpdate, I3>,
     {
         if p.state.communication_status.send_target_message.is_none() {
             return Pipeline::resolve(p);
@@ -332,26 +330,15 @@ impl Communication {
         Pipeline::resolve(p)
     }
 
-    pub fn send_target_reached(state: &mut BusState, text: &str) {
-        state.communication_status.send_target_message = Some(MessageTarget {
-            message_type: TargetMessageType::TargetReached,
-            text: text.to_string(),
-        });
-    }
-
-    pub fn send_exploration_completed(state: &mut BusState, text: &str) {
-        state.communication_status.send_target_message = Some(MessageTarget {
-            message_type: TargetMessageType::ExplorationCompleted,
-            text: text.to_string(),
-        });
-    }
-
     pub fn send_path_select<M, I1, I2, I3>(
         &mut self,
         mut p: Pipeline<M>,
     ) -> Pipeline<(CommPathSelect, M)>
     where
-        M: NotIn<CommPathSelect> + Contains<CommSendReady, I1> + Contains<CommReceiveMessage, I2> + Contains<MapUpdate, I3>,
+        M: NotIn<CommPathSelect>
+            + Contains<CommSendReady, I1>
+            + Contains<CommReceiveMessage, I2>
+            + Contains<MapUpdate, I3>,
     {
         if p.state.communication_status.send_path_select.is_none() {
             return Pipeline::resolve(p);
@@ -386,7 +373,10 @@ impl Communication {
 
     pub fn send_path<M, I1, I2, I3>(&mut self, mut p: Pipeline<M>) -> Pipeline<(CommPath, M)>
     where
-        M: NotIn<CommPath> + Contains<CommSendReady, I1> + Contains<CommReceiveMessage, I2> + Contains<MapUpdate, I3>,
+        M: NotIn<CommPath>
+            + Contains<CommSendReady, I1>
+            + Contains<CommReceiveMessage, I2>
+            + Contains<MapUpdate, I3>,
     {
         if p.state.communication_status.send_path.is_none() {
             return Pipeline::resolve(p);
@@ -604,7 +594,8 @@ impl Communication {
 
         if let Ok(Some(publish)) = self.receive_message(Duration::from_millis(0))
             && let Ok(Some(msg)) = self.parse_message(&publish.topic, &publish.payload)
-            && let Some(incoming) = self.parse_incoming(&msg) {
+            && let Some(incoming) = self.parse_incoming(&msg)
+        {
             self.handle_incoming_message(&incoming, &mut p);
             p.state.communication_status.receive_message = false;
         }

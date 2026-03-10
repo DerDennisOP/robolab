@@ -1,12 +1,10 @@
+use bus::cmp::*;
+use bus::markers::{CommReceiveMessage, MapUpdate};
+use bus::pipeline_impl::Pipeline;
 use robolab_bot_base::RlPlanet;
 use robolab_bot_base::planet::{BotPlanet, Direction, Node, OutgoingPaths, ShortestPath, Weight};
 use std::cmp::Ordering;
 use std::collections::{BinaryHeap, HashMap};
-use bus::cmp::*;
-use bus::markers::{
-    MapUpdate, CommReceiveMessage
-};
-use bus::pipeline_impl::Pipeline;
 
 #[derive(Copy, Clone, Eq, PartialEq, Debug)]
 struct DijkstraNode {
@@ -138,7 +136,7 @@ impl Planet {
 
     pub fn update<M, I>(&mut self, mut p: Pipeline<M>) -> Pipeline<(MapUpdate, M)>
     where
-        M: NotIn<MapUpdate> + Contains<CommReceiveMessage, I>
+        M: NotIn<MapUpdate> + Contains<CommReceiveMessage, I>,
     {
         Pipeline::resolve(p)
     }

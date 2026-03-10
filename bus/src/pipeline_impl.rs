@@ -1,18 +1,18 @@
-use crate::bus_impl::{BusIntent, BusState};
+use crate::bus::{BusIntent, BusState};
 use std::marker::PhantomData;
 
 pub struct Pipeline<M> {
     pub _m: PhantomData<M>,
-    pub intent: BusIntent,
     pub state: BusState,
+    pub intent: BusIntent,
 }
 
 impl Pipeline<()> {
-    pub fn start(state: BusState) -> Self {
+    pub fn start(state: BusState, intent: BusIntent) -> Self {
         Self {
             _m: PhantomData,
-            intent: BusIntent::default(),
             state,
+            intent,
         }
     }
 }
@@ -30,8 +30,8 @@ impl<NextM> Pipeline<NextM> {
     pub fn resolve<M>(pipeline: Pipeline<M>) -> Self {
         Self {
             _m: PhantomData,
-            intent: pipeline.intent,
             state: pipeline.state,
+            intent: pipeline.intent,
         }
     }
 }

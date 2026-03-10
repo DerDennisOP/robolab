@@ -27,16 +27,17 @@ lazy_static! {
 const BOT_WIDTH: f32 = 131.;
 const BOT_LENGTH: f32 = 195.;
 const BOT_LASER: f32 = 80.;
+const BOT_LASER_STEPS: u64 = 20;
 const BOT_WHEEL_RADIUS: f32 = 14.;
 const BOT_WHEEL_WIDTH: f32 = 29.;
 const BOT_WHEEL_AXIS: f32 = 95.;
 
-const BOT_WHEEL_RPM_MAX: f32 = 138. * 5.;
-const BOT_WHEEL_RPM_MAX_OFFSET: f32 = 6. * 5.;
+const BOT_WHEEL_RPM_MAX: f32 = 138. * 3.;
+const BOT_WHEEL_RPM_MAX_OFFSET: f32 = 6. * 3.;
 const BOT_WHEEL_CURVATURE: f32 = 0.6;
 const BOT_WHEEL_CUTOFF: f32 = 0.05;
-const BOT_ACCEL_TIME_CONSTANT: f32 = 0.2; // 1.4s till 90% of max speed: -1.4 / ln(1 - 0.9)
-const BOT_DEACEEL_TIME_CONSTANT: f32 = 0.1;
+const BOT_ACCEL_TIME_CONSTANT: f32 = 0.05; // 1.4s till 90% of max speed: -1.4 / ln(1 - 0.9)
+const BOT_DEACEEL_TIME_CONSTANT: f32 = 0.05;
 
 pub(super) const SIMULATION_STEP_DURATION: time::Duration = time::Duration::from_millis(1);
 const SIMULATION_TIMEOUT: f32 = 600.0;
@@ -178,10 +179,7 @@ impl Mock {
             self.get_laser_path_color()
         };
 
-        self.last_laser_color = Some(Self::rng_normal_rgb(
-            color,
-            5. + (30. * self.get_mock_dt()),
-        ));
+        self.last_laser_color = Some(Self::rng_normal_rgb(color, 10. + (100. * self.get_mock_dt())));
         color
     }
 
@@ -189,7 +187,7 @@ impl Mock {
         let sample_channel = |m: i32| -> i32 {
             let normal = Normal::new(m as f32, std).unwrap();
             let val: f32 = normal.sample(&mut rng());
-            val.round().clamp(0., 1050.) as i32
+            val.round().clamp(0., 1050.).clamp(m as f32 - 100., m as f32 + 100.) as i32
         };
 
         (
@@ -205,11 +203,11 @@ impl Mock {
         val.round().clamp(0.5, 1.5)
     }
 
-    fn rng_normal_distance_factor() -> f32 {
-        let normal = Normal::new(1., 0.1).unwrap();
-        let val: f32 = normal.sample(&mut rng());
-        val.round().clamp(0.8, 1.2)
-    }
+    // fn rng_normal_distance_factor() -> f32 {
+    //     let normal = Normal::new(1., 0.1).unwrap();
+    //     let val: f32 = normal.sample(&mut rng());
+    //     val.round().clamp(0.8, 1.2)
+    // }
 
     fn simulate_ray_length(&mut self) -> i32 {
         0
@@ -227,7 +225,7 @@ impl Mock {
     fn mock_sensors(&mut self) {
         let laser_rgb = self.get_laser_color();
 
-        let mut orientation = (self.bot_position.1 * (PI / 1.8)).round() as i32;
+        let mut orientation = (self.bot_position.1 / PI * 180.).round() as i32;
         orientation += (self.get_mock_dt() * 30.).round() as i32;
 
         let distance = self.simulate_ray_length();
@@ -258,7 +256,7 @@ impl Mock {
             let mut curve = x.abs().powf(1. - BOT_WHEEL_CURVATURE) * battery_factor;
 
             if curve <= BOT_WHEEL_CUTOFF {
-                return 0.
+                return 0.;
             }
 
             if neg {
@@ -311,6 +309,7 @@ impl Mock {
         } else {
             let radius = v_li / v_a;
             let delta_theta = v_a * dt;
+
             x += -radius * ((theta + delta_theta).cos() - theta.cos());
             y += -radius * ((theta + delta_theta).sin() - theta.sin());
             theta += delta_theta;
@@ -385,6 +384,12 @@ impl Mock {
         )
     }
 
+    pub fn hit_obstacle(&self) -> bool {
+        // TODO: hit_obstacle
+
+        false
+    }
+
     pub fn check_crashed(&mut self) -> bool {
         if self.is_crashed {
             return true;
@@ -398,6 +403,10 @@ impl Mock {
             self.bot_unresponsive += 1;
         } else {
             self.bot_unresponsive = 0;
+        }
+
+        if self.hit_obstacle() {
+            return true
         }
 
         if self.simulation_step
@@ -449,7 +458,10 @@ impl Mock {
 
     pub fn invalidate(&mut self) {
         self.map.invalidate();
-        self.last_laser = None;
-        self.last_laser_color = None;
+
+        if self.simulation_step.is_multiple_of(BOT_LASER_STEPS) {
+            self.last_laser = None;
+            self.last_laser_color = None;
+        }
     }
 }

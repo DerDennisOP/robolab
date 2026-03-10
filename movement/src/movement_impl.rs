@@ -1,8 +1,8 @@
+use bus::bus::BotMovementStatus;
 use bus::cmp::*;
-use bus::markers::{MoveFollowLine, MoveScanNode};
+use bus::markers::{MoveSensors, MoveFollowLine, MoveScanNode};
 use bus::pipeline_impl::Pipeline;
 use robolab_bot_base::{RlMovement, movement::BotMovement};
-use bus::bus_enum::BotMovementStatus;
 
 #[allow(unused_imports)]
 use tracing::{debug, error, info, trace, warn};
@@ -17,7 +17,7 @@ use crate::motor::{BotMotor, MockMotors, MotorSide};
 use crate::motor::Motors;
 
 #[allow(unused_imports)]
-use crate::sensors::{BotSensor, MockSensor};
+use crate::sensors::{BotSensor, MockSensor, Color};
 
 #[cfg(feature = "hardware")]
 use crate::sensors::Sensors;
@@ -39,26 +39,22 @@ type BotMotors = MockMotors;
 #[cfg(not(feature = "hardware"))]
 type BotSensors = MockSensor;
 
-#[derive(Default, Debug, Clone, Hash, PartialEq, Eq)]
-pub enum Color {
-    Black = 0,
-    #[default]
-    White = 1,
-    Red = 2,
-    Blue = 3,
-}
-
-#[derive(Debug, Clone)]
+#[derive(Debug, Clone, Default)]
 struct ErrorVec {
     last_error: i32,
     sum: i32,
 }
+
+type ColorCentroids = [(i32, i32, i32, Color); 4];
 
 #[derive(RlMovement)]
 pub struct Movement {
     pub motors: Box<dyn BotMotor>,
     pub sensor: Box<dyn BotSensor>,
     error_vec: ErrorVec,
+    color_centroids: ColorCentroids,
+    color: (Color, i32),
+    motor_correction: i32,
 }
 
 impl Default for Movement {
@@ -80,29 +76,37 @@ impl BotMovement for Movement {
         &mut self,
         _start_direction: robolab_bot_base::planet::Direction,
     ) -> Option<Vec<robolab_bot_base::movement::OdometryData>> {
-        self.fw();
+        self.follow_line_action();
         None
     }
 }
 
 impl Movement {
     pub fn new() -> Self {
-        let mut motors = Box::new(BotMotors::new());
-        motors.setup();
-
-        let mut sensor = Box::new(BotSensors::new());
-        sensor.setup();
-
-        let error_vec = ErrorVec {
-            last_error: 0,
-            sum: 0,
-        };
+        let motors = Box::new(BotMotors::new());
+        let sensor = Box::new(BotSensors::new());
 
         Self {
             motors,
             sensor,
-            error_vec,
+            error_vec: ErrorVec::default(),
+            color_centroids: ColorCentroids::default(),
+            motor_correction: 0,
+            color: (Color::default(), 0),
         }
+    }
+
+    pub fn setup(&mut self) {
+        self.motors.setup();
+        self.sensor.setup();
+
+        self.motor_correction = 327; // 0.08 << 12
+        self.color_centroids = [
+            (30, 57, 16, Color::Black),
+            (257, 377, 192, Color::White),
+            (173, 59, 21, Color::Red),
+            (36, 133, 82, Color::Blue)
+        ];
     }
 
     pub fn write(&mut self) {
@@ -124,27 +128,70 @@ impl Movement {
         }
     }
 
-    pub fn follow_line<M>(&mut self, p: Pipeline<M>) -> Pipeline<(MoveFollowLine, M)>
+    pub fn read_sensors<M>(&mut self, p: Pipeline<M>) -> Pipeline<(MoveSensors, M)>
     where
-        M: NotIn<MoveFollowLine>,
+        M: NotIn<MoveSensors>,
     {
-        if p.state.movement_status != BotMovementStatus::PathFollow {
-            return Pipeline::resolve(p);
-        }
-        self.fw(); //irgendwann da reinpasten
+        self.color = {
+            let color = self.sensor.read_rgb();
+            let mut leading_color = (1000, Color::White);
+            let mut target_color = (0, 0, 0);
+
+            for (r, g, b, c) in self.color_centroids {
+                let dr = color.0 - r;
+                let dg = color.1 - g;
+                let db = color.2 - b;
+
+                let dist_sq = dr.pow(2) + dg.pow(2) + db.pow(2);
+
+                if dist_sq < leading_color.0 {
+                    leading_color = (dist_sq, c);
+                }
+
+                if c == Color::Black || c == Color::White {
+                    target_color.0 += r >> 2;
+                    target_color.1 += g >> 2;
+                    target_color.2 += b >> 2;
+                }
+            }
+
+            let error_color = (target_color.0 - color.0) + (target_color.1 - color.1) + (target_color.2 - color.2);
+
+            (leading_color.1, error_color)
+        };
 
         Pipeline::resolve(p)
     }
 
-    pub fn fw(&mut self) {
+    pub fn follow_line<M, I>(&mut self, mut p: Pipeline<M>) -> Pipeline<(MoveFollowLine, M)>
+    where
+        M: NotIn<MoveFollowLine> + Contains<MoveSensors, I>,
+    {
+        if p.state.movement_status != BotMovementStatus::PathFollow {
+            return Pipeline::resolve(p);
+        }
+
+        self.follow_line_action();
+
+        if self.color.0 == Color::Red || self.color.0 == Color::Blue {
+            self.motors.set_speed(0, MotorSide::Both);
+            p.state.movement_status = BotMovementStatus::Idle;
+        }
+
+        Pipeline::resolve(p)
+    }
+
+    pub fn follow_line_action(&mut self) {
         let (r, g, b) = self.sensor.read_rgb();
         let istwert = r + g + b;
         const SOLLWERT: i32 = 463; //(fake) L von Kante ((Weiß_L + Schwarz_L) /2)
-        let error = istwert - SOLLWERT; //error soll null werden, damit pid 0° wird | linksbündig [-359, 359] [Schwarz, Weiß]
+        let error = -(SOLLWERT - istwert); //error soll null werden, damit pid 0° wird | linksbündig [-359, 359] [Schwarz, Weiß]
+        // println!("{}", error);
+        // let error = self.color.1;
 
-        let k_p: i32 = 9; // 0,03515625 (bei >> 8)
-        let k_i: i32 = 367; //0,000349 (bei >> 20)
-        let k_d: i32 = 18; //0,03515625 (bei >> 9)
+        let k_p: i32 = 20;   // 0,03515625 >> 8
+        let k_i: i32 = 367; // 0,000349 >> 20
+        let k_d: i32 = 18;  // 0,03515625 >> 9
 
         let p_term: i32 = (k_p * error) >> 8;
 
@@ -166,9 +213,10 @@ impl Movement {
         self.motors.set_speed(speed_r, MotorSide::Right);
     }
 
-    pub fn scan_nodes<M>(&mut self, p: Pipeline<M>) -> Pipeline<(MoveScanNode, M)>
+    pub fn scan_nodes<M, I>(&mut self, mut p: Pipeline<M>) -> Pipeline<(MoveScanNode, M)>
     where
-        M: NotIn<MoveScanNode>,{
+        M: NotIn<MoveScanNode> + Contains<MoveSensors, I>,
+    {
         if p.state.movement_status != BotMovementStatus::ScanningNode {
             return Pipeline::resolve(p);
         }
@@ -182,14 +230,13 @@ impl Movement {
         let zielstärke_r: i32 = 23; //25 pro 10s | -8%, damit äqui
 
         let node = self.sensor.read_rgb();
-        let node_color: Color;
-        if node.0 > node.1 && node.0 > node.2{
-            node_color = Color::Red;
-        } else if node.1 > node.0 && node.2 > node.0{
-            node_color = Color::Blue;
-        } else{
-            node_color= Color::White;
-        }
+        let node_color: Color = if node.0 > node.1 && node.0 > node.2 {
+            Color::Red
+        } else if node.1 > node.0 && node.2 > node.0 {
+            Color::Blue
+        } else {
+            Color::White
+        };
         //let versetung = versetzung des lichsensors (ich will genau drüber sein)
         //vorwärts um versetzung()
         let lumi: i32 = node.0 + node.1 + node.2;
@@ -200,4 +247,3 @@ impl Movement {
         Pipeline::resolve(p)
     }
 }
-

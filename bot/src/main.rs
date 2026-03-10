@@ -5,7 +5,7 @@ extern crate brain;
 
 use brain::brain_impl::Brain;
 use robolab_bot_base::setup;
-use std::thread;
+use std::time::Instant;
 
 pub fn main() {
     setup::init_logging();
@@ -14,8 +14,14 @@ pub fn main() {
 
     let mut brain = Brain::new();
 
+    let mut t = Instant::now();
     loop {
         brain.update();
-        thread::sleep(brain.get_remaining_time());
+
+        let t_now = Instant::now();
+        let t_sleep = brain.get_remaining_time(t_now - t);
+        std::thread::sleep(t_sleep);
+
+        t = Instant::now();
     }
 }

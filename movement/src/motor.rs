@@ -3,7 +3,7 @@ use ev3dev_lang_rust::motors::{LargeMotor, MotorPort};
 
 const MOTOR_BASE_SPEED: i32 = 300;
 
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum MotorSide {
     Left = 0,
     Right = 1,

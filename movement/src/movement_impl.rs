@@ -142,7 +142,7 @@ impl Movement {
 
         //Integral
         let k_i: i32 = 367; //-0.0014: 2^18 nah an -367
-        
+
         self.error_vec.sum = self.error_vec.sum.saturating_add(error).clamp(-1000, 1000);
         let i: i32 = (k_i * self.error_vec.sum) >> 20;
         println!("I: {i}");

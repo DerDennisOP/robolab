@@ -1,5 +1,8 @@
 use crate::easy_client::EasyMqttClient;
-use bus::bus_enum::{MessageTarget, TargetMessageType};
+use bus::bus_enum::{
+    BotCommunicationStatuses, MessagePath, MessagePathReceived, MessagePlanet, MessageTarget,
+    TargetMessageType,
+};
 use bus::bus_impl::{BusIntent, BusState};
 use bus::cmp::*;
 use bus::markers::{
@@ -65,6 +68,16 @@ pub enum MessageType {
 #[derive(Clone, Debug)]
 pub enum IncomingMessage {
     Path {
+        start_x: i32,
+        start_y: i32,
+        start_direction: i32,
+        end_x: i32,
+        end_y: i32,
+        end_direction: i32,
+        status: String,
+        weight: i32,
+    },
+    PathUnveiled {
         start_x: i32,
         start_y: i32,
         start_direction: i32,
@@ -278,7 +291,9 @@ impl Communication {
         mut p: Pipeline<M>,
     ) -> Pipeline<(CommTargetMessage, M)>
     where
-        M: NotIn<CommTargetMessage> + Contains<CommSendReady, I1> + Contains<CommReceiveMessage, I2>,
+        M: NotIn<CommTargetMessage>
+            + Contains<CommSendReady, I1>
+            + Contains<CommReceiveMessage, I2>,
     {
         if !p.state.communication_status.send_target_message.is_none() {
             return Pipeline::resolve(p);
@@ -330,7 +345,10 @@ impl Communication {
         });
     }
 
-    pub fn send_path_select<M, I1, I2>(&mut self, mut p: Pipeline<M>) -> Pipeline<(CommPathSelect, M)>
+    pub fn send_path_select<M, I1, I2>(
+        &mut self,
+        mut p: Pipeline<M>,
+    ) -> Pipeline<(CommPathSelect, M)>
     where
         M: NotIn<CommPathSelect> + Contains<CommSendReady, I1> + Contains<CommReceiveMessage, I2>,
     {
@@ -425,6 +443,26 @@ impl Communication {
                     .to_string(),
                 weight: payload.get("weight").and_then(|v| v.as_i64()).unwrap_or(-1) as i32,
             }),
+            MessageType::PathUnveiled => Some(IncomingMessage::PathUnveiled {
+                start_x: payload.get("startX").and_then(|v| v.as_i64()).unwrap_or(0) as i32,
+                start_y: payload.get("startY").and_then(|v| v.as_i64()).unwrap_or(0) as i32,
+                start_direction: payload
+                    .get("startDirection")
+                    .and_then(|v| v.as_i64())
+                    .unwrap_or(0) as i32,
+                end_x: payload.get("endX").and_then(|v| v.as_i64()).unwrap_or(0) as i32,
+                end_y: payload.get("endY").and_then(|v| v.as_i64()).unwrap_or(0) as i32,
+                end_direction: payload
+                    .get("endDirection")
+                    .and_then(|v| v.as_i64())
+                    .unwrap_or(0) as i32,
+                status: payload
+                    .get("pathStatus")
+                    .and_then(|v| v.as_str())
+                    .unwrap_or("free")
+                    .to_string(),
+                weight: payload.get("weight").and_then(|v| v.as_i64()).unwrap_or(-1) as i32,
+            }),
             MessageType::Target => Some(IncomingMessage::Target {
                 x: payload.get("targetX").and_then(|v| v.as_i64()).unwrap_or(0) as i32,
                 y: payload.get("targetY").and_then(|v| v.as_i64()).unwrap_or(0) as i32,
@@ -473,7 +511,31 @@ impl Communication {
                 weight,
             } => {
                 println!(
-                    "Gefahrener Pfad: {} {} {} {} {} {} {} {} {}",
+                    "Gefahrener Pfad: {} {} {} {} {} {} {} {}",
+                    start_x, start_y, start_direction, end_x, end_y, end_direction, status, weight
+                );
+                p.state.communication_status.receive_path = Some(MessagePathReceived {
+                    start: (*start_x, *start_y),
+                    start_direction: *start_direction,
+                    end: (*end_x, *end_y),
+                    end_direction: *end_direction,
+                    path_status: status.clone(),
+                    weight: *weight,
+                });
+            }
+            //state
+            IncomingMessage::PathUnveiled {
+                start_x,
+                start_y,
+                start_direction,
+                end_x,
+                end_y,
+                end_direction,
+                status,
+                weight,
+            } => {
+                println!(
+                    "Neuer Pfad: {} {} {} {} {} {} {} {} {}",
                     start_x,
                     start_y,
                     start_direction,
@@ -484,15 +546,27 @@ impl Communication {
                     status,
                     weight
                 );
+                p.state.communication_status.receive_path_unveiled = Some(MessagePathReceived {
+                    start: (*start_x, *start_y),
+                    start_direction: *start_direction,
+                    end: (*end_x, *end_y),
+                    end_direction: *end_direction,
+                    path_status: status.clone(),
+                    weight: *weight,
+                });
             }
+
             //state
             IncomingMessage::Target { x, y } => {
                 println!("Target: {} {}", x, y);
+                p.state.communication_status.receive_target_message = Some({ (*x, *y) });
             }
+
             //intent
             IncomingMessage::PathSelect { start_direction } => {
                 println!("gewählter Pfad: {}", start_direction);
             }
+
             //state
             IncomingMessage::Planet {
                 name,
@@ -501,10 +575,17 @@ impl Communication {
                 orientation,
             } => {
                 println!("Planet: {} {} {} {}", name, start_x, start_y, orientation);
+                p.state.communication_status.receive_planet = Some(MessagePlanet {
+                    name: name.clone(),
+                    start: (*start_x, *start_y),
+                    orientation: *orientation,
+                });
             }
+
             //state + intent
             IncomingMessage::Done { message } => {
                 println!("Server sagt Done: {}", message);
+                p.state.communication_status.receive_done = true;
             }
         }
     }

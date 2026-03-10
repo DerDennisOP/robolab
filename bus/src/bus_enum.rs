@@ -19,13 +19,30 @@ pub enum BotMovementStatus {
     ScanningNode,
 }
 
-#[derive(Default, Clone, Copy)]
+#[derive(Default, Clone)]
+pub struct MessagePlanet {
+    pub name: String,
+    pub start: (i32, i32),
+    pub orientation: i32,
+}
+
+#[derive(Default, Clone)]
 pub struct MessagePath {
     pub start: (i32, i32),
     pub start_direction: i32,
     pub end: (i32, i32),
     pub end_direction: i32,
-    pub path_status: i32,
+    pub path_status: String,
+}
+
+#[derive(Default, Clone)]
+pub struct MessagePathReceived {
+    pub start: (i32, i32),
+    pub start_direction: i32,
+    pub end: (i32, i32),
+    pub end_direction: i32,
+    pub path_status: String,
+    pub weight: i32,
 }
 
 #[derive(Default, Clone, Copy)]
@@ -54,4 +71,11 @@ pub struct BotCommunicationStatuses {
     pub send_target_message: Option<MessageTarget>,
     pub send_test_planet: bool,
     pub receive_message: bool,
+
+    pub receive_path: Option<MessagePathReceived>,
+    pub receive_path_unveiled: Option<MessagePathReceived>,
+    pub receive_path_select: Option<MessagePathSelect>,
+    pub receive_target_message: Option<(i32, i32)>,
+    pub receive_planet: Option<MessagePlanet>,
+    pub receive_done: bool,
 }

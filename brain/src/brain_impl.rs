@@ -41,6 +41,8 @@ impl Brain {
         state.communication_status.send_ready = true;
         state.communication_status.send_test_planet = true;
 
+        state.planet_name = "Mebi".to_string();
+
         Self {
             last_t: time::Instant::now(),
             state,
@@ -73,6 +75,7 @@ impl Brain {
     pub fn update(&mut self) {
         let pipe = Pipeline::start(self.state.clone());
         let pipe = self.c.receive_and_handle(pipe);
+        let pipe = self.c.test_planet(pipe);
         let pipe = self.c.send_ready(pipe);
         let pipe = self.c.send_path(pipe);
         let pipe = self.c.send_path_select(pipe);

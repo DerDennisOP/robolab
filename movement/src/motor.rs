@@ -1,6 +1,8 @@
 #[cfg(feature = "hardware")]
 use ev3dev_lang_rust::motors::{LargeMotor, MotorPort};
 
+const MOTOR_BASE_SPEED: i32 = 300;
+
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum MotorSide {
     Left = 0,
@@ -54,8 +56,8 @@ impl BotMotor for Motors {
             .set_stop_action(LargeMotor::STOP_ACTION_BRAKE)
             .unwrap();
 
-        self.motor_left.set_speed_sp(300).unwrap();
-        self.motor_right.set_speed_sp(300).unwrap();
+        self.motor_left.set_speed_sp(MOTOR_BASE_SPEED).unwrap();
+        self.motor_right.set_speed_sp(MOTOR_BASE_SPEED).unwrap();
 
         self.motor_left.run_direct().unwrap();
         self.motor_right.run_direct().unwrap();
@@ -136,7 +138,7 @@ impl BotMotor for MockMotors {
     }
 
     fn set_speed(&mut self, speed: i32, side: MotorSide) {
-        let speed = speed.clamp(-100, 100);
+        let speed = speed.clamp(-100, 100) * MOTOR_BASE_SPEED / 1050;
 
         if side == MotorSide::Left || side == MotorSide::Both {
             self.motor_left = speed;

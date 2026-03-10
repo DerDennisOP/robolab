@@ -2,12 +2,27 @@ use crate::mockmap_impl::{MockMap, NODE_SIZE, PATH_WIDTH};
 use crate::mockmap_parser::MockMapNodeVec;
 use ::rand::rng;
 use brain::brain_impl::{Brain, INTERVAL_FREQ};
+use lazy_static::lazy_static;
 use macroquad::prelude::*;
 use movement::sensors::Color;
 use rand_distr::{Distribution, Normal};
 use robolab_bot_base::planet::Direction;
+use std::collections::HashMap;
 use std::f32::consts::PI;
 use std::time;
+
+const PATH_GRADIENT: f32 = 1.;
+
+lazy_static! {
+    static ref PATH_MEAN_COLORS: HashMap<Color, (i32, i32, i32)> = {
+        let mut m = HashMap::new();
+        m.insert(Color::Black, (30, 57, 16));
+        m.insert(Color::White, (257, 377, 192));
+        m.insert(Color::Red, (173, 59, 21));
+        m.insert(Color::Blue, (36, 133, 82));
+        m
+    };
+}
 
 const BOT_WIDTH: f32 = 131.;
 const BOT_HEIGHT: f32 = 150.;
@@ -34,7 +49,7 @@ pub(super) struct Mock {
     simulation_step: u64,
     bot_unresponsive: u64,
     last_laser: Option<(f32, f32)>,
-    last_laser_color: Option<Color>,
+    last_laser_color: Option<(i32, i32, i32)>,
     is_crashed: bool,
 }
 
@@ -88,7 +103,7 @@ impl Mock {
         laser
     }
 
-    fn get_laser_on_node(&mut self) -> Option<Color> {
+    fn get_laser_on_node(&mut self) -> Option<(i32, i32, i32)> {
         let (px, py) = self.get_laser();
         let max_dist = NODE_SIZE / 2.;
 
@@ -99,16 +114,26 @@ impl Mock {
             let dy = (y - py).abs();
 
             if dx <= max_dist && dy <= max_dist {
-                return Some(node.1.clone());
+                return Some(PATH_MEAN_COLORS[&node.1.clone()]);
             }
         }
 
         None
     }
 
-    fn is_laser_on_edge(&mut self) -> bool {
+    fn get_laser_path_color(&mut self) -> (i32, i32, i32) {
         let r_sq = PATH_WIDTH * PATH_WIDTH;
         let (px, py) = self.get_laser();
+
+        let c1 = PATH_MEAN_COLORS[&Color::Black];
+        let c2 = PATH_MEAN_COLORS[&Color::White];
+
+        let calc_c = |t: f32| -> (i32, i32, i32) {
+            let lerp = |a: i32, b: i32| -> i32 {
+                ((a as f32 * (1.0 - t)) + (b as f32 * t)).round() as i32
+            };
+            (lerp(c1.0, c2.0), lerp(c1.1, c2.1), lerp(c1.2, c2.2))
+        };
 
         for edge in self.map.edges.iter() {
             for window in edge.windows(2) {
@@ -117,35 +142,30 @@ impl Mock {
 
                 let dx = x2 - x1;
                 let dy = y2 - y1;
-
                 let l2 = dx * dx + dy * dy;
-                if l2 == 0.0 {
-                    let dist_sq = (px - x1).powi(2) + (py - y1).powi(2);
-                    if dist_sq <= r_sq {
-                        return true;
-                    }
 
-                    continue;
-                }
+                let dist_sq = if l2 == 0.0 {
+                    (px - x1).powi(2) + (py - y1).powi(2)
+                } else {
+                    let t = ((px - x1) * dx + (py - y1) * dy) / l2;
+                    let t_clamped = t.clamp(0.0, 1.0);
+                    let closest_x = x1 + t_clamped * dx;
+                    let closest_y = y1 + t_clamped * dy;
+                    (px - closest_x).powi(2) + (py - closest_y).powi(2)
+                };
 
-                let t = ((px - x1) * dx + (py - y1) * dy) / l2;
-                let t_clamped = t.clamp(0.0, 1.0);
-
-                let closest_x = x1 + t_clamped * dx;
-                let closest_y = y1 + t_clamped * dy;
-
-                let dist_sq = (px - closest_x).powi(2) + (py - closest_y).powi(2);
-
-                if dist_sq <= r_sq {
-                    return true;
+                let dist = dist_sq.sqrt();
+                if dist <= (PATH_WIDTH + PATH_GRADIENT) {
+                    let dist_grad = ((dist - PATH_WIDTH) / PATH_GRADIENT).clamp(0.0, 1.0);
+                    return calc_c(dist_grad);
                 }
             }
         }
 
-        false
+        (c2.0 as i32, c2.1 as i32, c2.2 as i32)
     }
 
-    pub fn get_laser_color(&mut self) -> Color {
+    pub fn get_laser_color(&mut self) -> (i32, i32, i32) {
         if let Some(laser_color) = self.last_laser_color.clone() {
             return laser_color;
         }
@@ -153,13 +173,13 @@ impl Mock {
         let color = if let Some(node_color) = self.get_laser_on_node() {
             node_color
         } else {
-            match self.is_laser_on_edge() {
-                true => Color::Black,
-                false => Color::White,
-            }
+            self.get_laser_path_color()
         };
 
-        self.last_laser_color = Some(color.clone());
+        self.last_laser_color = Some(Self::rng_normal_rgb(
+            color.clone(),
+            5. + (30. * self.get_mock_dt()),
+        ));
         color
     }
 
@@ -203,12 +223,7 @@ impl Mock {
     }
 
     fn mock_sensors(&mut self) {
-        let laser_rgb = match self.get_laser_color() {
-            Color::Black => Self::rng_normal_rgb((30, 57, 16), 10.),
-            Color::White => Self::rng_normal_rgb((257, 377, 192), 10.),
-            Color::Red => Self::rng_normal_rgb((173, 59, 21), 10.),
-            Color::Blue => Self::rng_normal_rgb((36, 133, 82), 10.),
-        };
+        let laser_rgb = self.get_laser_color();
 
         let mut orientation = (self.bot_position.1 * (PI / 180.)).round() as i32;
         orientation += (self.get_mock_dt() * 30.).round() as i32;
@@ -321,6 +336,22 @@ impl Mock {
         draw_circle(size_factor * laser.0, size_factor * laser.1, 3., RED);
     }
 
+    pub fn render_sensors(&mut self, size_factor: f32) {
+        let laser_color = self.get_laser_color();
+
+        draw_circle(
+            size_factor * 200.,
+            size_factor * 200.,
+            size_factor * 100.,
+            macroquad::color::Color {
+                r: (laser_color.0 as f32 / 500.),
+                g: (laser_color.1 as f32 / 500.),
+                b: (laser_color.1 as f32 / 500.),
+                a: 1.,
+            },
+        )
+    }
+
     pub fn check_crashed(&mut self) -> bool {
         if self.is_crashed {
             return true;
@@ -380,6 +411,7 @@ impl Mock {
 
         self.map.render();
         self.render_bot(size_factor);
+        self.render_sensors(size_factor);
     }
 
     pub fn invalidate(&mut self) {

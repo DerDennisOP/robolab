@@ -10,6 +10,7 @@ license.workspace = true
 rand = "0.10"
 rand_distr = "0.6"
 macroquad = "0.4"
+lazy_static = "1.5"
 movement = { path = '../movement', default-features = false }
 brain = { path = '../brain', default-features = false }
 communication.workspace = true

@@ -6,7 +6,7 @@ use ev3dev_lang_rust::sensors::{ColorSensor, GyroSensor, UltrasonicSensor};
 
 use std::time::Duration;
 
-#[derive(Default, Debug, Clone, PartialEq, Eq)]
+#[derive(Default, Debug, Clone, Hash, PartialEq, Eq)]
 pub enum Color {
     Black = 0,
     #[default]

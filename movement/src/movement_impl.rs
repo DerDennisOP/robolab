@@ -27,7 +27,6 @@ use std::fs::File;
 use std::io::Write;
 
 use std::io;
-use std::ptr;
 
 #[cfg(feature = "hardware")]
 type BotMotors = Motors;
@@ -96,6 +95,7 @@ impl Movement {
             error_vec,
         }
     }
+
     pub fn write(&mut self) {
         //schreibt nicht einsehbare .txt auf den bot
         println!("Welche farbe kalibrieren? [rot, blau, schwarz, weiss]: ");
@@ -109,11 +109,12 @@ impl Movement {
         for _ in 1..=100 {
             let rgb: (i32, i32, i32) = self.sensor.read_rgb();
             let rgb_str = format!("{} {} {}\n", rgb.0, rgb.1, rgb.2);
-            file.write_all(rgb_str.as_bytes());
+            file.write_all(rgb_str.as_bytes()).unwrap();
 
             thread::sleep(Duration::from_millis(200));
         }
     }
+
     pub fn follow_line<M>(&mut self, p: Pipeline<M>) -> Pipeline<(MoveFollowLine, M)>
     where
         M: NotIn<MoveFollowLine>,
@@ -170,6 +171,7 @@ impl Movement {
     pub fn get_orientation(&mut self) -> i32 {
         self.sensor.read_orientation()
     }
+
     pub fn scan_nodes(&mut self) {
         //lumi >= 200 && lumi <= 300
         let mut zielstärke_l: i32 = 25; //23 pro 10s | 8% schlechter (realität)

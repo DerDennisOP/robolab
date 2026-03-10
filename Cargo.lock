@@ -354,9 +354,9 @@ checksum = "877a4ace8713b0bcf2a4e7eec82529c029f1d0619886d18145fea96c3ffe5c0f"
 
 [[package]]
 name = "ev3dev-lang-rust"
-version = "0.15.1"
+version = "0.15.3"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "57fea16fae290ee547c1ac50d156fa2e47d18731d42b72d80dd75a30d584cb1b"
+checksum = "22eca2e26b55e8cc89e2f07d1f55d68a264baad3c026d583d4d5f47d0efc1b5a"
 dependencies = [
  "ev3dev-lang-rust-derive",
  "libc",
@@ -992,7 +992,7 @@ dependencies = [
 [[package]]
 name = "robolab-bot-base"
 version = "0.6.0"
-source = "git+ssh://git@se-gitlab.inf.tu-dresden.de/robolab-public/bot-base.git?branch=main#9500cb3f990d0f0016426bb3131ce592f636ac88"
+source = "git+ssh://git@se-gitlab.inf.tu-dresden.de/robolab-public/bot-base.git?branch=main#5175eebc13dff4db869e7e63aa35cb751ad6cb7d"
 dependencies = [
  "robolab-bot-base-macros",
  "rumqttc",
@@ -1002,7 +1002,7 @@ dependencies = [
 [[package]]
 name = "robolab-bot-base-macros"
 version = "0.6.0"
-source = "git+ssh://git@se-gitlab.inf.tu-dresden.de/robolab-public/bot-base.git?branch=main#9500cb3f990d0f0016426bb3131ce592f636ac88"
+source = "git+ssh://git@se-gitlab.inf.tu-dresden.de/robolab-public/bot-base.git?branch=main#5175eebc13dff4db869e7e63aa35cb751ad6cb7d"
 
 [[package]]
 name = "rstest"

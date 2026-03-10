@@ -39,12 +39,6 @@ type BotMotors = MockMotors;
 #[cfg(not(feature = "hardware"))]
 type BotSensors = MockSensor;
 
-enum TurnDirection {
-    Left = 0,
-    Right = 1,
-    Center = 2,
-}
-
 #[derive(Debug, Clone)]
 struct ErrorVec {
     last_error: i32,
@@ -90,7 +84,7 @@ impl Movement {
         let mut sensor = Box::new(BotSensors::new());
         sensor.setup();
 
-        let mut error_vec = ErrorVec {
+        let error_vec = ErrorVec {
             last_error: 0,
             sum: 0,
         };
@@ -133,29 +127,40 @@ impl Movement {
         let untergrund_rgb = self.sensor.read_rgb();
         let istwert = untergrund_rgb.0 + untergrund_rgb.1 + untergrund_rgb.2;
         let sollwert = 463; //(fake) L von Kante ((Weiß_L + Schwarz_L) /2)
-
-        let error = sollwert - istwert; //error soll null werden, damit pid 0° wird | linksbündig [-359, 359]
-        //        println!("Error: {error}");
-        let zielstärke_l: i32 = 25; //23 pro 10s | 8% schlechter
-        let zielstärke_r: i32 = 23; //25 pro 10s | -8%, damit äqui
-
-        let K_d: i32;
+        let error = istwert - sollwert; //error soll null werden, damit pid 0° wird | linksbündig [-359, 359] [Schwarz, Weiß]
+        println!("Error: {error}");
+        if error < 0{
+            println!("Lefthand Turn");
+        } else if error > 0{
+            println!("Righthand Turn");
+        };
 
         //Proportional
-        let K_p: i32 = -17; //m - in y = mx | (change in y)/(change in x) = (change in turnmodus?)/(change in error) | um 8 >> (-0.07)
-        let p: i32 = (K_p * error) >> 8;
+        let k_p: i32 = 18; //m - in y = mx | (change in y)/(change in x) = (change in turnmodus?)/(change in error) | um 8 >> (-0.07) | mby 0.28 für 18 >> 6
+        let p: i32 = (k_p * error) >> 8;
         println!("P: {p}");
 
         //Integral
-        let K_i: i32 = -367; //-0.0014: 2^18 nah an -367
-        
+        let k_i: i32 = 367; //-0.0014: 2^18 nah an -367
+        let i: i32 = (k_i * self.error_vec.sum) >> 3;
+        println!("I: {i}");
 
-        let i: i32 = (K_i * self.error_vec.sum) >> 18;
+        //Derivitave
+        let k_d: i32 = 18;
+        let d: i32 = (k_d * (error - self.error_vec.last_error)) >> 8;
+        println!("D: {d}");
 
         //let pid = K_p * error + K_i * sum(vec(error_n-1, error_n-2, ...)) + K_d *
-        let deg = p + i;
+        let deg = p + i + d;
+        println!("degree: {deg}");
+
+        let zielstärke_l: i32 = 25; //23 pro 10s | 8% schlechter
+        let zielstärke_r: i32 = 23; //25 pro 10s | -8%, damit äqui
         let speed_l: i32 = zielstärke_l + deg;
         let speed_r: i32 = zielstärke_r - deg;
+        println!("speed_l: {speed_l}");
+        println!("speed_r: {speed_r}");
+
         self.motors.set_speed(speed_l, MotorSide::Left);
         self.motors.set_speed(speed_r, MotorSide::Right);
     }
@@ -163,5 +168,22 @@ impl Movement {
     pub fn get_orientation(&mut self) -> i32 {
         self.sensor.read_orientation()
     }
-    pub fn scan_nodes() {}
+    pub fn scan_nodes(&mut self) {
+        let zielstärke_l: i32 = 25; //23 pro 10s | 8% schlechter
+        let zielstärke_r: i32 = 23; //25 pro 10s | -8%, damit äqui
+
+        let node = self.sensor.read_rgb();
+        /*if node.0 > node.1 && node.0 > node.2{
+            todo!("Rot")
+        } else if node.1 > node.0 && node.2 > node.0{
+            todo!("Blau")
+        } */
+       //let versetung = versetzung des lichsensors (ich will genau drüber sein)
+       //vorwärts um versetzung()
+        let lumi:i32 = node.0 + node.1 + node.2;
+        while lumi <= 200 && lumi >= 300{
+            //Solange kein node da ist
+            
+        } 
+    }
 }

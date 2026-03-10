@@ -172,6 +172,8 @@ impl Movement {
         if p.state.movement_status != BotMovementStatus::ScanningNode {
             return Pipeline::resolve(p);
         }
+
+        //p.state.
         //sensorik gyro auslesen
         let ori = self.sensor.read_orientation();
         println!("Orientation: {ori}");
@@ -192,6 +194,9 @@ impl Movement {
         //vorwärts um versetzung()
         let lumi: i32 = node.0 + node.1 + node.2;
         //Solange kein node da ist
+
+        p.intent.direction.north = true;
+
         Pipeline::resolve(p)
     }
 }

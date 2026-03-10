@@ -1,4 +1,6 @@
 use crate::bus_enum::*;
+use robolab_bot_base::planet::Direction;
+use std::collections::HashSet;
 
 #[derive(Default, Clone)]
 pub struct BusState {
@@ -13,11 +15,17 @@ impl BusState {
     }
 }
 
+#[derive(Clone, Copy, Default, Debug)]
+pub struct DirectionIntent {
+    pub north: bool,
+    pub east: bool,
+    pub south: bool,
+    pub west: bool,
+}
+
 #[derive(Clone, Copy, Default)]
 pub struct BusIntent {
-    direction: f32,
-    speed: f32,
-    priority: BusPriority,
+    pub direction: DirectionIntent,
 }
 
 impl BusIntent {

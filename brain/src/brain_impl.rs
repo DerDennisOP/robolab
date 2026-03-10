@@ -20,6 +20,7 @@ pub struct Brain {
     pub m: Movement,
     pub c: Communication,
     pub p: Planet,
+    first: i32
 }
 
 impl Default for Brain {
@@ -50,6 +51,7 @@ impl Brain {
             m,
             c,
             p,
+            first: 0,
         }
     }
 
@@ -74,6 +76,15 @@ impl Brain {
     }
 
     pub fn update(&mut self) {
+        self.first += 1;
+        if self.first < 60 {
+            self.m.motors.set_speed(100, movement::motor::MotorSide::Both);
+            return
+        } else if self.first == 60{
+            self.m.motors.set_speed(0, movement::motor::MotorSide::Both);
+            return
+        }
+
         let pipe = Pipeline::start(self.state.clone());
         //let pipe = self.c.receive_and_handle(pipe);
         //let pipe = self.p.update(pipe);

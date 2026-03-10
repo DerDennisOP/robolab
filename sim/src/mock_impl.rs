@@ -227,7 +227,7 @@ impl Mock {
     fn mock_sensors(&mut self) {
         let laser_rgb = self.get_laser_color();
 
-        let mut orientation = (self.bot_position.1 * (PI / 180.)).round() as i32;
+        let mut orientation = (self.bot_position.1 * (PI / 1.8)).round() as i32;
         orientation += (self.get_mock_dt() * 30.).round() as i32;
 
         let distance = self.simulate_ray_length();

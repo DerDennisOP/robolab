@@ -129,9 +129,9 @@ impl Movement {
         let sollwert = 463; //(fake) L von Kante ((Weiß_L + Schwarz_L) /2)
         let error = istwert - sollwert; //error soll null werden, damit pid 0° wird | linksbündig [-359, 359] [Schwarz, Weiß]
         println!("Error: {error}");
-        if error < 0{
+        if error < 0 {
             println!("Lefthand Turn");
-        } else if error > 0{
+        } else if error > 0 {
             println!("Righthand Turn");
         };
 
@@ -142,12 +142,14 @@ impl Movement {
 
         //Integral
         let k_i: i32 = 367; //-0.0014: 2^18 nah an -367
-        let i: i32 = (k_i * self.error_vec.sum) >> 3;
+        self.error_vec.sum += error;
+        let i: i32 = (k_i * self.error_vec.sum) >> 20;
         println!("I: {i}");
 
         //Derivitave
         let k_d: i32 = 18;
         let d: i32 = (k_d * (error - self.error_vec.last_error)) >> 8;
+        self.error_vec.last_error = error;
         println!("D: {d}");
 
         //let pid = K_p * error + K_i * sum(vec(error_n-1, error_n-2, ...)) + K_d *
@@ -169,8 +171,9 @@ impl Movement {
         self.sensor.read_orientation()
     }
     pub fn scan_nodes(&mut self) {
-        let zielstärke_l: i32 = 25; //23 pro 10s | 8% schlechter
-        let zielstärke_r: i32 = 23; //25 pro 10s | -8%, damit äqui
+        //lumi >= 200 && lumi <= 300
+        let mut zielstärke_l: i32 = 25; //23 pro 10s | 8% schlechter (realität)
+        let mut zielstärke_r: i32 = 23; //25 pro 10s | -8%, damit äqui
 
         let node = self.sensor.read_rgb();
         /*if node.0 > node.1 && node.0 > node.2{
@@ -178,12 +181,9 @@ impl Movement {
         } else if node.1 > node.0 && node.2 > node.0{
             todo!("Blau")
         } */
-       //let versetung = versetzung des lichsensors (ich will genau drüber sein)
-       //vorwärts um versetzung()
-        let lumi:i32 = node.0 + node.1 + node.2;
-        while lumi <= 200 && lumi >= 300{
-            //Solange kein node da ist
-            
-        } 
+        //let versetung = versetzung des lichsensors (ich will genau drüber sein)
+        //vorwärts um versetzung()
+        let lumi: i32 = node.0 + node.1 + node.2;
+        //Solange kein node da ist
     }
 }

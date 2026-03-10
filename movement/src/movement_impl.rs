@@ -128,7 +128,7 @@ impl Movement {
     where
         M: NotIn<MoveFollowLine>,
     {
-        if p.state.movement_status != BotMovementStatus::PathFollow{
+        if p.state.movement_status != BotMovementStatus::PathFollow {
             return Pipeline::resolve(p);
         }
         self.fw(); //irgendwann da reinpasten
@@ -147,7 +147,7 @@ impl Movement {
         let k_d: i32 = 18; //0,03515625 (bei >> 9)
 
         let p_term: i32 = (k_p * error) >> 8;
-        
+
         self.error_vec.sum = self.error_vec.sum.saturating_add(error).clamp(-1000, 1000);
         let i_term: i32 = (k_i * self.error_vec.sum) >> 20;
 
@@ -159,8 +159,8 @@ impl Movement {
         let richtstärke_l: i32 = 37; //23 pro 10s | 8% schlechter
         let richtstärke_r: i32 = 34; //25 pro 10s | -8%, damit äqui
 
-        let speed_l: i32 = richtstärke_l + deg;
-        let speed_r: i32 = richtstärke_r - deg;
+        let speed_l: i32 = richtstärke_l.saturating_add(deg);
+        let speed_r: i32 = richtstärke_r.saturating_sub(deg);
 
         self.motors.set_speed(speed_l, MotorSide::Left);
         self.motors.set_speed(speed_r, MotorSide::Right);
@@ -169,13 +169,13 @@ impl Movement {
     pub fn scan_nodes<M>(&mut self, p: Pipeline<M>) -> Pipeline<(MoveScanNode, M)>
     where
         M: NotIn<MoveScanNode>,{
-        if p.state.movement_status != BotMovementStatus::ScanningNode{
+        if p.state.movement_status != BotMovementStatus::ScanningNode {
             return Pipeline::resolve(p);
         }
         //sensorik gyro auslesen
         let ori = self.sensor.read_orientation();
         println!("Orientation: {ori}");
-        
+
         let zielstärke_l: i32 = 25; //23 pro 10s | 8% schlechter (realität)
         let zielstärke_r: i32 = 23; //25 pro 10s | -8%, damit äqui
 

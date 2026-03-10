@@ -33,12 +33,12 @@ const BOT_WHEEL_AXIS: f32 = 95.;
 
 const BOT_WHEEL_RPM_MAX: f32 = 138. * 5.;
 const BOT_WHEEL_RPM_MAX_OFFSET: f32 = 6. * 5.;
-const BOT_WHEEL_CURVATURE_A: f32 = 0.4;
-const BOT_WHEEL_CURVATURE_B: f32 = 0.5;
+const BOT_WHEEL_CURVATURE: f32 = 0.6;
+const BOT_WHEEL_CUTOFF: f32 = 0.05;
 const BOT_ACCEL_TIME_CONSTANT: f32 = 0.2; // 1.4s till 90% of max speed: -1.4 / ln(1 - 0.9)
 const BOT_DEACEEL_TIME_CONSTANT: f32 = 0.1;
 
-pub(super) const SIMULATION_STEP_DURATION: time::Duration = time::Duration::from_millis(10);
+pub(super) const SIMULATION_STEP_DURATION: time::Duration = time::Duration::from_millis(1);
 const SIMULATION_TIMEOUT: f32 = 600.0;
 
 pub(super) type BotPosition = ((f32, f32), f32);
@@ -249,12 +249,28 @@ impl Mock {
         let dt = SIMULATION_STEP_DURATION.as_secs_f32();
         let battery_factor = self.mock_battery() as f32 / 8000.;
         let speed_curve = |x: f32| -> f32 {
-            (1. - (BOT_WHEEL_CURVATURE_A / (x + BOT_WHEEL_CURVATURE_B))) * battery_factor
+            let mut neg = false;
+
+            if x < 0. {
+                neg = true;
+            }
+
+            let mut curve = x.abs().powf(1. - BOT_WHEEL_CURVATURE) * battery_factor;
+
+            if curve <= BOT_WHEEL_CUTOFF {
+                return 0.
+            }
+
+            if neg {
+                curve = -curve;
+            }
+
+            curve
         };
 
         let (target_rp_raw, target_lp_raw) = self.bot.m.motors.get_speed();
-        let target_lp = speed_curve((target_lp_raw as f32 / 100.).clamp(-1., 1.)).clamp(-1., 1.);
-        let target_rp = speed_curve((target_rp_raw as f32 / 100.).clamp(-1., 1.)).clamp(-1., 1.);
+        let target_lp = speed_curve(target_lp_raw.clamp(-100, 100) as f32 / 100.).clamp(-1., 1.);
+        let target_rp = speed_curve(target_rp_raw.clamp(-100, 100) as f32 / 100.).clamp(-1., 1.);
 
         let max_v_base = (2. * std::f32::consts::PI * BOT_WHEEL_RADIUS) / 60.;
 

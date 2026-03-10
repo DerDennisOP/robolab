@@ -12,7 +12,7 @@ use movement::movement_impl::Movement;
 use planet::planet_impl::Planet;
 use std::time;
 
-pub const INTERVAL_FREQ: time::Duration = time::Duration::from_millis(50);
+pub const INTERVAL_FREQ: time::Duration = time::Duration::from_millis(5);
 
 pub struct Brain {
     pub last_t: time::Instant,
@@ -40,6 +40,7 @@ impl Brain {
         let mut state = BusState::default();
         state.communication_status.send_ready = true;
         state.communication_status.send_test_planet = true;
+        state.movement_status = bus::bus_enum::BotMovementStatus::ScanningNode;
 
         state.planet_name = "Mebi".to_string();
 

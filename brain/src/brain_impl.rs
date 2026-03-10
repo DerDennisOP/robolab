@@ -81,7 +81,11 @@ impl Brain {
         //let pipe = self.c.send_path(pipe);
         //let pipe = self.c.send_path_select(pipe);
         let pipe = self.m.follow_line(pipe);
+<<<<<<< Updated upstream
         let pipe = self.m.scan_nodes(pipe);
+=======
+
+>>>>>>> Stashed changes
         let pipe = self.execute(pipe);
         self.state = pipe.state;
     }

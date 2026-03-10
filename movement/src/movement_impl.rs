@@ -137,10 +137,48 @@ impl Movement {
     }
 
     pub fn fw(&mut self) {
+<<<<<<< Updated upstream
         //sensorik gyro auslesen
         let ori = self.sensor.read_orientation();
         println!("Orientation: {ori}");
 
+=======
+        let untergrund_rgb = self.sensor.read_rgb();
+        let istwert = untergrund_rgb.0 + untergrund_rgb.1 + untergrund_rgb.2;
+        let sollwert = 463; //(fake) L von Kante ((Weiß_L + Schwarz_L) /2)
+        let error = istwert - sollwert; //error soll null werden, damit pid 0° wird | linksbündig [-359, 359] [Schwarz, Weiß]
+
+        //Proportional
+        let k_p: i32 = 9; //m - in y = mx | (change in y)/(change in x) = (change in turnmodus?)/(change in error) | um 8 >> (-0.07) | mby 0.28 für 18 >> 6
+        let p: i32 = (k_p * error) >> 8;
+        println!("P: {p}");
+
+        //Integral
+        let k_i: i32 = 367; //-0.0014: 2^18 nah an -367
+        self.error_vec.sum = self.error_vec.sum.saturating_add(error).clamp(-1000, 1000);
+        let i: i32 = (k_i * self.error_vec.sum) >> 20;
+        println!("I: {i}");
+
+        //Derivitave
+        let k_d: i32 = 18;
+        let d: i32 = (k_d * (error - self.error_vec.last_error)) >> 9;
+        self.error_vec.last_error = error;
+        println!("D: {d}");
+
+        //let pid = K_p * error + K_i * sum(vec(error_n-1, error_n-2, ...)) + K_d *
+        let deg = p + i + d;
+
+        let zielstärke_l: i32 = 37; //23 pro 10s | 8% schlechter
+        let zielstärke_r: i32 = 34; //25 pro 10s | -8%, damit äqui
+        let speed_l: i32 = zielstärke_l + deg;
+        let speed_r: i32 = zielstärke_r - deg;
+
+        self.motors.set_speed(speed_l, MotorSide::Left);
+        self.motors.set_speed(speed_r, MotorSide::Right);
+    }
+
+    pub fn fw2(&mut self) {
+>>>>>>> Stashed changes
         let (r, g, b) = self.sensor.read_rgb();
         let istwert = r + g + b;
         const SOLLWERT: i32 = 463; //(fake) L von Kante ((Weiß_L + Schwarz_L) /2)
@@ -170,6 +208,7 @@ impl Movement {
         self.motors.set_speed(speed_r, MotorSide::Right);
     }
 
+<<<<<<< Updated upstream
     pub fn scan_nodes<M>(&mut self, p: Pipeline<M>) -> Pipeline<(MoveScanNode, M)>
     where
         M: NotIn<MoveScanNode>,{
@@ -178,6 +217,20 @@ impl Movement {
         }
         let zielstärke_l: i32 = 25; //23 pro 10s | 8% schlechter (realität)
         let zielstärke_r: i32 = 23; //25 pro 10s | -8%, damit äqui
+=======
+    pub fn get_orientation(&mut self) -> i32 {
+        self.sensor.read_orientation()
+    }
+
+    pub fn scan_nodes<M>(&mut self, p: Pipeline<M>) -> Pipeline<(MoveScanNode, M)>
+    where
+        M: NotIn<MoveScanNode>,
+        if p.state.movement_state != BotMovementStatus::ScanningNode{
+            return Pipeline::resolve(p);
+        }
+        let mut zielstärke_l: i32 = 25; //23 pro 10s | 8% schlechter (realität)
+        let mut zielstärke_r: i32 = 23; //25 pro 10s | -8%, damit äqui
+>>>>>>> Stashed changes
 
         let node = self.sensor.read_rgb();
         let node_color: Color;
@@ -194,5 +247,8 @@ impl Movement {
         //Solange kein node da ist
         Pipeline::resolve(p)
     }
+<<<<<<< Updated upstream
 }
 
+=======
+>>>>>>> Stashed changes

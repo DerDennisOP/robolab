@@ -2,8 +2,11 @@ use robolab_bot_base::RlPlanet;
 use robolab_bot_base::planet::{BotPlanet, Direction, Node, OutgoingPaths, ShortestPath, Weight};
 use std::cmp::Ordering;
 use std::collections::{BinaryHeap, HashMap};
-#[allow(unused_imports)]
-use tracing::{debug, error, info, trace, warn};
+use bus::cmp::*;
+use bus::markers::{
+    MapUpdate, CommReceiveMessage
+};
+use bus::pipeline_impl::Pipeline;
 
 #[derive(Copy, Clone, Eq, PartialEq, Debug)]
 struct DijkstraNode {
@@ -101,6 +104,10 @@ impl Planet {
             }
 
             for (neighbor_pos, weight, direction) in self.get_neighbors(position) {
+                if weight == -1 {
+                    continue;
+                }
+
                 let tentative_cost = current_cost + weight;
                 let best_neighbor_cost = *current_costs.get(&neighbor_pos).unwrap_or(&Weight::MAX);
 
@@ -127,5 +134,12 @@ impl Planet {
                     .collect()
             })
             .unwrap_or_default()
+    }
+
+    pub fn update<M, I>(&mut self, mut p: Pipeline<M>) -> Pipeline<(MapUpdate, M)>
+    where
+        M: NotIn<MapUpdate> + Contains<CommReceiveMessage, I>
+    {
+        Pipeline::resolve(p)
     }
 }

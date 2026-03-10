@@ -85,7 +85,8 @@ fn test_empty_planet() {
 /// Requirement: Minimum distance is three nodes (two paths in list returned)
 #[test]
 fn test_target() {
-    let planet = setup_test_planet();
+    let mut planet = setup_test_planet();
+    planet.add_path(((0, 1), Direction::East), ((2, 2), Direction::East), -1);
 
     let start_node = (0, 0);
     let target_node = (2, 2);

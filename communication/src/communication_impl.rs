@@ -1,18 +1,17 @@
 use crate::easy_client::EasyMqttClient;
 use bus::bus_enum::{
-    BotCommunicationStatuses, MessagePath, MessagePathReceived, MessagePlanet, MessageTarget,
+    MessagePathReceived, MessagePlanet, MessageTarget,
     TargetMessageType,
 };
 use bus::bus_impl::{BusIntent, BusState};
 use bus::cmp::*;
 use bus::markers::{
-    CommPath, CommPathSelect, CommReceiveMessage, CommSendReady, CommTargetMessage, CommTestPlanet,
+    CommPath, CommPathSelect, CommReceiveMessage, CommSendReady, CommTargetMessage, CommTestPlanet, MapUpdate,
 };
-use bus::pipeline_impl::{PipeStep, Pipeline};
+use bus::pipeline_impl::Pipeline;
 use robolab_bot_base::{RlCommunication, communication::BotCommunication};
 use rumqttc as mqtt;
-use rumqttc::{Client, MqttOptions, Publish, QoS};
-use rumqttc::{Event, Incoming, Outgoing};
+use rumqttc::{Publish, QoS};
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 use serde_json::json;
@@ -218,9 +217,9 @@ impl Communication {
         Self { client, connection }
     }
 
-    pub fn test_planet<M>(&mut self, mut p: Pipeline<M>) -> Pipeline<(CommTestPlanet, M)>
+    pub fn test_planet<M, I1, I2>(&mut self, mut p: Pipeline<M>) -> Pipeline<(CommTestPlanet, M)>
     where
-        M: NotIn<CommTestPlanet>,
+        M: NotIn<CommTestPlanet> + Contains<CommReceiveMessage, I1> + Contains<MapUpdate, I2>,
     {
         if !p.state.communication_status.send_test_planet {
             return Pipeline::resolve(p);
@@ -261,13 +260,14 @@ impl Communication {
         Ok(())
     }
 
-    pub fn send_ready<M, I>(&mut self, mut p: Pipeline<M>) -> Pipeline<(CommSendReady, M)>
+    pub fn send_ready<M, I1, I2>(&mut self, mut p: Pipeline<M>) -> Pipeline<(CommSendReady, M)>
     where
-        M: NotIn<CommSendReady> + Contains<CommReceiveMessage, I>,
+        M: NotIn<CommSendReady> + Contains<CommReceiveMessage, I1> + Contains<MapUpdate, I2>,
     {
         if !p.state.communication_status.send_ready {
             return Pipeline::resolve(p);
         }
+
         let message = MessageReady {
             from: "client".into(),
             message_type: MessageType::Ready,
@@ -286,18 +286,19 @@ impl Communication {
         Pipeline::resolve(p)
     }
 
-    pub fn send_target_message<M, I1, I2>(
+    pub fn send_target_message<M, I1, I2, I3>(
         &mut self,
         mut p: Pipeline<M>,
     ) -> Pipeline<(CommTargetMessage, M)>
     where
         M: NotIn<CommTargetMessage>
             + Contains<CommSendReady, I1>
-            + Contains<CommReceiveMessage, I2>,
+            + Contains<CommReceiveMessage, I2> + Contains<MapUpdate, I3>,
     {
-        if !p.state.communication_status.send_target_message.is_none() {
+        if p.state.communication_status.send_target_message.is_none() {
             return Pipeline::resolve(p);
         }
+
         let msg = p
             .state
             .communication_status
@@ -345,16 +346,17 @@ impl Communication {
         });
     }
 
-    pub fn send_path_select<M, I1, I2>(
+    pub fn send_path_select<M, I1, I2, I3>(
         &mut self,
         mut p: Pipeline<M>,
     ) -> Pipeline<(CommPathSelect, M)>
     where
-        M: NotIn<CommPathSelect> + Contains<CommSendReady, I1> + Contains<CommReceiveMessage, I2>,
+        M: NotIn<CommPathSelect> + Contains<CommSendReady, I1> + Contains<CommReceiveMessage, I2> + Contains<MapUpdate, I3>,
     {
         if p.state.communication_status.send_path_select.is_none() {
             return Pipeline::resolve(p);
         }
+
         let send_data = p.state.communication_status.send_path_select.unwrap();
 
         let payload = serde_json::json!({
@@ -382,13 +384,14 @@ impl Communication {
         Pipeline::resolve(p)
     }
 
-    pub fn send_path<M, I1, I2>(&mut self, mut p: Pipeline<M>) -> Pipeline<(CommPath, M)>
+    pub fn send_path<M, I1, I2, I3>(&mut self, mut p: Pipeline<M>) -> Pipeline<(CommPath, M)>
     where
-        M: NotIn<CommPath> + Contains<CommSendReady, I1> + Contains<CommReceiveMessage, I2>,
+        M: NotIn<CommPath> + Contains<CommSendReady, I1> + Contains<CommReceiveMessage, I2> + Contains<MapUpdate, I3>,
     {
         if p.state.communication_status.send_path.is_none() {
             return Pipeline::resolve(p);
         }
+
         let send_data = p.state.communication_status.send_path.unwrap();
 
         let payload = serde_json::json!({
@@ -415,7 +418,6 @@ impl Communication {
             .unwrap();
 
         p.state.communication_status.send_path = None;
-
         Pipeline::resolve(p)
     }
 
@@ -559,7 +561,7 @@ impl Communication {
             //state
             IncomingMessage::Target { x, y } => {
                 println!("Target: {} {}", x, y);
-                p.state.communication_status.receive_target_message = Some({ (*x, *y) });
+                p.state.communication_status.receive_target_message = Some((*x, *y));
             }
 
             //intent
@@ -600,13 +602,11 @@ impl Communication {
             return Pipeline::resolve(p);
         }
 
-        if let Ok(Some(publish)) = self.receive_message(Duration::from_millis(0)) {
-            if let Ok(Some(msg)) = self.parse_message(&publish.topic, &publish.payload) {
-                if let Some(incoming) = self.parse_incoming(&msg) {
-                    self.handle_incoming_message(&incoming, &mut p);
-                    p.state.communication_status.receive_message = false;
-                }
-            }
+        if let Ok(Some(publish)) = self.receive_message(Duration::from_millis(0))
+            && let Ok(Some(msg)) = self.parse_message(&publish.topic, &publish.payload)
+            && let Some(incoming) = self.parse_incoming(&msg) {
+            self.handle_incoming_message(&incoming, &mut p);
+            p.state.communication_status.receive_message = false;
         }
 
         Pipeline::resolve(p)

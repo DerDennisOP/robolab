@@ -25,14 +25,16 @@ lazy_static! {
 }
 
 const BOT_WIDTH: f32 = 131.;
-const BOT_HEIGHT: f32 = 150.;
+const BOT_LENGTH: f32 = 195.;
+const BOT_LASER: f32 = 80.;
 const BOT_WHEEL_RADIUS: f32 = 14.;
 const BOT_WHEEL_WIDTH: f32 = 29.;
-const BOT_WHEEL_AXIS: f32 = 20.;
+const BOT_WHEEL_AXIS: f32 = 95.;
 
 const BOT_WHEEL_RPM_MAX: f32 = 138. * 5.;
 const BOT_WHEEL_RPM_MAX_OFFSET: f32 = 6. * 5.;
-const BOT_WHEEL_CURVATURE: f32 = 0.1;
+const BOT_WHEEL_CURVATURE_A: f32 = 0.4;
+const BOT_WHEEL_CURVATURE_B: f32 = 0.5;
 const BOT_ACCEL_TIME_CONSTANT: f32 = 0.2; // 1.4s till 90% of max speed: -1.4 / ln(1 - 0.9)
 const BOT_DEACEEL_TIME_CONSTANT: f32 = 0.1;
 
@@ -91,11 +93,11 @@ impl Mock {
             return last_laser;
         }
 
-        let offset_laser = 1. - ((BOT_HEIGHT - BOT_WHEEL_RADIUS) / BOT_HEIGHT);
+        let offset_laser = 1. - ((BOT_LENGTH - BOT_LASER) / BOT_LENGTH);
         let transform_matrix =
             Mat4::from_translation(vec3(self.bot_position.0.0, self.bot_position.0.1, 0.0))
                 * Mat4::from_axis_angle(vec3(0.0, 0.0, 1.0), self.bot_position.1)
-                * Mat4::from_scale(vec3(BOT_WIDTH, BOT_HEIGHT, 1.0));
+                * Mat4::from_scale(vec3(BOT_WIDTH, BOT_LENGTH, 1.0));
 
         let laser = transform_matrix * vec4(0., -offset_laser, 0., 1.);
         let laser = (laser.x, laser.y);
@@ -162,11 +164,11 @@ impl Mock {
             }
         }
 
-        (c2.0 as i32, c2.1 as i32, c2.2 as i32)
+        c2
     }
 
     pub fn get_laser_color(&mut self) -> (i32, i32, i32) {
-        if let Some(laser_color) = self.last_laser_color.clone() {
+        if let Some(laser_color) = self.last_laser_color {
             return laser_color;
         }
 
@@ -177,7 +179,7 @@ impl Mock {
         };
 
         self.last_laser_color = Some(Self::rng_normal_rgb(
-            color.clone(),
+            color,
             5. + (30. * self.get_mock_dt()),
         ));
         color
@@ -247,10 +249,10 @@ impl Mock {
         let dt = SIMULATION_STEP_DURATION.as_secs_f32();
         let battery_factor = self.mock_battery() as f32 / 8000.;
         let speed_curve = |x: f32| -> f32 {
-            (1. - (BOT_WHEEL_CURVATURE / (x + BOT_WHEEL_CURVATURE))) * battery_factor
+            (1. - (BOT_WHEEL_CURVATURE_A / (x + BOT_WHEEL_CURVATURE_B))) * battery_factor
         };
 
-        let (target_lp_raw, target_rp_raw) = self.bot.m.motors.get_speed();
+        let (target_rp_raw, target_lp_raw) = self.bot.m.motors.get_speed();
         let target_lp = speed_curve((target_lp_raw as f32 / 100.).clamp(-1., 1.)).clamp(-1., 1.);
         let target_rp = speed_curve((target_rp_raw as f32 / 100.).clamp(-1., 1.)).clamp(-1., 1.);
 
@@ -308,10 +310,10 @@ impl Mock {
     }
 
     pub fn render_bot(&mut self, size_factor: f32) {
-        let height = size_factor * BOT_HEIGHT;
+        let height = size_factor * BOT_LENGTH;
         let width = size_factor * BOT_WIDTH;
         let width_wheel = size_factor * (BOT_WIDTH - BOT_WHEEL_WIDTH);
-        let offset_wheel_axis = 1. - ((BOT_HEIGHT - BOT_WHEEL_AXIS) / BOT_HEIGHT);
+        let offset_wheel_axis = 1. - ((BOT_LENGTH - BOT_WHEEL_AXIS) / BOT_LENGTH);
         let center_x = size_factor * self.bot_position.0.0;
         let center_y = size_factor * self.bot_position.0.1;
 

@@ -273,12 +273,12 @@ impl Communication {
         Pipeline::resolve(p)
     }
 
-    pub fn send_target_message<M, I>(
+    pub fn send_target_message<M, I1, I2>(
         &mut self,
         mut p: Pipeline<M>,
     ) -> Pipeline<(CommTargetMessage, M)>
     where
-        M: NotIn<CommTargetMessage> + Contains<CommReceiveMessage, I>,
+        M: NotIn<CommTargetMessage> + Contains<CommSendReady, I1> + Contains<CommReceiveMessage, I2>,
     {
         if !p.state.communication_status.send_target_message.is_none() {
             return Pipeline::resolve(p);
@@ -330,9 +330,9 @@ impl Communication {
         });
     }
 
-    pub fn send_path_select<M, I>(&mut self, mut p: Pipeline<M>) -> Pipeline<(CommPathSelect, M)>
+    pub fn send_path_select<M, I1, I2>(&mut self, mut p: Pipeline<M>) -> Pipeline<(CommPathSelect, M)>
     where
-        M: NotIn<CommPathSelect> + Contains<CommSendReady, I> + Contains<CommReceiveMessage, I>,
+        M: NotIn<CommPathSelect> + Contains<CommSendReady, I1> + Contains<CommReceiveMessage, I2>,
     {
         if p.state.communication_status.send_path_select.is_none() {
             return Pipeline::resolve(p);
@@ -364,9 +364,9 @@ impl Communication {
         Pipeline::resolve(p)
     }
 
-    pub fn send_path<M, I>(&mut self, mut p: Pipeline<M>) -> Pipeline<(CommPath, M)>
+    pub fn send_path<M, I1, I2>(&mut self, mut p: Pipeline<M>) -> Pipeline<(CommPath, M)>
     where
-        M: NotIn<CommPath> + Contains<CommSendReady, I> + Contains<CommReceiveMessage, I>,
+        M: NotIn<CommPath> + Contains<CommSendReady, I1> + Contains<CommReceiveMessage, I2>,
     {
         if p.state.communication_status.send_path.is_none() {
             return Pipeline::resolve(p);
@@ -508,6 +508,8 @@ impl Communication {
             }
         }
     }
+
+    pub fn send_telementry<N>(&mut self, p: Pipeline<N>) {}
 
     pub fn receive_and_handle<M>(&mut self, mut p: Pipeline<M>) -> Pipeline<(CommReceiveMessage, M)>
     where

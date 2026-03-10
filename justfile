@@ -73,7 +73,7 @@ test: test-communication test-planet
 # test communication crate
 [group('house-keeping')]
 test-communication:
-    cargo-zigbuild nextest run --target {{ _host_target }} --package communication
+    cargo-zigbuild nextest run --target {{ _host_target }} --package communication -j 1
 
 # test planet crate
 [group('house-keeping')]

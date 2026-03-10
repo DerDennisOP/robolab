@@ -75,29 +75,25 @@ impl Brain {
     pub fn update(&mut self) {
         let pipe = Pipeline::start(self.state.clone());
         //let pipe = self.c.receive_and_handle(pipe);
-        let pipe = self.p.update(pipe);
+        //let pipe = self.p.update(pipe);
         //let pipe = self.c.test_planet(pipe);
         //let pipe = self.c.send_ready(pipe);
         //let pipe = self.c.send_path(pipe);
         //let pipe = self.c.send_path_select(pipe);
         let pipe = self.m.follow_line(pipe);
-<<<<<<< Updated upstream
         let pipe = self.m.scan_nodes(pipe);
-=======
-
->>>>>>> Stashed changes
         let pipe = self.execute(pipe);
         self.state = pipe.state;
     }
 
-    fn execute<M, I1, I2, I3, I4, I5>(&mut self, p: Pipeline<M>) -> Pipeline<(BrainExecute, M)>
+    fn execute<M, /*I1, I2, I3, I4, I5*/>(&mut self, p: Pipeline<M>) -> Pipeline<(BrainExecute, M)>
     where
         M: NotIn<BrainExecute>
-            + Contains<CommSendReady, I1>
+            /*+ Contains<CommSendReady, I1>
             + Contains<CommPath, I2>
             + Contains<CommPathSelect, I3>
             + Contains<MoveFollowLine, I4>
-            + Contains<MoveScanNode, I5>,
+            + Contains<MoveScanNode, I5>*/,
     {
         Pipeline::resolve(p)
     }

@@ -57,6 +57,7 @@ pub struct Movement {
     motor_correction: i32,
     //last_direction: DirectionIntent
     correct_pos: (bool, i32),
+    correct_ori: bool,
     reset: bool,
 }
 
@@ -97,6 +98,7 @@ impl Movement {
             motor_correction: 0,
             color: (Color::default(), 0),
             correct_pos: (false, 0),
+            correct_ori: false,
             reset: false,
         }
     }
@@ -113,6 +115,7 @@ impl Movement {
             (36, 133, 82, Color::Blue),
         ];
         self.correct_pos = (false, 0);
+        self.correct_ori = false;
         self.reset = false;
     }
 
@@ -218,9 +221,10 @@ impl Movement {
 
         let speed_l: i32 = richtstärke_l.saturating_add(deg);
         let speed_r: i32 = richtstärke_r.saturating_sub(deg);
+        let (max_l, max_r) = Movement::to_max(speed_l, speed_r);
 
-        self.motors.set_speed(speed_l, MotorSide::Left);
-        self.motors.set_speed(speed_r, MotorSide::Right);
+        self.motors.set_speed(max_l, MotorSide::Left);
+        self.motors.set_speed(max_r, MotorSide::Right);
     }
 
     pub fn scan_nodes<M, I>(&mut self, mut p: Pipeline<M>) -> Pipeline<(MoveScanNode, M)>
@@ -251,9 +255,13 @@ impl Movement {
             self.correct_pos.1 -= 1;
             return Pipeline::resolve(p);
         }
-        //#Notiz: mit Starting Orientation versuchen norden zu null zu resetten
-
-        self.motors.set_speed(-richtstärke_l, MotorSide::Left);
+        //#Notiz: mit Starting Orientation versuchen norden zu null zu resetten 🫥
+        
+        if !self.correct_ori{
+            return Pipeline::resolve(p);
+        }
+        //nur wenn nach norden zeigt und mittig auf Node
+        self.motors.set_speed(richtstärke_l * -1, MotorSide::Left);
         self.motors.set_speed(richtstärke_r, MotorSide::Right);
 
         let ori = self.sensor.read_orientation();
@@ -283,5 +291,21 @@ impl Movement {
             p.state.movement_status = BotMovementStatus::PathFollow;
         }
         Pipeline::resolve(p)
+    }
+    fn to_max(speed_l: i32, speed_r: i32) -> (i32, i32){
+        println!("Prev speeds # speed_l: {speed_l}, speed_r: {speed_r}");
+        let mut speed_tup: (i32, i32);
+        let mut skalar: i32;
+        if speed_l >= speed_r{
+            skalar = (100 << 15) / speed_l;
+            println!("skalar: {skalar}");
+        } 
+        else{
+            skalar = (100 << 15) / speed_r;
+            println!("skalar: {skalar}"); 
+        }
+        speed_tup = ((speed_l*skalar) >> 15, (speed_r*skalar) >> 15);
+        println!("New speeds # speed_l: {:?}, speed_r: {:?}", speed_tup.0, speed_tup.1);
+        speed_tup
     }
 }

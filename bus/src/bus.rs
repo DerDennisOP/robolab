@@ -1,3 +1,5 @@
+use robolab_bot_base::planet::Direction;
+
 #[derive(PartialEq, PartialOrd, Clone, Copy, Default)]
 pub enum BusPriority {
     #[default]
@@ -31,13 +33,10 @@ pub struct MessagePath {
     pub path_status: String,
 }
 
-#[derive(Default, Clone)]
+#[derive(Clone, Copy)]
 pub struct MessagePathReceived {
-    pub start: (i32, i32),
-    pub start_direction: i32,
-    pub end: (i32, i32),
-    pub end_direction: i32,
-    pub path_status: String,
+    pub start: ((i32, i32), Direction),
+    pub end: ((i32, i32), Direction),
     pub weight: i32,
 }
 

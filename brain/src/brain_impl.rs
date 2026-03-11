@@ -12,7 +12,7 @@ use movement::movement_impl::Movement;
 use planet::planet_impl::Planet;
 use std::time;
 
-pub const INTERVAL_FREQ: time::Duration = time::Duration::from_millis(20);
+pub const INTERVAL_FREQ: time::Duration = time::Duration::from_millis(10);
 
 pub struct Brain {
     pub state: BusState,
@@ -43,8 +43,8 @@ impl Brain {
         let mut state = BusState::default();
         state.communication_status.send_ready = true;
         state.communication_status.send_test_planet = true;
-        // state.movement_status = BotMovementStatus::ScanningNode;
-        state.movement_status = BotMovementStatus::PathFollow;
+        state.movement_status = BotMovementStatus::ScanningNode;
+        // state.movement_status = BotMovementStatus::PathFollow;
 
         state.planet_name = "Mebi".to_string();
 
@@ -83,16 +83,16 @@ impl Brain {
             return;
         }
 
-        if self.first < 65 && self.turn {
-            self.m
-                .motors
-                .set_speed(100, movement::motor::MotorSide::Right);
-            return;
-        } else if self.first == 65 && self.turn {
-            self.m.motors.set_speed(0, movement::motor::MotorSide::Both);
-            self.state.movement_status = BotMovementStatus::PathFollow;
-            return;
-        }
+        // if self.first < 65 && self.turn {
+        //     self.m
+        //         .motors
+        //         .set_speed(100, movement::motor::MotorSide::Right);
+        //     return;
+        // } else if self.first == 65 && self.turn {
+        //     self.m.motors.set_speed(0, movement::motor::MotorSide::Both);
+        //     self.state.movement_status = BotMovementStatus::PathFollow;
+        //     return;
+        // }
 
         let pipe = Pipeline::start(self.state.clone(), self.intent);
         //let pipe = self.c.receive_and_handle(pipe);

@@ -27,7 +27,7 @@ lazy_static! {
 const BOT_WIDTH: f32 = 131.;
 const BOT_LENGTH: f32 = 195.;
 const BOT_LASER: f32 = 80.;
-const BOT_LASER_STEPS: u64 = 20;
+const BOT_LASER_STEPS: u64 = 10;
 const BOT_WHEEL_RADIUS: f32 = 14.;
 const BOT_WHEEL_WIDTH: f32 = 29.;
 const BOT_WHEEL_AXIS: f32 = 95.;

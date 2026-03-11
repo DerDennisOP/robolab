@@ -4,7 +4,16 @@ use ev3dev_lang_rust::PowerSupply;
 #[cfg(feature = "hardware")]
 use ev3dev_lang_rust::sensors::{ColorSensor, GyroSensor, UltrasonicSensor};
 
+#[cfg(feature = "hardware")]
+use ev3dev_lang_rust::Driver;
+
 use std::time::Duration;
+
+#[cfg(feature = "hardware")]
+use std::fs::File;
+
+#[cfg(feature = "hardware")]
+use std::os::unix::fs::FileExt;
 
 #[derive(Default, Debug, Clone, Copy, Hash, PartialEq, Eq)]
 pub enum Color {
@@ -28,6 +37,7 @@ pub trait BotSensor {
     fn simulate_rgb(&mut self, rgb: (i32, i32, i32));
 
     fn read_orientation(&mut self) -> i32;
+    fn calibrate_orientation(&mut self);
     fn simulate_orientation(&mut self, orientation: i32);
 
     fn read_distance(&mut self) -> i32;
@@ -35,10 +45,10 @@ pub trait BotSensor {
 }
 
 #[cfg(feature = "hardware")]
-#[derive(Debug, Clone)]
+#[derive(Debug)]
 pub struct Sensors {
     power: PowerSupply,
-    laser: ColorSensor,
+    laser: (ColorSensor, File),
     gyro: GyroSensor,
     dist: UltrasonicSensor,
     delta_t: Duration,
@@ -47,11 +57,22 @@ pub struct Sensors {
 #[cfg(feature = "hardware")]
 impl Default for Sensors {
     fn default() -> Self {
+        let laser_id = Driver::find_name_by_driver("lego-sensor", &["lego-ev3-color"])
+            .map_err(|e| println!("Error Farbe def id: {e}"))
+            .unwrap();
+
+        let laser = (
+            ColorSensor::find()
+                .map_err(|e| println!("Error Farbe def hw: {e}"))
+                .unwrap(),
+            File::open(format!("/sys/class/lego-sensor/{}/bin_data", laser_id))
+                .map_err(|e| println!("Error Farbe def io: {e}"))
+                .unwrap(),
+            );
+
         Self {
             power: PowerSupply::new().unwrap(),
-            laser: ColorSensor::find()
-                .map_err(|e| println!("Error Farbe def: {e}"))
-                .unwrap(),
+            laser,
             gyro: GyroSensor::find()
                 .map_err(|e| println!("Error Gyro def: {e}"))
                 .unwrap(),
@@ -75,15 +96,11 @@ impl Sensors {
 #[cfg(feature = "hardware")]
 impl BotSensor for Sensors {
     fn setup(&mut self) {
-        self.laser
+        self.laser.0
             .set_mode_rgb_raw()
             .map_err(|e| println!("Error Farbe: {e}"))
             .unwrap();
 
-        self.gyro
-            .set_mode_gyro_cal()
-            .map_err(|e| println!("Error Gyro cal: {e}"))
-            .unwrap();
         self.gyro
             .set_mode_gyro_ang()
             .map_err(|e| println!("Error Gyro ang: {e}"))
@@ -112,7 +129,15 @@ impl BotSensor for Sensors {
     }
 
     fn read_rgb(&mut self) -> (i32, i32, i32) {
-        self.laser.get_rgb().unwrap()
+        let mut buf = [0u8; 6];
+
+        self.laser.1.read_at(&mut buf, 0).unwrap();
+
+        let r = i16::from_le_bytes([buf[0], buf[1]]);
+        let g = i16::from_le_bytes([buf[2], buf[3]]);
+        let b = i16::from_le_bytes([buf[4], buf[5]]);
+
+        (r as i32, g as i32, b as i32)
     }
 
     fn simulate_rgb(&mut self, _rgb: (i32, i32, i32)) {
@@ -121,6 +146,13 @@ impl BotSensor for Sensors {
 
     fn read_orientation(&mut self) -> i32 {
         self.gyro.get_angle().unwrap()
+    }
+
+    fn calibrate_orientation(&mut self) {
+        self.gyro
+            .set_mode_gyro_cal()
+            .map_err(|e| println!("Error Gyro cal: {e}"))
+            .unwrap();
     }
 
     fn simulate_orientation(&mut self, _orientation: i32) {
@@ -141,6 +173,7 @@ pub struct MockSensor {
     power: i32,
     laser: (i32, i32, i32),
     gyro: i32,
+    cal_gyro: i32,
     dist: i32,
     delta_t: Duration,
     active: bool,
@@ -188,7 +221,11 @@ impl BotSensor for MockSensor {
     }
 
     fn read_orientation(&mut self) -> i32 {
-        self.gyro
+        self.gyro - self.cal_gyro
+    }
+
+    fn calibrate_orientation(&mut self) {
+        self.cal_gyro = self.gyro;
     }
 
     fn simulate_orientation(&mut self, orientation: i32) {

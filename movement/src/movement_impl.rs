@@ -111,18 +111,19 @@ impl Movement {
     }
 
     pub fn write(&mut self) {
-        //schreibt nicht einsehbare .txt auf den bot
-        println!("Welche farbe kalibrieren? [rot, blau, schwarz, weiss]: ");
+        print!("Which color caribrate? [red, blue, black, white]: ");
         let mut farbe = String::new();
         io::stdin()
             .read_line(&mut farbe)
-            .expect("Konnte nicht gelesen werden");
-        let path = format!("{}.txt", farbe.trim());
+            .expect("Couldn't read user input!");
+        let path = format!("{}.csv", farbe.trim());
         let mut file = File::create(path).unwrap();
+
+        file.write_all("r,g,b".as_bytes()).unwrap();
 
         for _ in 1..=100 {
             let rgb: (i32, i32, i32) = self.sensor.read_rgb();
-            let rgb_str = format!("{} {} {}\n", rgb.0, rgb.1, rgb.2);
+            let rgb_str = format!("{},{},{}\n", rgb.0, rgb.1, rgb.2);
             file.write_all(rgb_str.as_bytes()).unwrap();
 
             thread::sleep(Duration::from_millis(200));
@@ -156,9 +157,8 @@ impl Movement {
                 }
             }
 
-            let error_color = (target_color.0 - color.0)
-                + (target_color.1 - color.1)
-                + (target_color.2 - color.2);
+            let error_color = (target_color.0 + target_color.1 + target_color.2)
+                - (color.0 + color.1 + color.2);
 
             (leading_color.1, error_color)
         };
@@ -178,21 +178,22 @@ impl Movement {
 
         if self.color.0 == Color::Red || self.color.0 == Color::Blue {
             self.motors.set_speed(0, MotorSide::Both);
-            p.state.movement_status = BotMovementStatus::ScanningNode;
+            p.state.movement_status = BotMovementStatus::Idle;
         }
 
         Pipeline::resolve(p)
     }
 
     pub fn follow_line_action(&mut self) {
-        let (r, g, b) = self.sensor.read_rgb();
-        let istwert = r + g + b;
-        const SOLLWERT: i32 = 463; //(fake) L von Kante ((Weiß_L + Schwarz_L) /2)
-        let error = istwert - SOLLWERT; //error soll null werden, damit pid 0° wird | linksbündig [-359, 359] [Schwarz, Weiß]
+        // let (r, g, b) = self.sensor.read_rgb();
+        // println!("{} {} {}", r, g, b);
+        // let istwert = r + g + b;
+        // const SOLLWERT: i32 = 465; //(fake) L von Kante ((Weiß_L + Schwarz_L) /2)
+        // let error = istwert - SOLLWERT; //error soll null werden, damit pid 0° wird | linksbündig [-359, 359] [Schwarz, Weiß]
         // println!("{}", error);
-        // let error = self.color.1;
+        let error = -self.color.1;
 
-        let k_p: i32 = 20; // 0,03515625 >> 8
+        let k_p: i32 = 17; // 0,03515625 >> 8
         let k_i: i32 = 367; // 0,000349 >> 20
         let k_d: i32 = 18; // 0,03515625 >> 9
 

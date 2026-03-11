@@ -56,6 +56,7 @@ pub struct Movement {
     color: (Color, i32),
     motor_correction: i32,
     //last_direction: DirectionIntent
+    correct_pos: bool,
 }
 
 impl Default for Movement {
@@ -94,6 +95,7 @@ impl Movement {
             color_centroids: ColorCentroids::default(),
             motor_correction: 0,
             color: (Color::default(), 0),
+            correct_pos: false
         }
     }
 
@@ -108,6 +110,7 @@ impl Movement {
             (173, 59, 21, Color::Red),
             (36, 133, 82, Color::Blue),
         ];
+
     }
 
     pub fn write(&mut self) {
@@ -157,8 +160,8 @@ impl Movement {
                 }
             }
 
-            let error_color = (target_color.0 + target_color.1 + target_color.2)
-                - (color.0 + color.1 + color.2);
+            let error_color =
+                (target_color.0 + target_color.1 + target_color.2) - (color.0 + color.1 + color.2);
 
             (leading_color.1, error_color)
         };
@@ -178,7 +181,7 @@ impl Movement {
 
         if self.color.0 == Color::Red || self.color.0 == Color::Blue {
             self.motors.set_speed(0, MotorSide::Both);
-            p.state.movement_status = BotMovementStatus::Idle;
+            p.state.movement_status = BotMovementStatus::ScanningNode;
         }
 
         Pipeline::resolve(p)
@@ -224,50 +227,48 @@ impl Movement {
         if p.state.movement_status != BotMovementStatus::ScanningNode {
             return Pipeline::resolve(p);
         }
-
         //p.state.
-        let (r, g, b) = self.sensor.read_rgb();
-        let lumi = r + g + b;
         let richtstärke_l: i32 = 25; //23 pro 10s | 8% schlechter (realität)
         let richtstärke_r: i32 = 23; //25 pro 10s | -8%, damit äqui
-        /*
-        let node = self.sensor.read_rgb();
-        
-        let node_color: Color = if node.0 > node.1 && node.0 > node.2 {
-            Color::Red
-        } else if node.1 > node.0 && node.2 > node.0 {
-            Color::Blue
-        } else {
-            Color::White
-        }; */
-        while lumi >= 200 && lumi <= 300{
+
+        if self.correct_pos{
+            self.color.0;
+
             self.motors.set_speed(richtstärke_l, MotorSide::Left);
             self.motors.set_speed(richtstärke_r, MotorSide::Right);
         }
-        //mit Starting Orientation
-        //spin
+        //#Notiz: mit Starting Orientation versuchen norden zu null zu resetten 🫥
+
+        self.motors.set_speed(richtstärke_l * -1, MotorSide::Left);
+        self.motors.set_speed(richtstärke_r, MotorSide::Right);
+
         let ori = self.sensor.read_orientation();
         println!("{ori}");
-        let mut directions = DirectionIntent{
-            north: false,
-            east: false,
-            south: false,
-            west: false,
-        };
-
-        if lumi <= 150{
-            match ori{
-                _ if ori >315 && ori <= 45 => directions.north = true,
-                _ if ori > 45 && ori <= 135 => directions.east = true,
-                _ if ori > 135 && ori <= 225 => directions.south = true,
-                _ if ori > 225 && ori <=315 => directions.west = true,
-                _ => println!("Ganz falsche Werte vom Gyro")
+        println!("Color= {:?}", self.color.0);
+        if self.color.0 != Color::Black {
+            println!("In condition");
+            match ori {
+                _ if ori > 315 || ori <= 45 => p.intent.direction.north = true,
+                _ if ori > 45 && ori <= 135 => p.intent.direction.east = true,
+                _ if ori > 135 && ori <= 225 => p.intent.direction.south = true,
+                _ if ori > 225 && ori <= 315 => p.intent.direction.west = true,
+                _ => println!("Ganz falsche Werte vom Gyro"),
             };
-        };
-        println!("North: {:?}; East: {:?}; South: {:?}; West: {:?};", directions.north, directions.east, directions.south, directions.west);
-        
-        p.intent.direction.north = true;
+        }
+        #
+        if ori > 360{
+                    println!("#################################################");
+                    println!(
+                        "North: {:?}; East: {:?}; South: {:?}; West: {:?};",
+                        p.intent.direction.east,
+                        p.intent.direction.east,
+                        p.intent.direction.south,
+                        p.intent.direction.west
+                    );
+                    println!("#################################################");
 
+                    p.state.movement_status = BotMovementStatus::PathFollow;
+                }
         Pipeline::resolve(p)
     }
 }

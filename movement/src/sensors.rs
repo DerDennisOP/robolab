@@ -68,7 +68,7 @@ impl Default for Sensors {
             File::open(format!("/sys/class/lego-sensor/{}/bin_data", laser_id))
                 .map_err(|e| println!("Error Farbe def io: {e}"))
                 .unwrap(),
-            );
+        );
 
         Self {
             power: PowerSupply::new().unwrap(),
@@ -96,11 +96,16 @@ impl Sensors {
 #[cfg(feature = "hardware")]
 impl BotSensor for Sensors {
     fn setup(&mut self) {
-        self.laser.0
+        self.laser
+            .0
             .set_mode_rgb_raw()
             .map_err(|e| println!("Error Farbe: {e}"))
             .unwrap();
 
+        self.gyro
+            .set_mode_gyro_cal()
+            .map_err(|e| println!("Error Gyro cal: {e}"))
+            .unwrap();
         self.gyro
             .set_mode_gyro_ang()
             .map_err(|e| println!("Error Gyro ang: {e}"))

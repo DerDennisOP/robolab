@@ -75,6 +75,7 @@ impl Brain {
     }
 
     pub fn update(&mut self) {
+        /*
         self.first += 1;
         if self.first < 30 && !self.turn {
             self.m
@@ -84,7 +85,7 @@ impl Brain {
         } else if self.first == 30 && !self.turn {
             self.m.motors.set_speed(0, movement::motor::MotorSide::Both);
             return;
-        }
+        } */
 
         // if self.first < 65 && self.turn {
         //     self.m

@@ -1,4 +1,4 @@
-use bus::bus::{BotMovementStatus, DirectionIntent};
+use bus::bus::BotMovementStatus;
 use bus::cmp::*;
 use bus::markers::{MoveFollowLine, MoveScanNode, MoveSensors};
 use bus::pipeline_impl::Pipeline;
@@ -56,7 +56,8 @@ pub struct Movement {
     color: (Color, i32),
     motor_correction: i32,
     //last_direction: DirectionIntent
-    correct_pos: bool,
+    correct_pos: (bool, i32),
+    reset: bool,
 }
 
 impl Default for Movement {
@@ -95,7 +96,8 @@ impl Movement {
             color_centroids: ColorCentroids::default(),
             motor_correction: 0,
             color: (Color::default(), 0),
-            correct_pos: false,
+            correct_pos: (false, 0),
+            reset: false
         }
     }
 
@@ -110,6 +112,8 @@ impl Movement {
             (173, 59, 21, Color::Red),
             (36, 133, 82, Color::Blue),
         ];
+        self.correct_pos = (false, 0);
+        self.reset = false;
     }
 
     pub fn write(&mut self) {
@@ -226,15 +230,26 @@ impl Movement {
         if p.state.movement_status != BotMovementStatus::ScanningNode {
             return Pipeline::resolve(p);
         }
-        //p.state.
+        if !self.reset{
+            self.sensor.calibrate_orientation();
+            self.reset = true;
+        };
+
         let richtstärke_l: i32 = 25; //23 pro 10s | 8% schlechter (realität)
         let richtstärke_r: i32 = 23; //25 pro 10s | -8%, damit äqui
-
-        if self.correct_pos {
-            self.color.0;
-
+        if !self.correct_pos.0 {
             self.motors.set_speed(richtstärke_l, MotorSide::Left);
             self.motors.set_speed(richtstärke_r, MotorSide::Right);
+            if self.color.0 != Color::Red && self.color.0 != Color::Blue{
+                self.correct_pos = (true, 75);
+            }
+            return Pipeline::resolve(p);
+        }
+        if self.correct_pos.1 > 0{
+            self.motors.set_speed(richtstärke_l, MotorSide::Left);
+            self.motors.set_speed(richtstärke_r, MotorSide::Right);
+            self.correct_pos.1 -= 1;
+            return Pipeline::resolve(p);
         }
         //#Notiz: mit Starting Orientation versuchen norden zu null zu resetten 🫥
 
@@ -242,15 +257,12 @@ impl Movement {
         self.motors.set_speed(richtstärke_r, MotorSide::Right);
 
         let ori = self.sensor.read_orientation();
-        println!("{ori}");
-        println!("Color= {:?}", self.color.0);
-        if self.color.0 != Color::Black {
-            println!("In condition");
+        if self.color.0 == Color::Black {
             match ori {
-                _ if ori > 315 || ori <= 45 => p.intent.direction.north = true,
-                _ if ori > 45 && ori <= 135 => p.intent.direction.east = true,
-                _ if ori > 135 && ori <= 225 => p.intent.direction.south = true,
-                _ if ori > 225 && ori <= 315 => p.intent.direction.west = true,
+                _ if ori > 315 || ori <= 45 => {p.intent.direction.north = true; println!("#IN North"); println!("{:?}", p.intent.direction.north)},
+                _ if ori > 45 && ori <= 135 => {p.intent.direction.east = true; println!("#IN East")},
+                _ if ori > 135 && ori <= 225 => {p.intent.direction.south = true; println!("#IN South")},
+                _ if ori > 225 && ori <= 315 => {p.intent.direction.west = true; println!("#IN West")},
                 _ => println!("Ganz falsche Werte vom Gyro"),
             };
         }
@@ -259,15 +271,19 @@ impl Movement {
             println!("#################################################");
             println!(
                 "North: {:?}; East: {:?}; South: {:?}; West: {:?};",
-                p.intent.direction.east,
+                p.intent.direction.north,
                 p.intent.direction.east,
                 p.intent.direction.south,
                 p.intent.direction.west
             );
             println!("#################################################");
-
+            self.sensor.calibrate_orientation();
+            self.correct_pos = (false, 0);
+            self.reset = false;
             p.state.movement_status = BotMovementStatus::PathFollow;
+            
         }
         Pipeline::resolve(p)
+        
     }
 }

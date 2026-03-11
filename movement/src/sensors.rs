@@ -156,7 +156,11 @@ impl BotSensor for Sensors {
     fn calibrate_orientation(&mut self) {
         self.gyro
             .set_mode_gyro_cal()
-            .map_err(|e| println!("Error Gyro cal: {e}"))
+            .map_err(|e| println!("Error Gyro cal in cal_ori: {e}"))
+            .unwrap();
+        self.gyro
+            .set_mode_gyro_ang()
+            .map_err(|e| println!("Error Gyro ang in cal_ori: {e}"))
             .unwrap();
     }
 

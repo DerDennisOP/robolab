@@ -44,7 +44,7 @@ impl Brain {
         let mut state = BusState::default();
         state.communication_status.send_ready = true;
         state.communication_status.send_test_planet = true;
-        state.communication_status.receive_message = true;
+        // state.communication_status.receive_message = true;
         state.communication_status.subscribe_planet = false;
         state.communication_status.send_path = Some(MessagePath {
             start: ((5, 0), Direction::North),
@@ -111,14 +111,14 @@ impl Brain {
         let pipe = Pipeline::start(self.state, self.intent);
         let pipe = self.c.receive_and_handle(pipe);
         let pipe = self.p.update(pipe);
-        let pipe = self.c.test_planet(pipe);
-        let pipe = self.c.send_ready(pipe);
-        //let pipe = self.c.send_path_select(pipe);
-        let pipe = self.c.send_path(pipe);
-        //let pipe = self.m.read_sensors(pipe);
-        //let pipe = self.m.follow_line(pipe);
-        //let pipe = self.m.scan_nodes(pipe);
-        //let pipe = self.execute(pipe);
+        //let pipe = self.c.test_planet(pipe);
+        // let mut pipe = self.c.send_ready(pipe);
+        //let pipe = self.c.send_path(pipe);
+        // let pipe = self.c.send_path_select(pipe);
+        let pipe = self.m.read_sensors(pipe);
+        let pipe = self.m.follow_line(pipe);
+        let pipe = self.m.scan_nodes(pipe);
+        let pipe = self.execute(pipe);
 
         self.state = pipe.state;
         self.intent = pipe.intent;

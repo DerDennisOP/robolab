@@ -16,7 +16,9 @@ pub enum BotMovementStatus {
     #[default]
     Idle,
     PathFollow,
+    PathFollowDone,
     ScanningNode,
+    ScanningNodeDone,
 }
 
 #[derive(Copy, Clone)]
@@ -93,11 +95,25 @@ pub struct BotCommunicationStatuses {
     pub subscribe_planet: bool,
 }
 
-#[derive(Default, Clone, Copy)]
+#[derive(Clone, Copy)]
 pub struct BusState {
     pub init: MessagePlanet,
     pub movement_status: BotMovementStatus,
     pub communication_status: BotCommunicationStatuses,
+    pub position: NodeDirection,
+    pub current_node: (bool, bool, bool, bool),
+}
+
+impl Default for BusState {
+    fn default() -> Self {
+        Self {
+            init: MessagePlanet::default(),
+            movement_status: BotMovementStatus::default(),
+            communication_status: BotCommunicationStatuses::default(),
+            position: ((0, 0), Direction::North),
+            current_node: (false, false, false, false),
+        }
+    }
 }
 
 impl BusState {
@@ -112,7 +128,7 @@ pub struct Intent<T: Clone + Copy> {
     priority: BusPriority,
 }
 
-impl<T: Clone + Copy> Intent<T> {
+impl<T: Clone + Copy + Default> Intent<T> {
     pub fn set(&mut self, priority: BusPriority, value: T) {
         if priority < self.priority {
             return;
@@ -128,6 +144,11 @@ impl<T: Clone + Copy> Intent<T> {
 
     pub fn get_priority(&self) -> BusPriority {
         self.priority
+    }
+
+    pub fn reset(&mut self) {
+        self.value = T::default();
+        self.priority = BusPriority::Low;
     }
 }
 

@@ -32,8 +32,8 @@ const BOT_WHEEL_RADIUS: f32 = 14.;
 const BOT_WHEEL_WIDTH: f32 = 29.;
 const BOT_WHEEL_AXIS: f32 = 95.;
 
-const BOT_WHEEL_RPM_MAX: f32 = 138. * 1.;
-const BOT_WHEEL_RPM_MAX_OFFSET: f32 = 6. * 1.;
+const BOT_WHEEL_RPM_MAX: f32 = 138. * 1.5;
+const BOT_WHEEL_RPM_MAX_OFFSET: f32 = 6. * 1.5;
 const BOT_WHEEL_CURVATURE: f32 = 0.6;
 const BOT_WHEEL_CUTOFF: f32 = 0.05;
 const BOT_ACCEL_TIME_CONSTANT: f32 = 0.05; // 1.4s till 90% of max speed: -1.4 / ln(1 - 0.9)

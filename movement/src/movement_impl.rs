@@ -2,7 +2,7 @@ use bus::bus::{BotMovementStatus, BusPriority};
 use bus::cmp::*;
 use bus::markers::{MoveFollowLine, MoveScanNode, MoveSensors};
 use bus::pipeline_impl::Pipeline;
-use robolab_bot_base::{RlMovement, movement::BotMovement};
+use robolab_bot_base::{RlMovement, movement::BotMovement, planet::Direction};
 
 #[allow(unused_imports)]
 use tracing::{debug, error, info, trace, warn};
@@ -53,9 +53,9 @@ pub struct Movement {
     pub sensor: Box<dyn BotSensor>,
     error_vec: ErrorVec,
     color_centroids: ColorCentroids,
-    color: (Color, i32),
+    color: (Color, i32, (Color, i32)),
     motor_correction: i32,
-    //last_direction: DirectionIntent
+    gyro_offset: Direction,
     correct_pos: (bool, i32),
     correct_ori: bool,
     reset: bool,
@@ -96,7 +96,8 @@ impl Movement {
             error_vec: ErrorVec::default(),
             color_centroids: ColorCentroids::default(),
             motor_correction: 0,
-            color: (Color::default(), 0),
+            color: (Color::default(), 0, (Color::Black, 0)),
+            gyro_offset: Direction::North,
             correct_pos: (false, 0),
             correct_ori: false,
             reset: false,
@@ -166,10 +167,22 @@ impl Movement {
                 }
             }
 
+            let backtrace_color = if leading_color.1 == self.color.2.0 {
+                (self.color.2.0, self.color.2.1 + 1)
+            } else {
+                (leading_color.1, 0)
+            };
+
+            let out_color = if self.color.2.1 >= 3 {
+                leading_color.1
+            } else {
+                self.color.0
+            };
+
             let error_color =
                 (color.0 + color.1 + color.2) - (target_color.0 + target_color.1 + target_color.2);
 
-            (leading_color.1, error_color)
+            (out_color, error_color, backtrace_color)
         };
 
         Pipeline::resolve(p)
@@ -187,10 +200,31 @@ impl Movement {
 
         if self.color.0 == Color::Red || self.color.0 == Color::Blue {
             self.motors.set_speed(0, MotorSide::Both);
-            p.state.movement_status = BotMovementStatus::ScanningNode;
+
+            let ori = self.sensor.read_orientation();
+            p.state.position.1 = self.match_orientation(ori);
+
+            p.state.movement_status = BotMovementStatus::PathFollowDone;
         }
 
         Pipeline::resolve(p)
+    }
+
+    fn match_orientation(&self, orientation: i32) -> Direction {
+        let ori = (orientation - self.gyro_offset as i32) % 360;
+        let ori = if ori < 0 {
+            360 + ori
+        } else {
+            ori
+        };
+
+        match ori {
+            _ if ori > 315 || ori <= 45  => Ok(Direction::North),
+            _ if ori > 45  && ori <= 135 => Ok(Direction::West),
+            _ if ori > 135 && ori <= 225 => Ok(Direction::South),
+            _ if ori > 225 && ori <= 315 => Ok(Direction::East),
+            _ => Err("Broken Values from Gyro"),
+        }.map_err(|e| eprintln!("{}", e)).unwrap()
     }
 
     pub fn follow_line_action(&mut self) {
@@ -202,7 +236,7 @@ impl Movement {
         // println!("{}", error);
         let error = self.color.1;
 
-        let k_p: i32 = 17; // 0,03515625 >> 8
+        let k_p: i32 = 25; // 0,03515625 >> 8
         let k_i: i32 = 367; // 0,000349 >> 20
         let k_d: i32 = 18; // 0,03515625 >> 9
 
@@ -234,11 +268,9 @@ impl Movement {
         if p.state.movement_status != BotMovementStatus::ScanningNode {
             return Pipeline::resolve(p);
         }
-        if !self.reset {
-            self.sensor.calibrate_orientation();
-            self.reset = true;
-        };
-        let (max_l, max_r) = Movement::to_max(25, 23);
+
+        let richtstärke_l: i32 = 25; //23 pro 10s | 8% schlechter (realität)
+        let richtstärke_r: i32 = 23; //25 pro 10s | -8%, damit äqui
 
         if !self.correct_pos.0 {
             self.motors.set_speed(max_l, MotorSide::Left);
@@ -246,53 +278,61 @@ impl Movement {
             if self.color.0 != Color::Red && self.color.0 != Color::Blue {
                 self.correct_pos = (true, 75);
             }
+
             return Pipeline::resolve(p);
         }
+
         if self.correct_pos.1 > 0 {
             self.motors.set_speed(max_l, MotorSide::Left);
             self.motors.set_speed(max_r, MotorSide::Right);
             self.correct_pos.1 -= 1;
             return Pipeline::resolve(p);
         }
-        //#Notiz: mit Starting Orientation versuchen norden zu null zu resetten 🫥
-        
-        if !self.correct_ori{
+
+        if !self.reset {
+            self.sensor.calibrate_orientation();
+            self.gyro_offset = p.state.position.1;
+            self.reset = true;
+        };
+
+        self.motors.set_speed(-richtstärke_l, MotorSide::Left);
+        self.motors.set_speed(richtstärke_r, MotorSide::Right);
+
+        let ori_raw = self.sensor.read_orientation();
+        if self.color.0 == Color::Black {
+            match self.match_orientation(ori_raw) {
+                Direction::North => p.state.current_node.0 = true,
+                Direction::East => p.state.current_node.1 = true,
+                Direction::South => p.state.current_node.2 = true,
+                Direction::West => p.state.current_node.3 = true,
+            }
+        }
+
+        if (ori_raw - self.gyro_offset as i32) <= 360 {
             return Pipeline::resolve(p);
         }
-        //nur wenn nach norden zeigt und mittig auf Node
-        self.motors.set_speed(max_l * -1, MotorSide::Left);
-        self.motors.set_speed(max_r, MotorSide::Right);
 
-        let ori = self.sensor.read_orientation();
-        if self.color.0 == Color::Black {
-            match ori {
-                _ if ori > 315 || ori <= 45 => p.intent.direction.north.set(BusPriority::Low, true),
-                _ if ori > 45 && ori <= 135 => p.intent.direction.east.set(BusPriority::Low, true),
-                _ if ori > 135 && ori <= 225 => {
-                    p.intent.direction.south.set(BusPriority::Low, true)
-                }
-                _ if ori > 225 && ori <= 315 => p.intent.direction.west.set(BusPriority::Low, true),
-                _ => println!("Ganz falsche Werte vom Gyro"),
-            };
-        }
+        p.intent.direction.north.set(BusPriority::Low, p.state.current_node.0);
+        p.intent.direction.east.set(BusPriority::Low, p.state.current_node.1);
+        p.intent.direction.south.set(BusPriority::Low, p.state.current_node.2);
+        p.intent.direction.west.set(BusPriority::Low, p.state.current_node.3);
 
-        if ori > 360 {
-            println!("#################################################");
-            println!(
-                "North: {:?}; East: {:?}; South: {:?}; West: {:?};",
-                p.intent.direction.north.get(),
-                p.intent.direction.east.get(),
-                p.intent.direction.south.get(),
-                p.intent.direction.west.get()
-            );
-            println!("#################################################");
-            self.sensor.calibrate_orientation();
-            self.correct_pos = (false, 0);
-            self.reset = false;
-            p.state.movement_status = BotMovementStatus::PathFollow;
-        }
+        println!(
+            "North: {:?}; East: {:?}; South: {:?}; West: {:?};",
+            p.intent.direction.north.get(),
+            p.intent.direction.east.get(),
+            p.intent.direction.south.get(),
+            p.intent.direction.west.get()
+        );
+
+        self.sensor.calibrate_orientation();
+        self.correct_pos = (false, 0);
+        self.reset = false;
+        p.state.movement_status = BotMovementStatus::ScanningNodeDone;
+
         Pipeline::resolve(p)
     }
+
     fn to_max(speed_l: i32, speed_r: i32) -> (i32, i32){
         println!("Prev speeds # speed_l: {speed_l}, speed_r: {speed_r}");
         let mut speed_tup: (i32, i32);

@@ -1,3 +1,4 @@
+use bus::bus::BotMovementStatus;
 use bus::cmp::*;
 use bus::markers::{CommReceiveMessage, MapUpdate};
 use bus::pipeline_impl::Pipeline;
@@ -224,6 +225,22 @@ impl Planet {
             .communication_status
             .receive_path_unveiled
             .fill(None);
+
+
+        if p.state.movement_status == BotMovementStatus::PathFollowDone {
+            p.state.movement_status = BotMovementStatus::ScanningNode;
+        } else if p.state.movement_status == BotMovementStatus::ScanningNodeDone {
+            p.state.current_node = (false, false, false, false);
+
+            p.intent.direction.north.reset();
+            p.intent.direction.east.reset();
+            p.intent.direction.south.reset();
+            p.intent.direction.west.reset();
+
+            p.state.movement_status = BotMovementStatus::Idle;
+        } else if p.state.movement_status == BotMovementStatus::Idle {
+            p.state.movement_status = BotMovementStatus::PathFollow;
+        }
 
         Pipeline::resolve(p)
     }

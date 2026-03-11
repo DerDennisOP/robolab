@@ -675,6 +675,7 @@ impl Communication {
                 let pname = name.as_bytes();
                 p.state.init.name[..pname.len()].copy_from_slice(pname);
                 p.state.init.start = ((*start_x, *start_y), *orientation);
+                p.state.position = p.state.init.start;
 
                 //subscribe to Planet
                 if !p.state.communication_status.subscribe_planet {

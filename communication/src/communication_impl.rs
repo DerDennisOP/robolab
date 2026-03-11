@@ -611,7 +611,13 @@ impl Communication {
                     weight
                 );
 
-                if let Some(slot) = p.state.communication_status.receive_path_unveiled.iter_mut().find(|s| s.is_none()) {
+                if let Some(slot) = p
+                    .state
+                    .communication_status
+                    .receive_path_unveiled
+                    .iter_mut()
+                    .find(|s| s.is_none())
+                {
                     *slot = Some(MessagePathReceived {
                         start: ((*start_x, *start_y), direction_from_i32(*start_direction)),
                         end: ((*end_x, *end_y), direction_from_i32(*end_direction)),
@@ -626,7 +632,13 @@ impl Communication {
             IncomingMessage::Target { x, y } => {
                 println!("Target: {} {}", x, y);
 
-                if let Some(slot) = p.state.communication_status.receive_target_message.iter_mut().find(|s| s.is_none()) {
+                if let Some(slot) = p
+                    .state
+                    .communication_status
+                    .receive_target_message
+                    .iter_mut()
+                    .find(|s| s.is_none())
+                {
                     *slot = Some((*x, *y));
                 } else {
                     println!("[Warning] receive_target_message is full!");

@@ -210,11 +210,20 @@ impl Planet {
             p.state.communication_status.receive_path = None;
         }
 
-        for msg_path in p.state.communication_status.receive_path_unveiled.into_iter().flatten() {
+        for msg_path in p
+            .state
+            .communication_status
+            .receive_path_unveiled
+            .into_iter()
+            .flatten()
+        {
             self.add_path(msg_path.start, msg_path.end, msg_path.weight);
         }
 
-        p.state.communication_status.receive_path_unveiled.fill(None);
+        p.state
+            .communication_status
+            .receive_path_unveiled
+            .fill(None);
 
         Pipeline::resolve(p)
     }

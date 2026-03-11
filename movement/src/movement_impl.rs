@@ -97,7 +97,7 @@ impl Movement {
             motor_correction: 0,
             color: (Color::default(), 0),
             correct_pos: (false, 0),
-            reset: false
+            reset: false,
         }
     }
 
@@ -230,7 +230,7 @@ impl Movement {
         if p.state.movement_status != BotMovementStatus::ScanningNode {
             return Pipeline::resolve(p);
         }
-        if !self.reset{
+        if !self.reset {
             self.sensor.calibrate_orientation();
             self.reset = true;
         };
@@ -240,12 +240,12 @@ impl Movement {
         if !self.correct_pos.0 {
             self.motors.set_speed(richtstärke_l, MotorSide::Left);
             self.motors.set_speed(richtstärke_r, MotorSide::Right);
-            if self.color.0 != Color::Red && self.color.0 != Color::Blue{
+            if self.color.0 != Color::Red && self.color.0 != Color::Blue {
                 self.correct_pos = (true, 75);
             }
             return Pipeline::resolve(p);
         }
-        if self.correct_pos.1 > 0{
+        if self.correct_pos.1 > 0 {
             self.motors.set_speed(richtstärke_l, MotorSide::Left);
             self.motors.set_speed(richtstärke_r, MotorSide::Right);
             self.correct_pos.1 -= 1;
@@ -259,10 +259,23 @@ impl Movement {
         let ori = self.sensor.read_orientation();
         if self.color.0 == Color::Black {
             match ori {
-                _ if ori > 315 || ori <= 45 => {p.intent.direction.north = true; println!("#IN North"); println!("{:?}", p.intent.direction.north)},
-                _ if ori > 45 && ori <= 135 => {p.intent.direction.east = true; println!("#IN East")},
-                _ if ori > 135 && ori <= 225 => {p.intent.direction.south = true; println!("#IN South")},
-                _ if ori > 225 && ori <= 315 => {p.intent.direction.west = true; println!("#IN West")},
+                _ if ori > 315 || ori <= 45 => {
+                    p.intent.direction.north = true;
+                    println!("#IN North");
+                    println!("{:?}", p.intent.direction.north)
+                }
+                _ if ori > 45 && ori <= 135 => {
+                    p.intent.direction.east = true;
+                    println!("#IN East")
+                }
+                _ if ori > 135 && ori <= 225 => {
+                    p.intent.direction.south = true;
+                    println!("#IN South")
+                }
+                _ if ori > 225 && ori <= 315 => {
+                    p.intent.direction.west = true;
+                    println!("#IN West")
+                }
                 _ => println!("Ganz falsche Werte vom Gyro"),
             };
         }
@@ -281,9 +294,7 @@ impl Movement {
             self.correct_pos = (false, 0);
             self.reset = false;
             p.state.movement_status = BotMovementStatus::PathFollow;
-            
         }
         Pipeline::resolve(p)
-        
     }
 }

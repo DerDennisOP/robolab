@@ -1,4 +1,4 @@
-use bus::bus::BotMovementStatus;
+use bus::bus::{BotMovementStatus, DirectionIntent};
 use bus::cmp::*;
 use bus::markers::{MoveFollowLine, MoveScanNode, MoveSensors};
 use bus::pipeline_impl::Pipeline;
@@ -55,6 +55,7 @@ pub struct Movement {
     color_centroids: ColorCentroids,
     color: (Color, i32),
     motor_correction: i32,
+    //last_direction: DirectionIntent
 }
 
 impl Default for Movement {
@@ -177,7 +178,7 @@ impl Movement {
 
         if self.color.0 == Color::Red || self.color.0 == Color::Blue {
             self.motors.set_speed(0, MotorSide::Both);
-            p.state.movement_status = BotMovementStatus::Idle;
+            p.state.movement_status = BotMovementStatus::ScanningNode;
         }
 
         Pipeline::resolve(p)
@@ -187,7 +188,7 @@ impl Movement {
         let (r, g, b) = self.sensor.read_rgb();
         let istwert = r + g + b;
         const SOLLWERT: i32 = 463; //(fake) L von Kante ((Weiß_L + Schwarz_L) /2)
-        let error = -(SOLLWERT - istwert); //error soll null werden, damit pid 0° wird | linksbündig [-359, 359] [Schwarz, Weiß]
+        let error = istwert - SOLLWERT; //error soll null werden, damit pid 0° wird | linksbündig [-359, 359] [Schwarz, Weiß]
         // println!("{}", error);
         // let error = self.color.1;
 
@@ -224,26 +225,46 @@ impl Movement {
         }
 
         //p.state.
-        //sensorik gyro auslesen
-        let ori = self.sensor.read_orientation();
-        println!("Orientation: {ori}");
-
-        let zielstärke_l: i32 = 25; //23 pro 10s | 8% schlechter (realität)
-        let zielstärke_r: i32 = 23; //25 pro 10s | -8%, damit äqui
-
+        let (r, g, b) = self.sensor.read_rgb();
+        let lumi = r + g + b;
+        let richtstärke_l: i32 = 25; //23 pro 10s | 8% schlechter (realität)
+        let richtstärke_r: i32 = 23; //25 pro 10s | -8%, damit äqui
+        /*
         let node = self.sensor.read_rgb();
+        
         let node_color: Color = if node.0 > node.1 && node.0 > node.2 {
             Color::Red
         } else if node.1 > node.0 && node.2 > node.0 {
             Color::Blue
         } else {
             Color::White
+        }; */
+        while lumi >= 200 && lumi <= 300{
+            self.motors.set_speed(richtstärke_l, MotorSide::Left);
+            self.motors.set_speed(richtstärke_r, MotorSide::Right);
+        }
+        //mit Starting Orientation
+        //spin
+        let ori = self.sensor.read_orientation();
+        println!("{ori}");
+        let mut directions = DirectionIntent{
+            north: false,
+            east: false,
+            south: false,
+            west: false,
         };
-        //let versetung = versetzung des lichsensors (ich will genau drüber sein)
-        //vorwärts um versetzung()
-        let lumi: i32 = node.0 + node.1 + node.2;
-        //Solange kein node da ist
 
+        if lumi <= 150{
+            match ori{
+                _ if ori >315 && ori <= 45 => directions.north = true,
+                _ if ori > 45 && ori <= 135 => directions.east = true,
+                _ if ori > 135 && ori <= 225 => directions.south = true,
+                _ if ori > 225 && ori <=315 => directions.west = true,
+                _ => println!("Ganz falsche Werte vom Gyro")
+            };
+        };
+        println!("North: {:?}; East: {:?}; South: {:?}; West: {:?};", directions.north, directions.east, directions.south, directions.west);
+        
         p.intent.direction.north = true;
 
         Pipeline::resolve(p)

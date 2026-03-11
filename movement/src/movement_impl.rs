@@ -1,6 +1,6 @@
 use bus::bus::{BotMovementStatus, BusPriority};
 use bus::cmp::*;
-use bus::markers::{MoveFollowLine, MoveScanNode, MoveSensors};
+use bus::markers::{MoveFollowLine, MoveScanNode, MoveSensors, MoveTurnAround};
 use bus::pipeline_impl::Pipeline;
 use robolab_bot_base::{RlMovement, movement::BotMovement, planet::Direction};
 
@@ -198,6 +198,11 @@ impl Movement {
 
         self.follow_line_action();
 
+        let distanz = self.sensor.read_distance();
+        if distanz < 20 && !p.state.obstacle_found {
+            p.state.movement_status = BotMovementStatus::TurnAround;
+        }
+
         if self.color.0 == Color::Red || self.color.0 == Color::Blue {
             self.motors.set_speed(0, MotorSide::Both);
 
@@ -274,7 +279,7 @@ impl Movement {
             self.motors.set_speed(max_l, MotorSide::Left);
             self.motors.set_speed(max_r, MotorSide::Right);
             if self.color.0 != Color::Red && self.color.0 != Color::Blue {
-                self.correct_pos = (true, 75);
+                self.correct_pos = (true, 50);
             }
 
             return Pipeline::resolve(p);
@@ -323,21 +328,20 @@ impl Movement {
             p.intent.direction.west.get()
         );
 
-        self.sensor.calibrate_orientation();
         self.correct_pos = (false, 0);
         self.reset = false;
         p.state.movement_status = BotMovementStatus::ScanningNodeDone;
 
         Pipeline::resolve(p)
     }
-    pub fn turn_around<M, I>(&mut self, mut p: Pipeline<M>) -> Pipeline<(MoveFollowLine, M)>
+    pub fn turn_around<M, I>(&mut self, mut p: Pipeline<M>) -> Pipeline<(MoveTurnAround, M)>
     where
-        M: NotIn<MoveFollowLine> + Contains<MoveSensors, I>,
+        M: NotIn<MoveTurnAround> + Contains<MoveSensors, I>,
     {
-        let distanz = self.sensor.read_distance();
-        if distanz > 22 {
+        if p.state.movement_status != BotMovementStatus::TurnAround {
             return Pipeline::resolve(p);
         }
+        
         if !self.reset {
             self.sensor.calibrate_orientation();
             self.reset = true;
@@ -348,8 +352,10 @@ impl Movement {
         self.motors.set_speed(max_r, MotorSide::Right);
         if ori > 90 && self.color.0 == Color::Black {
             self.reset = false;
-            p.state.movement_status = BotMovementStatus::PathFollow;
+            p.state.obstacle_found = true;
+            p.state.movement_status = BotMovementStatus::TurnAroundDone;
         };
+        //freudensignal geben
         return Pipeline::resolve(p);
     }
     fn to_max(speed_l: i32, speed_r: i32) -> (i32, i32) {
@@ -363,4 +369,5 @@ impl Movement {
         speed_tup = ((speed_l * skalar) >> 15, (speed_r * skalar) >> 15);
         speed_tup
     }
+
 }

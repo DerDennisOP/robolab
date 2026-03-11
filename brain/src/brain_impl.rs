@@ -118,19 +118,22 @@ impl Brain {
         let pipe = self.m.read_sensors(pipe);
         let pipe = self.m.follow_line(pipe);
         let pipe = self.m.scan_nodes(pipe);
+        let pipe = self.m.turn_around(pipe);
         let pipe = self.execute(pipe);
 
         self.state = pipe.state;
         self.intent = pipe.intent;
     }
 
-    fn execute<M /*I1, I2, I3, I4, I5*/>(&mut self, p: Pipeline<M>) -> Pipeline<(BrainExecute, M)>
+    fn execute<M /*I1, I2, I3, I4, I5, I6*/>(&mut self, p: Pipeline<M>) -> Pipeline<(BrainExecute, M)>
     where
         M: NotIn<BrainExecute>, /*+ Contains<CommSendReady, I1>
                                 + Contains<CommPath, I2>
                                 + Contains<CommPathSelect, I3>
                                 + Contains<MoveFollowLine, I4>
-                                + Contains<MoveScanNode, I5>*/
+                                + Contains<MoveScanNode, I5>
+                                + Contains<MoveTurnAround, I6>
+                                */
     {
         if self.state.movement_status == BotMovementStatus::Idle && self.first > 100 {
             self.first = 0;

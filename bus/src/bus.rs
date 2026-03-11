@@ -19,6 +19,8 @@ pub enum BotMovementStatus {
     PathFollowDone,
     ScanningNode,
     ScanningNodeDone,
+    TurnAround,
+    TurnAroundDone,
 }
 
 #[derive(Copy, Clone)]
@@ -102,6 +104,7 @@ pub struct BusState {
     pub communication_status: BotCommunicationStatuses,
     pub position: NodeDirection,
     pub current_node: (bool, bool, bool, bool),
+    pub obstacle_found: bool,
 }
 
 impl Default for BusState {
@@ -112,6 +115,7 @@ impl Default for BusState {
             communication_status: BotCommunicationStatuses::default(),
             position: ((0, 0), Direction::North),
             current_node: (false, false, false, false),
+            obstacle_found: false,
         }
     }
 }

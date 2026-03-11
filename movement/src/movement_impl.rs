@@ -268,9 +268,7 @@ impl Movement {
         if p.state.movement_status != BotMovementStatus::ScanningNode {
             return Pipeline::resolve(p);
         }
-
-        let richtstärke_l: i32 = 25; //23 pro 10s | 8% schlechter (realität)
-        let richtstärke_r: i32 = 23; //25 pro 10s | -8%, damit äqui
+        let (max_l, max_r) = (100, 92);
 
         if !self.correct_pos.0 {
             self.motors.set_speed(max_l, MotorSide::Left);
@@ -295,8 +293,8 @@ impl Movement {
             self.reset = true;
         };
 
-        self.motors.set_speed(-richtstärke_l, MotorSide::Left);
-        self.motors.set_speed(richtstärke_r, MotorSide::Right);
+        self.motors.set_speed(-max_l, MotorSide::Left);
+        self.motors.set_speed(max_r, MotorSide::Right);
 
         let ori_raw = self.sensor.read_orientation();
         if self.color.0 == Color::Black {
@@ -332,21 +330,37 @@ impl Movement {
 
         Pipeline::resolve(p)
     }
-
-    fn to_max(speed_l: i32, speed_r: i32) -> (i32, i32){
-        println!("Prev speeds # speed_l: {speed_l}, speed_r: {speed_r}");
+    pub fn turn_around<M, I>(&mut self, mut p: Pipeline<M>) -> Pipeline<(MoveFollowLine, M)>
+    where
+        M: NotIn<MoveFollowLine> + Contains<MoveSensors, I>,
+    {
+        let distanz = self.sensor.read_distance();
+        if distanz > 22 {
+            return Pipeline::resolve(p);
+        }
+        if !self.reset {
+            self.sensor.calibrate_orientation();
+            self.reset = true;
+        };
+        let ori = self.sensor.read_orientation();
+        let (max_l, max_r) = (100, 96);
+        self.motors.set_speed(max_l * -1, MotorSide::Left);
+        self.motors.set_speed(max_r, MotorSide::Right);
+        if ori > 90 && self.color.0 == Color::Black {
+            self.reset = false;
+            p.state.movement_status = BotMovementStatus::PathFollow;
+        };
+        return Pipeline::resolve(p);
+    }
+    fn to_max(speed_l: i32, speed_r: i32) -> (i32, i32) {
         let mut speed_tup: (i32, i32);
         let mut skalar: i32;
-        if speed_l >= speed_r{
+        if speed_l >= speed_r {
             skalar = (100 << 15) / speed_l;
-            println!("skalar: {skalar}");
-        } 
-        else{
+        } else {
             skalar = (100 << 15) / speed_r;
-            println!("skalar: {skalar}"); 
         }
-        speed_tup = ((speed_l*skalar) >> 15, (speed_r*skalar) >> 15);
-        println!("New speeds # speed_l: {:?}, speed_r: {:?}", speed_tup.0, speed_tup.1);
+        speed_tup = ((speed_l * skalar) >> 15, (speed_r * skalar) >> 15);
         speed_tup
     }
 }

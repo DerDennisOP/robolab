@@ -1,10 +1,14 @@
 use bus::cmp::*;
 use bus::markers::{CommReceiveMessage, MapUpdate};
 use bus::pipeline_impl::Pipeline;
-use robolab_bot_base::RlPlanet;
-use robolab_bot_base::planet::{BotPlanet, Direction, Node, OutgoingPaths, ShortestPath, Weight};
+use robolab_bot_base::planet::{Direction, BotPlanet};
 use std::cmp::Ordering;
 use std::collections::{BinaryHeap, HashMap};
+
+type Node = (i32, i32);
+type Weight = i32;
+type OutgoingPaths = HashMap<Direction, (Node, Direction, Weight)>;
+type ShortestPath = Vec<(Node, Direction)>;
 
 #[derive(Copy, Clone, Eq, PartialEq, Debug)]
 struct DijkstraNode {
@@ -27,31 +31,58 @@ impl PartialOrd for DijkstraNode {
     }
 }
 
-#[derive(Default, Debug, Clone, RlPlanet)]
+#[derive(Default, Debug, Clone)]
 pub struct Planet {
     paths: HashMap<Node, OutgoingPaths>,
 }
 
+
 impl BotPlanet for Planet {
-    fn add_path(&mut self, start: (Node, Direction), target: (Node, Direction), weight: Weight) {
-        let mut add_path_directional =
-            |from: (Node, Direction), to: (Node, Direction), w: Weight| {
-                self.paths
-                    .entry(from.0)
-                    .or_default()
-                    .insert(from.1, (to.0, to.1, w));
+    fn add_path(&mut self, start: ((i64, i64), Direction), target: ((i64, i64), Direction), weight: i64) {
+        let convert_to_i32 = |v: ((i64, i64), Direction)| -> (Node, Direction) {((v.0.0 as i32, v.0.1 as i32), v.1)};
+        self.add_path(convert_to_i32(start), convert_to_i32(target), weight as i32)
+    }
+
+    fn get_paths(&self) -> HashMap<(i64, i64), robolab_bot_base::planet::OutgoingPaths> {
+        let convert_from_i32 = |v: (Node, Direction, Weight)| -> ((i64, i64), Direction, i64) {
+            (
+                (v.0.0 as i64, v.0.1 as i64),
+                v.1,
+                v.2 as i64
+            )
+        };
+        let paths = self.get_paths();
+
+        let mut out_paths: HashMap<(i64, i64), robolab_bot_base::planet::OutgoingPaths> = HashMap::new();
+        for k in paths.keys() {
+            let p = paths.get(k).unwrap();
+
+            let mut out_paths2: robolab_bot_base::planet::OutgoingPaths = HashMap::new();
+            for k2 in p.keys() {
+                let p2 = p.get(k2).unwrap();
+                out_paths2.insert(*k2, convert_from_i32(*p2));
             };
 
-        add_path_directional(start, target, weight);
-        add_path_directional(target, start, weight);
+            out_paths.insert((k.0 as i64, k.1 as i64), out_paths2);
+        }
+
+        out_paths
     }
 
-    fn get_paths(&self) -> HashMap<Node, OutgoingPaths> {
-        self.paths.clone()
-    }
+    fn shortest_path(&self, start: (i64, i64), target: (i64, i64)) -> Option<robolab_bot_base::planet::ShortestPath> {
+        let spaths = self.shortest_path((start.0 as i32, start.1 as i32), (target.0 as i32, target.1 as i32));
 
-    fn shortest_path(&self, start: Node, target: Node) -> Option<ShortestPath> {
-        self.astar(start, target)
+        if let Some(paths) = spaths {
+            let mut out_paths: robolab_bot_base::planet::ShortestPath = Vec::new();
+
+            for p in paths {
+                out_paths.push(((p.0.0 as i64, p.0.1 as i64), p.1))
+            }
+
+            return Some(out_paths);
+        }
+
+        None
     }
 }
 
@@ -74,6 +105,27 @@ fn reconstruct_path(
 impl Planet {
     pub fn new() -> Self {
         Self::default()
+    }
+
+    pub fn add_path(&mut self, start: (Node, Direction), target: (Node, Direction), weight: Weight) {
+        let mut add_path_directional =
+            |from: (Node, Direction), to: (Node, Direction), w: Weight| {
+                self.paths
+                    .entry(from.0)
+                    .or_default()
+                    .insert(from.1, (to.0, to.1, w));
+            };
+
+        add_path_directional(start, target, weight);
+        add_path_directional(target, start, weight);
+    }
+
+    pub fn get_paths(&self) -> HashMap<Node, OutgoingPaths> {
+        self.paths.clone()
+    }
+
+    pub fn shortest_path(&self, start: Node, target: Node) -> Option<ShortestPath> {
+        self.astar(start, target)
     }
 
     fn astar(&self, start: Node, target: Node) -> Option<ShortestPath> {

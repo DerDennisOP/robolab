@@ -6,7 +6,7 @@ use bus::markers::{
     MapUpdate,
 };
 use bus::pipeline_impl::Pipeline;
-use robolab_bot_base::planet::{BotPlanet, Direction};
+use robolab_bot_base::planet::Direction;
 use robolab_bot_base::{RlCommunication, communication::BotCommunication};
 use rumqttc as mqtt;
 use rumqttc::{Event, Incoming, Outgoing, Publish, QoS};

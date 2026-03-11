@@ -48,7 +48,8 @@ impl Brain {
         // state.movement_status = BotMovementStatus::ScanningNode;
         state.movement_status = BotMovementStatus::PathFollow;
 
-        state.complanet_name = "Mebi".to_string();
+        let planet_name = "Mebi".as_bytes();
+        state.init.name[..planet_name.len()].copy_from_slice(planet_name);
 
         Self {
             state,
@@ -100,9 +101,9 @@ impl Brain {
         //let pipe = self.c.receive_and_handle(pipe);
         //let pipe = self.p.update(pipe);
         //let pipe = self.c.test_planet(pipe);
-        let mut pipe = self.c.send_ready(pipe);
+        // let mut pipe = self.c.send_ready(pipe);
         //let pipe = self.c.send_path(pipe);
-        let pipe = self.c.send_path_select(pipe);
+        // let pipe = self.c.send_path_select(pipe);
         let pipe = self.m.read_sensors(pipe);
         let pipe = self.m.follow_line(pipe);
         let pipe = self.m.scan_nodes(pipe);

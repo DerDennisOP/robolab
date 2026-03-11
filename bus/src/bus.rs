@@ -1,4 +1,6 @@
-use robolab_bot_base::planet::Direction;
+use robolab_bot_base::planet::{Node, Direction};
+
+type NodeDirection = (Node, Direction);
 
 #[derive(PartialEq, PartialOrd, Clone, Copy, Default)]
 pub enum BusPriority {
@@ -17,48 +19,44 @@ pub enum BotMovementStatus {
     ScanningNode,
 }
 
-#[derive(Default, Clone)]
+#[derive(Copy, Clone)]
 pub struct MessagePlanet {
-    pub name: String,
-    pub start: (i32, i32),
-    pub orientation: i32,
+    pub name: [u8; 32],
+    pub start: NodeDirection,
 }
 
-#[derive(Default, Clone)]
+#[derive(Copy, Clone)]
 pub struct MessagePath {
-    pub start: (i32, i32),
-    pub start_direction: i32,
-    pub end: (i32, i32),
-    pub end_direction: i32,
-    pub path_status: String,
+    pub start: NodeDirection,
+    pub end: NodeDirection,
+    pub weight: i32,
 }
 
 #[derive(Clone, Copy)]
 pub struct MessagePathReceived {
-    pub start: ((i32, i32), Direction),
-    pub end: ((i32, i32), Direction),
+    pub start: NodeDirection,
+    pub end: NodeDirection,
     pub weight: i32,
 }
 
-#[derive(Default, Clone, Copy)]
+#[derive(Clone, Copy)]
 pub struct MessagePathSelect {
-    pub start: (i32, i32),
-    pub start_direction: i32,
+    pub start: NodeDirection,
 }
 
-#[derive(Clone)]
+#[derive(Clone, Copy)]
 pub enum TargetMessageType {
     TargetReached,
     ExplorationCompleted,
 }
 
-#[derive(Clone)]
+#[derive(Clone, Copy)]
 pub struct MessageTarget {
     pub message_type: TargetMessageType,
-    pub text: String,
+    pub text: [u8; 64],
 }
 
-#[derive(Default, Clone)]
+#[derive(Default, Clone, Copy)]
 pub struct BotCommunicationStatuses {
     pub send_ready: bool,
     pub send_path: Option<MessagePath>,
@@ -75,9 +73,8 @@ pub struct BotCommunicationStatuses {
     pub receive_done: bool,
 }
 
-#[derive(Default, Clone)]
+#[derive(Default, Clone, Copy)]
 pub struct BusState {
-    pub planet_name: String,
     pub movement_status: BotMovementStatus,
     pub communication_status: BotCommunicationStatuses,
 }

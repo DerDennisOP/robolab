@@ -139,7 +139,9 @@ impl Planet {
         M: NotIn<MapUpdate> + Contains<CommReceiveMessage, I>,
     {
         if let Some(msg_path) = p.state.communication_status.receive_path {
-            self.add_path(msg_path)
+            self.add_path(msg_path.start, msg_path.end, msg_path.weight);
+
+            p.state.communication_status.receive_path = None;
         }
 
         Pipeline::resolve(p)

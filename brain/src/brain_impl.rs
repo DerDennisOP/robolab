@@ -94,7 +94,7 @@ impl Brain {
         //     return;
         // }
 
-        let pipe = Pipeline::start(self.state.clone(), self.intent);
+        let pipe = Pipeline::start(self.state, self.intent);
         //let pipe = self.c.receive_and_handle(pipe);
         //let pipe = self.p.update(pipe);
         //let pipe = self.c.test_planet(pipe);
@@ -105,7 +105,9 @@ impl Brain {
         let pipe = self.m.follow_line(pipe);
         let pipe = self.m.scan_nodes(pipe);
         let pipe = self.execute(pipe);
+
         self.state = pipe.state;
+        self.intent = pipe.intent;
     }
 
     fn execute<M /*I1, I2, I3, I4, I5*/>(&mut self, p: Pipeline<M>) -> Pipeline<(BrainExecute, M)>

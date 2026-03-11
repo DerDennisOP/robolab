@@ -95,7 +95,7 @@ impl Movement {
             color_centroids: ColorCentroids::default(),
             motor_correction: 0,
             color: (Color::default(), 0),
-            correct_pos: false
+            correct_pos: false,
         }
     }
 
@@ -110,7 +110,6 @@ impl Movement {
             (173, 59, 21, Color::Red),
             (36, 133, 82, Color::Blue),
         ];
-
     }
 
     pub fn write(&mut self) {
@@ -231,7 +230,7 @@ impl Movement {
         let richtstärke_l: i32 = 25; //23 pro 10s | 8% schlechter (realität)
         let richtstärke_r: i32 = 23; //25 pro 10s | -8%, damit äqui
 
-        if self.correct_pos{
+        if self.correct_pos {
             self.color.0;
 
             self.motors.set_speed(richtstärke_l, MotorSide::Left);
@@ -255,20 +254,20 @@ impl Movement {
                 _ => println!("Ganz falsche Werte vom Gyro"),
             };
         }
-        #
-        if ori > 360{
-                    println!("#################################################");
-                    println!(
-                        "North: {:?}; East: {:?}; South: {:?}; West: {:?};",
-                        p.intent.direction.east,
-                        p.intent.direction.east,
-                        p.intent.direction.south,
-                        p.intent.direction.west
-                    );
-                    println!("#################################################");
 
-                    p.state.movement_status = BotMovementStatus::PathFollow;
-                }
+        if ori > 360 {
+            println!("#################################################");
+            println!(
+                "North: {:?}; East: {:?}; South: {:?}; West: {:?};",
+                p.intent.direction.east,
+                p.intent.direction.east,
+                p.intent.direction.south,
+                p.intent.direction.west
+            );
+            println!("#################################################");
+
+            p.state.movement_status = BotMovementStatus::PathFollow;
+        }
         Pipeline::resolve(p)
     }
 }

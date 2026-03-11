@@ -69,12 +69,31 @@ fn test_integrity() {
         assert!(result.1 == v.1, "unexpected Direction!");
     }
 
-
     planet.add_path(((0, 3), Direction::West), ((0, 3), Direction::North), -1);
-    assert!(planet.get_paths().get(&(0, 3)).unwrap().get(&Direction::West).unwrap().2 == -1, "expected weight -1");
+    assert!(
+        planet
+            .get_paths()
+            .get(&(0, 3))
+            .unwrap()
+            .get(&Direction::West)
+            .unwrap()
+            .2
+            == -1,
+        "expected weight -1"
+    );
 
     planet.add_path(((0, 3), Direction::West), ((0, 3), Direction::North), 1);
-    assert!(planet.get_paths().get(&(0, 3)).unwrap().get(&Direction::West).unwrap().2 == 1, "expected weight 1");
+    assert!(
+        planet
+            .get_paths()
+            .get(&(0, 3))
+            .unwrap()
+            .get(&Direction::West)
+            .unwrap()
+            .2
+            == 1,
+        "expected weight 1"
+    );
 }
 
 /// This test should check that an empty planet really is empty

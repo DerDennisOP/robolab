@@ -43,10 +43,12 @@ impl Brain {
         let mut state = BusState::default();
         state.communication_status.send_ready = true;
         state.communication_status.send_test_planet = true;
-        state.movement_status = BotMovementStatus::ScanningNode;
-        // state.movement_status = BotMovementStatus::PathFollow;
+        state.communication_status.receive_message = true;
+        state.communication_status.subscribe_planet = false;
+        // state.movement_status = BotMovementStatus::ScanningNode;
+        state.movement_status = BotMovementStatus::PathFollow;
 
-        state.planet_name = "Mebi".to_string();
+        state.complanet_name = "Mebi".to_string();
 
         Self {
             state,
@@ -98,9 +100,9 @@ impl Brain {
         //let pipe = self.c.receive_and_handle(pipe);
         //let pipe = self.p.update(pipe);
         //let pipe = self.c.test_planet(pipe);
-        //let pipe = self.c.send_ready(pipe);
+        let mut pipe = self.c.send_ready(pipe);
         //let pipe = self.c.send_path(pipe);
-        //let pipe = self.c.send_path_select(pipe);
+        let pipe = self.c.send_path_select(pipe);
         let pipe = self.m.read_sensors(pipe);
         let pipe = self.m.follow_line(pipe);
         let pipe = self.m.scan_nodes(pipe);

@@ -27,7 +27,10 @@ pub struct MessagePlanet {
 
 impl Default for MessagePlanet {
     fn default() -> Self {
-        Self { name: [0; 32], start: ((0, 0), Direction::North) }
+        Self {
+            name: [0; 32],
+            start: ((0, 0), Direction::North),
+        }
     }
 }
 
@@ -76,6 +79,8 @@ pub struct BotCommunicationStatuses {
     pub receive_path_select: Option<MessagePathSelect>,
     pub receive_target_message: Option<(i32, i32)>,
     pub receive_done: bool,
+
+    pub subscribe_planet: bool,
 }
 
 #[derive(Default, Clone, Copy)]

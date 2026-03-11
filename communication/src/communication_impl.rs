@@ -6,6 +6,7 @@ use bus::markers::{
     MapUpdate,
 };
 use bus::pipeline_impl::Pipeline;
+use robolab_bot_base::planet::{BotPlanet, Direction};
 use robolab_bot_base::{RlCommunication, communication::BotCommunication};
 use rumqttc as mqtt;
 use rumqttc::{Event, Incoming, Outgoing, Publish, QoS};
@@ -94,7 +95,7 @@ pub enum IncomingMessage {
         name: String,
         start_x: i32,
         start_y: i32,
-        orientation: i32,
+        orientation: Direction,
     },
     Done {
         message: String,
@@ -114,6 +115,26 @@ impl fmt::Display for EasyError {
         write!(f, "{:?}", self)
     }
 }
+
+fn direction_to_i32(dir: Direction) -> i32 {
+    match dir {
+        Direction::North => 0,
+        Direction::East => 90,
+        Direction::South => 180,
+        Direction::West => 270,
+    }
+}
+
+fn direction_from_i32(value: i32) -> Direction {
+    match value {
+        0 => Direction::North,
+        90 => Direction::East,
+        180 => Direction::South,
+        270 => Direction::West,
+        _ => Direction::North,
+    }
+}
+
 impl std::error::Error for EasyError {}
 
 impl BotCommunication for Communication {
@@ -249,7 +270,7 @@ impl Communication {
             return Pipeline::resolve(p);
         }
 
-        let payload = json!({"planetName": p.state.planet_name});
+        let payload = json!({"planetName": str::from_utf8(p.state.init.name.as_ref()).unwrap()});
 
         let message = Message {
             from: "client".to_string(),
@@ -332,7 +353,7 @@ impl Communication {
             .unwrap();
 
         let payload = serde_json::json!({
-            "message": msg.text
+            "message": str::from_utf8(msg.text.as_ref()).unwrap()
         });
 
         let message_type = match msg.message_type {
@@ -360,14 +381,14 @@ impl Communication {
     pub fn send_target_reached<M>(p: &mut Pipeline<M>, text: &str) {
         p.state.communication_status.send_target_message = Some(MessageTarget {
             message_type: TargetMessageType::TargetReached,
-            text: text.to_string(),
+            text: text.as_bytes().try_into().unwrap(),
         });
     }
 
     pub fn send_exploration_completed<M>(p: &mut Pipeline<M>, text: &str) {
         p.state.communication_status.send_target_message = Some(MessageTarget {
             message_type: TargetMessageType::ExplorationCompleted,
-            text: text.to_string(),
+            text: text.as_bytes().try_into().unwrap(),
         });
     }
 
@@ -388,9 +409,9 @@ impl Communication {
         let send_data = p.state.communication_status.send_path_select.unwrap();
 
         let payload = serde_json::json!({
-            "startX": send_data.start.0,
-            "startY": send_data.start.1,
-            "startDirection": send_data.start_direction
+            "startX": send_data.start.0.0,
+            "startY": send_data.start.0.1,
+            "startDirection": direction_to_i32(send_data.start.1)
         });
 
         let message = Message {
@@ -400,7 +421,10 @@ impl Communication {
         };
 
         let payload = serde_json::to_string(&message).unwrap();
-        let topic = format!("planet/{}/002", p.state.planet_name);
+        let topic = format!(
+            "planet/{}/002",
+            str::from_utf8(p.state.init.name.as_ref()).unwrap()
+        );
 
         println!("Sending pathSelect {}", payload);
         self.client
@@ -425,14 +449,19 @@ impl Communication {
 
         let send_data = p.state.communication_status.send_path.unwrap();
 
+        let path_status = match send_data.weight {
+            -1 => "blocked",
+            _ => "free",
+        };
+
         let payload = serde_json::json!({
-            "startX": send_data.start.0,
-            "startY": send_data.start.1,
-            "startDirection": send_data.start_direction,
-            "endX": send_data.end.0,
-            "endY": send_data.end.1,
-            "endDirection": send_data.end_direction,
-            "pathStatus": send_data.path_status
+            "startX": send_data.start.0.0,
+            "startY": send_data.start.0.1,
+            "startDirection": direction_to_i32(send_data.start.1),
+            "endX": send_data.end.0.0,
+            "endY": send_data.end.0.1,
+            "endDirection": direction_to_i32(send_data.end.1),
+            "pathStatus": path_status
         });
 
         let message = Message {
@@ -443,7 +472,7 @@ impl Communication {
 
         let payload = serde_json::to_string(&message).unwrap();
         println!("Sending: {}", payload);
-        let topic = format!("planet/{}/002", p.state.planet_name);
+        let topic = format!("planet/{:?}/002", p.state.init.name);
 
         self.client
             .publish(&topic, QoS::ExactlyOnce, false, payload)
@@ -515,10 +544,12 @@ impl Communication {
                     .to_string(),
                 start_x: payload.get("startX").and_then(|v| v.as_i64()).unwrap_or(0) as i32,
                 start_y: payload.get("startY").and_then(|v| v.as_i64()).unwrap_or(0) as i32,
-                orientation: payload
-                    .get("startOrientation")
-                    .and_then(|v| v.as_i64())
-                    .unwrap_or(0) as i32,
+                orientation: direction_from_i32(
+                    payload
+                        .get("orientation")
+                        .and_then(|v| v.as_i64())
+                        .unwrap_or(0) as i32,
+                ),
             }),
             MessageType::Done => Some(IncomingMessage::Done {
                 message: payload
@@ -549,11 +580,8 @@ impl Communication {
                     start_x, start_y, start_direction, end_x, end_y, end_direction, status, weight
                 );
                 p.state.communication_status.receive_path = Some(MessagePathReceived {
-                    start: (*start_x, *start_y),
-                    start_direction: *start_direction,
-                    end: (*end_x, *end_y),
-                    end_direction: *end_direction,
-                    path_status: status.clone(),
+                    start: ((*start_x, *start_y), direction_from_i32(*start_direction)),
+                    end: ((*end_x, *end_y), direction_from_i32(*end_direction)),
                     weight: *weight,
                 });
             }
@@ -581,11 +609,8 @@ impl Communication {
                     weight
                 );
                 p.state.communication_status.receive_path_unveiled = Some(MessagePathReceived {
-                    start: (*start_x, *start_y),
-                    start_direction: *start_direction,
-                    end: (*end_x, *end_y),
-                    end_direction: *end_direction,
-                    path_status: status.clone(),
+                    start: ((*start_x, *start_y), direction_from_i32(*start_direction)),
+                    end: ((*end_x, *end_y), direction_from_i32(*end_direction)),
                     weight: *weight,
                 });
             }
@@ -608,12 +633,18 @@ impl Communication {
                 start_y,
                 orientation,
             } => {
-                println!("Planet: {} {} {} {}", name, start_x, start_y, orientation);
-                p.state.communication_status.receive_planet = Some(MessagePlanet {
-                    name: name.clone(),
-                    start: (*start_x, *start_y),
-                    orientation: *orientation,
-                });
+                println!("Planet: {} {} {} {:?}", name, start_x, start_y, orientation);
+                p.state.init = MessagePlanet {
+                    name: name.as_bytes().try_into().unwrap(),
+                    start: ((*start_x, *start_y), *orientation),
+                };
+
+                //subscribe to Planet
+                if !p.state.communication_status.subscribe_planet {
+                    println!("Subscribing to planet {}", name);
+                    let _ = self.subscribe_planet(&name);
+                    p.state.communication_status.subscribe_planet = true;
+                }
             }
 
             //state + intent

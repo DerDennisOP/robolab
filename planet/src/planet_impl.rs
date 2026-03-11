@@ -1,7 +1,7 @@
 use bus::cmp::*;
 use bus::markers::{CommReceiveMessage, MapUpdate};
 use bus::pipeline_impl::Pipeline;
-use robolab_bot_base::planet::{Direction, BotPlanet};
+use robolab_bot_base::planet::{BotPlanet, Direction};
 use std::cmp::Ordering;
 use std::collections::{BinaryHeap, HashMap};
 
@@ -36,24 +36,27 @@ pub struct Planet {
     paths: HashMap<Node, OutgoingPaths>,
 }
 
-
 impl BotPlanet for Planet {
-    fn add_path(&mut self, start: ((i64, i64), Direction), target: ((i64, i64), Direction), weight: i64) {
-        let convert_to_i32 = |v: ((i64, i64), Direction)| -> (Node, Direction) {((v.0.0 as i32, v.0.1 as i32), v.1)};
+    fn add_path(
+        &mut self,
+        start: ((i64, i64), Direction),
+        target: ((i64, i64), Direction),
+        weight: i64,
+    ) {
+        let convert_to_i32 = |v: ((i64, i64), Direction)| -> (Node, Direction) {
+            ((v.0.0 as i32, v.0.1 as i32), v.1)
+        };
         self.add_path(convert_to_i32(start), convert_to_i32(target), weight as i32)
     }
 
     fn get_paths(&self) -> HashMap<(i64, i64), robolab_bot_base::planet::OutgoingPaths> {
         let convert_from_i32 = |v: (Node, Direction, Weight)| -> ((i64, i64), Direction, i64) {
-            (
-                (v.0.0 as i64, v.0.1 as i64),
-                v.1,
-                v.2 as i64
-            )
+            ((v.0.0 as i64, v.0.1 as i64), v.1, v.2 as i64)
         };
         let paths = self.get_paths();
 
-        let mut out_paths: HashMap<(i64, i64), robolab_bot_base::planet::OutgoingPaths> = HashMap::new();
+        let mut out_paths: HashMap<(i64, i64), robolab_bot_base::planet::OutgoingPaths> =
+            HashMap::new();
         for k in paths.keys() {
             let p = paths.get(k).unwrap();
 
@@ -61,7 +64,7 @@ impl BotPlanet for Planet {
             for k2 in p.keys() {
                 let p2 = p.get(k2).unwrap();
                 out_paths2.insert(*k2, convert_from_i32(*p2));
-            };
+            }
 
             out_paths.insert((k.0 as i64, k.1 as i64), out_paths2);
         }
@@ -69,8 +72,15 @@ impl BotPlanet for Planet {
         out_paths
     }
 
-    fn shortest_path(&self, start: (i64, i64), target: (i64, i64)) -> Option<robolab_bot_base::planet::ShortestPath> {
-        let spaths = self.shortest_path((start.0 as i32, start.1 as i32), (target.0 as i32, target.1 as i32));
+    fn shortest_path(
+        &self,
+        start: (i64, i64),
+        target: (i64, i64),
+    ) -> Option<robolab_bot_base::planet::ShortestPath> {
+        let spaths = self.shortest_path(
+            (start.0 as i32, start.1 as i32),
+            (target.0 as i32, target.1 as i32),
+        );
 
         if let Some(paths) = spaths {
             let mut out_paths: robolab_bot_base::planet::ShortestPath = Vec::new();
@@ -107,7 +117,12 @@ impl Planet {
         Self::default()
     }
 
-    pub fn add_path(&mut self, start: (Node, Direction), target: (Node, Direction), weight: Weight) {
+    pub fn add_path(
+        &mut self,
+        start: (Node, Direction),
+        target: (Node, Direction),
+        weight: Weight,
+    ) {
         let mut add_path_directional =
             |from: (Node, Direction), to: (Node, Direction), w: Weight| {
                 self.paths
@@ -192,9 +207,14 @@ impl Planet {
     {
         if let Some(msg_path) = p.state.communication_status.receive_path {
             self.add_path(msg_path.start, msg_path.end, msg_path.weight);
-
             p.state.communication_status.receive_path = None;
         }
+
+        for msg_path in p.state.communication_status.receive_path_unveiled.into_iter().flatten() {
+            self.add_path(msg_path.start, msg_path.end, msg_path.weight);
+        }
+
+        p.state.communication_status.receive_path_unveiled.fill(None);
 
         Pipeline::resolve(p)
     }

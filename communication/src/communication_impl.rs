@@ -1,5 +1,5 @@
 use crate::easy_client::EasyMqttClient;
-use bus::bus::{MessagePathReceived, MessagePlanet, TargetMessageType};
+use bus::bus::{MessagePathReceived, MessagePlanet, MessageTarget, TargetMessageType};
 use bus::cmp::*;
 use bus::markers::{
     CommPath, CommPathSelect, CommReceiveMessage, CommSendReady, CommTargetMessage, CommTestPlanet,
@@ -8,7 +8,7 @@ use bus::markers::{
 use bus::pipeline_impl::Pipeline;
 use robolab_bot_base::{RlCommunication, communication::BotCommunication};
 use rumqttc as mqtt;
-use rumqttc::{Publish, QoS};
+use rumqttc::{Event, Incoming, Outgoing, Publish, QoS};
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 use serde_json::json;
@@ -103,6 +103,7 @@ pub enum IncomingMessage {
 
 #[derive(Debug)]
 pub enum EasyError {
+    Client(mqtt::ClientError),
     Connection(mqtt::ConnectionError),
     Recv(mqtt::RecvError),
     RecvTimeout(mqtt::RecvTimeoutError),
@@ -163,16 +164,25 @@ impl BotCommunication for Communication {
     }
 
     fn subscribe(&mut self, topic: &str) -> Result<(), Box<dyn core::error::Error>> {
-        /*
         while let Ok(Ok(event)) = self.connection.recv_timeout(Duration::from_millis(500)) {
             match event {
-                Event::Incoming(Incoming::Publish(_)) => break,
+                Event::Incoming(Incoming::Publish(_)) => panic!("Found unhandled Message!"),
+                Event::Outgoing(Outgoing::Publish(_)) => panic!("Found unhandled Publish!"),
+                Event::Outgoing(Outgoing::Subscribe(_)) => panic!("Found unhandled Subscribe!"),
                 _ => (),
             }
         }
-
-         */
-        self.client.subscribe(topic, QoS::ExactlyOnce)?;
+        self.client
+            .subscribe(topic, mqtt::QoS::ExactlyOnce)
+            .map_err(EasyError::Client)?;
+        while let Ok(Ok(event)) = self.connection.recv() {
+            match event {
+                Event::Incoming(Incoming::Publish(_)) => panic!("Found unhandled Message!"),
+                Event::Outgoing(Outgoing::Publish(_)) => panic!("Found unhandled Publish!"),
+                Event::Outgoing(Outgoing::Subscribe(_)) => break,
+                _ => (),
+            }
+        }
         Ok(())
     }
 
@@ -186,10 +196,27 @@ impl BotCommunication for Communication {
         topic: &str,
         payload: Vec<u8>,
     ) -> Result<(), Box<dyn core::error::Error>> {
-        //let _ = self.receive_message(Duration::from_millis(500));
+        while let Ok(Ok(event)) = self.connection.recv_timeout(Duration::from_millis(500)) {
+            match event {
+                Event::Incoming(Incoming::Publish(_)) => panic!("Found unhandled Message!"),
+                Event::Outgoing(Outgoing::Subscribe(_)) => panic!("Found unhandled Subscribe!"),
+                Event::Outgoing(Outgoing::Publish(_)) => panic!("Found unhandled Publish!"),
+                _ => (),
+            }
+        }
 
         self.client
-            .publish(topic, QoS::ExactlyOnce, false, payload)?;
+            .publish(topic, mqtt::QoS::ExactlyOnce, false, payload)
+            .map_err(EasyError::Client)?;
+        while let Ok(Ok(event)) = self.connection.recv_timeout(Duration::from_millis(500)) {
+            match event {
+                Event::Incoming(Incoming::Publish(_)) => panic!("Found unhandled Message!"),
+                Event::Outgoing(Outgoing::Subscribe(_)) => panic!("Found unhandled Subscribe!"),
+                Event::Outgoing(Outgoing::Publish(_)) => break,
+                _ => (),
+            }
+        }
+
         Ok(())
     }
 }
@@ -214,9 +241,9 @@ impl Communication {
         Self { client, connection }
     }
 
-    pub fn test_planet<M, I1, I2>(&mut self, mut p: Pipeline<M>) -> Pipeline<(CommTestPlanet, M)>
+    pub fn test_planet<M, I2>(&mut self, mut p: Pipeline<M>) -> Pipeline<(CommTestPlanet, M)>
     where
-        M: NotIn<CommTestPlanet> + Contains<CommReceiveMessage, I1> + Contains<MapUpdate, I2>,
+        M: NotIn<CommTestPlanet> + Contains<MapUpdate, I2>,
     {
         if !p.state.communication_status.send_test_planet {
             return Pipeline::resolve(p);
@@ -257,9 +284,9 @@ impl Communication {
         Ok(())
     }
 
-    pub fn send_ready<M, I1, I2>(&mut self, mut p: Pipeline<M>) -> Pipeline<(CommSendReady, M)>
+    pub fn send_ready<M, I2>(&mut self, mut p: Pipeline<M>) -> Pipeline<(CommSendReady, M)>
     where
-        M: NotIn<CommSendReady> + Contains<CommReceiveMessage, I1> + Contains<MapUpdate, I2>,
+        M: NotIn<CommSendReady> + Contains<MapUpdate, I2>,
     {
         if !p.state.communication_status.send_ready {
             return Pipeline::resolve(p);
@@ -328,6 +355,20 @@ impl Communication {
         p.state.communication_status.send_target_message = None;
 
         Pipeline::resolve(p)
+    }
+
+    pub fn send_target_reached<M>(p: &mut Pipeline<M>, text: &str) {
+        p.state.communication_status.send_target_message = Some(MessageTarget {
+            message_type: TargetMessageType::TargetReached,
+            text: text.to_string(),
+        });
+    }
+
+    pub fn send_exploration_completed<M>(p: &mut Pipeline<M>, text: &str) {
+        p.state.communication_status.send_target_message = Some(MessageTarget {
+            message_type: TargetMessageType::ExplorationCompleted,
+            text: text.to_string(),
+        });
     }
 
     pub fn send_path_select<M, I1, I2, I3>(
@@ -401,6 +442,7 @@ impl Communication {
         };
 
         let payload = serde_json::to_string(&message).unwrap();
+        println!("Sending: {}", payload);
         let topic = format!("planet/{}/002", p.state.planet_name);
 
         self.client
@@ -556,7 +598,7 @@ impl Communication {
 
             //intent
             IncomingMessage::PathSelect { start_direction } => {
-                println!("gewählter Pfad: {}", start_direction);
+                println!("Path select: {}", start_direction);
             }
 
             //state
@@ -576,13 +618,13 @@ impl Communication {
 
             //state + intent
             IncomingMessage::Done { message } => {
-                println!("Server sagt Done: {}", message);
+                println!("Done: {}", message);
                 p.state.communication_status.receive_done = true;
             }
         }
     }
 
-    pub fn send_telementry<N>(&mut self, p: Pipeline<N>) {}
+    //pub fn send_telementry<N>(&mut self, p: Pipeline<N>) {}
 
     pub fn receive_and_handle<M>(&mut self, mut p: Pipeline<M>) -> Pipeline<(CommReceiveMessage, M)>
     where
@@ -592,6 +634,29 @@ impl Communication {
             return Pipeline::resolve(p);
         }
 
+        use std::time::Duration;
+
+        let timeout = Duration::from_secs(10);
+
+        if let Ok(Some(publish)) = self.receive_message(Duration::from_millis(500)) {
+            println!("MQTT MESSAGE RECEIVED on topic: {}", publish.topic);
+
+            if let Ok(Some(msg)) = self.parse_message(&publish.topic, &publish.payload) {
+                println!("Parsed message: {:?}", msg);
+
+                if let Some(incoming) = self.parse_incoming(&msg) {
+                    println!("IncomingMessage created: {:?}", incoming);
+
+                    self.handle_incoming_message(&incoming, &mut p);
+                    p.state.communication_status.receive_message = false;
+                } else {
+                    println!("Message could not be parsed into IncomingMessage");
+                }
+            } else {
+                println!("Failed to parse MQTT message into Message struct");
+            }
+        }
+        /*
         if let Ok(Some(publish)) = self.receive_message(Duration::from_millis(0))
             && let Ok(Some(msg)) = self.parse_message(&publish.topic, &publish.payload)
             && let Some(incoming) = self.parse_incoming(&msg)
@@ -600,6 +665,7 @@ impl Communication {
             p.state.communication_status.receive_message = false;
         }
 
+         */
         Pipeline::resolve(p)
     }
 }

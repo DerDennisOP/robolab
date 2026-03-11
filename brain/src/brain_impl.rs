@@ -36,7 +36,6 @@ impl Brain {
         m.sensor.set_delta_t(INTERVAL_FREQ);
         m.setup();
 
-
         let mut c = Communication::new();
         c.subscribe_explorer().unwrap();
 
@@ -85,7 +84,9 @@ impl Brain {
         }
 
         if self.first < 65 && self.turn {
-            self.m.motors.set_speed(100, movement::motor::MotorSide::Right);
+            self.m
+                .motors
+                .set_speed(100, movement::motor::MotorSide::Right);
             return;
         } else if self.first == 65 && self.turn {
             self.m.motors.set_speed(0, movement::motor::MotorSide::Both);

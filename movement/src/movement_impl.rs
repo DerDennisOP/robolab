@@ -1,6 +1,6 @@
 use bus::bus::BotMovementStatus;
 use bus::cmp::*;
-use bus::markers::{MoveSensors, MoveFollowLine, MoveScanNode};
+use bus::markers::{MoveFollowLine, MoveScanNode, MoveSensors};
 use bus::pipeline_impl::Pipeline;
 use robolab_bot_base::{RlMovement, movement::BotMovement};
 
@@ -17,7 +17,7 @@ use crate::motor::{BotMotor, MockMotors, MotorSide};
 use crate::motor::Motors;
 
 #[allow(unused_imports)]
-use crate::sensors::{BotSensor, MockSensor, Color};
+use crate::sensors::{BotSensor, Color, MockSensor};
 
 #[cfg(feature = "hardware")]
 use crate::sensors::Sensors;
@@ -105,7 +105,7 @@ impl Movement {
             (30, 57, 16, Color::Black),
             (257, 377, 192, Color::White),
             (173, 59, 21, Color::Red),
-            (36, 133, 82, Color::Blue)
+            (36, 133, 82, Color::Blue),
         ];
     }
 
@@ -155,7 +155,9 @@ impl Movement {
                 }
             }
 
-            let error_color = (target_color.0 - color.0) + (target_color.1 - color.1) + (target_color.2 - color.2);
+            let error_color = (target_color.0 - color.0)
+                + (target_color.1 - color.1)
+                + (target_color.2 - color.2);
 
             (leading_color.1, error_color)
         };
@@ -189,9 +191,9 @@ impl Movement {
         // println!("{}", error);
         // let error = self.color.1;
 
-        let k_p: i32 = 20;   // 0,03515625 >> 8
+        let k_p: i32 = 20; // 0,03515625 >> 8
         let k_i: i32 = 367; // 0,000349 >> 20
-        let k_d: i32 = 18;  // 0,03515625 >> 9
+        let k_d: i32 = 18; // 0,03515625 >> 9
 
         let p_term: i32 = (k_p * error) >> 8;
 

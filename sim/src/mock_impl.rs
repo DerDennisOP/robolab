@@ -179,7 +179,10 @@ impl Mock {
             self.get_laser_path_color()
         };
 
-        self.last_laser_color = Some(Self::rng_normal_rgb(color, 10. + (100. * self.get_mock_dt())));
+        self.last_laser_color = Some(Self::rng_normal_rgb(
+            color,
+            10. + (100. * self.get_mock_dt()),
+        ));
         color
     }
 
@@ -187,7 +190,9 @@ impl Mock {
         let sample_channel = |m: i32| -> i32 {
             let normal = Normal::new(m as f32, std).unwrap();
             let val: f32 = normal.sample(&mut rng());
-            val.round().clamp(0., 1050.).clamp(m as f32 - 100., m as f32 + 100.) as i32
+            val.round()
+                .clamp(0., 1050.)
+                .clamp(m as f32 - 100., m as f32 + 100.) as i32
         };
 
         (
@@ -406,7 +411,7 @@ impl Mock {
         }
 
         if self.hit_obstacle() {
-            return true
+            return true;
         }
 
         if self.simulation_step

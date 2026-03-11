@@ -1,6 +1,6 @@
-use robolab_bot_base::planet::{Node, Direction};
+use robolab_bot_base::planet::Direction;
 
-type NodeDirection = (Node, Direction);
+type NodeDirection = ((i32, i32), Direction);
 
 #[derive(PartialEq, PartialOrd, Clone, Copy, Default)]
 pub enum BusPriority {
@@ -23,6 +23,12 @@ pub enum BotMovementStatus {
 pub struct MessagePlanet {
     pub name: [u8; 32],
     pub start: NodeDirection,
+}
+
+impl Default for MessagePlanet {
+    fn default() -> Self {
+        Self { name: [0; 32], start: ((0, 0), Direction::North) }
+    }
 }
 
 #[derive(Copy, Clone)]
@@ -69,12 +75,12 @@ pub struct BotCommunicationStatuses {
     pub receive_path_unveiled: Option<MessagePathReceived>,
     pub receive_path_select: Option<MessagePathSelect>,
     pub receive_target_message: Option<(i32, i32)>,
-    pub receive_planet: Option<MessagePlanet>,
     pub receive_done: bool,
 }
 
 #[derive(Default, Clone, Copy)]
 pub struct BusState {
+    pub init: MessagePlanet,
     pub movement_status: BotMovementStatus,
     pub communication_status: BotCommunicationStatuses,
 }

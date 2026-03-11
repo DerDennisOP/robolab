@@ -1,4 +1,4 @@
-use bus::bus::BotMovementStatus;
+use bus::bus::{BotMovementStatus, BusPriority};
 use bus::cmp::*;
 use bus::markers::{MoveFollowLine, MoveScanNode, MoveSensors};
 use bus::pipeline_impl::Pipeline;
@@ -164,7 +164,7 @@ impl Movement {
             }
 
             let error_color =
-                (target_color.0 + target_color.1 + target_color.2) - (color.0 + color.1 + color.2);
+                (color.0 + color.1 + color.2) - (target_color.0 + target_color.1 + target_color.2);
 
             (leading_color.1, error_color)
         };
@@ -197,7 +197,7 @@ impl Movement {
         // const SOLLWERT: i32 = 465; //(fake) L von Kante ((Weiß_L + Schwarz_L) /2)
         // let error = istwert - SOLLWERT; //error soll null werden, damit pid 0° wird | linksbündig [-359, 359] [Schwarz, Weiß]
         // println!("{}", error);
-        let error = -self.color.1;
+        let error = self.color.1;
 
         let k_p: i32 = 17; // 0,03515625 >> 8
         let k_i: i32 = 367; // 0,000349 >> 20
@@ -251,31 +251,18 @@ impl Movement {
             self.correct_pos.1 -= 1;
             return Pipeline::resolve(p);
         }
-        //#Notiz: mit Starting Orientation versuchen norden zu null zu resetten 🫥
+        //#Notiz: mit Starting Orientation versuchen norden zu null zu resetten
 
-        self.motors.set_speed(richtstärke_l * -1, MotorSide::Left);
+        self.motors.set_speed(-richtstärke_l, MotorSide::Left);
         self.motors.set_speed(richtstärke_r, MotorSide::Right);
 
         let ori = self.sensor.read_orientation();
         if self.color.0 == Color::Black {
             match ori {
-                _ if ori > 315 || ori <= 45 => {
-                    p.intent.direction.north = true;
-                    println!("#IN North");
-                    println!("{:?}", p.intent.direction.north)
-                }
-                _ if ori > 45 && ori <= 135 => {
-                    p.intent.direction.east = true;
-                    println!("#IN East")
-                }
-                _ if ori > 135 && ori <= 225 => {
-                    p.intent.direction.south = true;
-                    println!("#IN South")
-                }
-                _ if ori > 225 && ori <= 315 => {
-                    p.intent.direction.west = true;
-                    println!("#IN West")
-                }
+                _ if ori > 315 || ori <= 45 => p.intent.direction.north.set(BusPriority::Low, true),
+                _ if ori > 45 && ori <= 135 => p.intent.direction.east.set(BusPriority::Low, true),
+                _ if ori > 135 && ori <= 225 => p.intent.direction.south.set(BusPriority::Low, true),
+                _ if ori > 225 && ori <= 315 => p.intent.direction.west.set(BusPriority::Low, true),
                 _ => println!("Ganz falsche Werte vom Gyro"),
             };
         }
@@ -284,10 +271,10 @@ impl Movement {
             println!("#################################################");
             println!(
                 "North: {:?}; East: {:?}; South: {:?}; West: {:?};",
-                p.intent.direction.north,
-                p.intent.direction.east,
-                p.intent.direction.south,
-                p.intent.direction.west
+                p.intent.direction.north.get(),
+                p.intent.direction.east.get(),
+                p.intent.direction.south.get(),
+                p.intent.direction.west.get()
             );
             println!("#################################################");
             self.sensor.calibrate_orientation();

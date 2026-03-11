@@ -2,7 +2,7 @@ use robolab_bot_base::planet::Direction;
 
 type NodeDirection = ((i32, i32), Direction);
 
-#[derive(PartialEq, PartialOrd, Clone, Copy, Default)]
+#[derive(PartialEq, PartialOrd, Clone, Copy, Default, Debug)]
 pub enum BusPriority {
     #[default]
     Low,
@@ -107,11 +107,37 @@ impl BusState {
 }
 
 #[derive(Clone, Copy, Default, Debug)]
+pub struct Intent<T: Clone + Copy> {
+    value: T,
+    priority: BusPriority,
+}
+
+
+impl<T: Clone + Copy> Intent<T> {
+    pub fn set(&mut self, priority: BusPriority, value: T) {
+        if priority < self.priority {
+            return;
+        }
+
+        self.value = value;
+        self.priority = priority;
+    }
+
+    pub fn get(&self) -> T {
+        self.value
+    }
+
+    pub fn get_priority(&self) -> BusPriority {
+        self.priority
+    }
+}
+
+#[derive(Clone, Copy, Default, Debug)]
 pub struct DirectionIntent {
-    pub north: bool,
-    pub east: bool,
-    pub south: bool,
-    pub west: bool,
+    pub north: Intent<bool>,
+    pub east: Intent<bool>,
+    pub south: Intent<bool>,
+    pub west: Intent<bool>,
 }
 
 #[derive(Clone, Copy, Default)]

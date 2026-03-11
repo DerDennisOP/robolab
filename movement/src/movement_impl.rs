@@ -217,19 +217,17 @@ impl Movement {
 
     fn match_orientation(&self, orientation: i32) -> Direction {
         let ori = (orientation - self.gyro_offset as i32) % 360;
-        let ori = if ori < 0 {
-            360 + ori
-        } else {
-            ori
-        };
+        let ori = if ori < 0 { 360 + ori } else { ori };
 
         match ori {
-            _ if ori > 315 || ori <= 45  => Ok(Direction::North),
-            _ if ori > 45  && ori <= 135 => Ok(Direction::West),
+            _ if ori > 315 || ori <= 45 => Ok(Direction::North),
+            _ if ori > 45 && ori <= 135 => Ok(Direction::West),
             _ if ori > 135 && ori <= 225 => Ok(Direction::South),
             _ if ori > 225 && ori <= 315 => Ok(Direction::East),
             _ => Err("Broken Values from Gyro"),
-        }.map_err(|e| eprintln!("{}", e)).unwrap()
+        }
+        .map_err(|e| eprintln!("{}", e))
+        .unwrap()
     }
 
     pub fn follow_line_action(&mut self) {
@@ -315,10 +313,22 @@ impl Movement {
             return Pipeline::resolve(p);
         }
 
-        p.intent.direction.north.set(BusPriority::Low, p.state.current_node.0);
-        p.intent.direction.east.set(BusPriority::Low, p.state.current_node.1);
-        p.intent.direction.south.set(BusPriority::Low, p.state.current_node.2);
-        p.intent.direction.west.set(BusPriority::Low, p.state.current_node.3);
+        p.intent
+            .direction
+            .north
+            .set(BusPriority::Low, p.state.current_node.0);
+        p.intent
+            .direction
+            .east
+            .set(BusPriority::Low, p.state.current_node.1);
+        p.intent
+            .direction
+            .south
+            .set(BusPriority::Low, p.state.current_node.2);
+        p.intent
+            .direction
+            .west
+            .set(BusPriority::Low, p.state.current_node.3);
 
         println!(
             "North: {:?}; East: {:?}; South: {:?}; West: {:?};",
@@ -341,7 +351,7 @@ impl Movement {
         if p.state.movement_status != BotMovementStatus::TurnAround {
             return Pipeline::resolve(p);
         }
-        
+
         if !self.reset {
             self.sensor.calibrate_orientation();
             self.reset = true;
@@ -369,5 +379,4 @@ impl Movement {
         speed_tup = ((speed_l * skalar) >> 15, (speed_r * skalar) >> 15);
         speed_tup
     }
-
 }

@@ -125,7 +125,10 @@ impl Brain {
         self.intent = pipe.intent;
     }
 
-    fn execute<M /*I1, I2, I3, I4, I5, I6*/>(&mut self, p: Pipeline<M>) -> Pipeline<(BrainExecute, M)>
+    fn execute<M /*I1, I2, I3, I4, I5, I6*/>(
+        &mut self,
+        p: Pipeline<M>,
+    ) -> Pipeline<(BrainExecute, M)>
     where
         M: NotIn<BrainExecute>, /*+ Contains<CommSendReady, I1>
                                 + Contains<CommPath, I2>

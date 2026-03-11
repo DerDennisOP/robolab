@@ -1,5 +1,7 @@
 use crate::easy_client::EasyMqttClient;
-use bus::bus::{MessagePathReceived, MessageTarget, TargetMessageType};
+use bus::bus::{
+    BotMovementStatus, BusPriority, MessagePathReceived, MessageTarget, TargetMessageType,
+};
 use bus::cmp::*;
 use bus::markers::{
     CommPath, CommPathSelect, CommReceiveMessage, CommSendReady, CommTargetMessage, CommTestPlanet,
@@ -520,7 +522,10 @@ impl Communication {
                     .and_then(|v| v.as_str())
                     .unwrap_or("free")
                     .to_string(),
-                weight: payload.get("pathWeight").and_then(|v| v.as_i64()).unwrap_or(-1) as i32,
+                weight: payload
+                    .get("pathWeight")
+                    .and_then(|v| v.as_i64())
+                    .unwrap_or(-1) as i32,
             }),
             MessageType::PathUnveiled => Some(IncomingMessage::PathUnveiled {
                 start_x: payload.get("startX").and_then(|v| v.as_i64()).unwrap_or(0) as i32,
@@ -540,7 +545,10 @@ impl Communication {
                     .and_then(|v| v.as_str())
                     .unwrap_or("free")
                     .to_string(),
-                weight: payload.get("pathWeight").and_then(|v| v.as_i64()).unwrap_or(-1) as i32,
+                weight: payload
+                    .get("pathWeight")
+                    .and_then(|v| v.as_i64())
+                    .unwrap_or(-1) as i32,
             }),
             MessageType::Target => Some(IncomingMessage::Target {
                 x: payload.get("targetX").and_then(|v| v.as_i64()).unwrap_or(0) as i32,
@@ -600,6 +608,8 @@ impl Communication {
                     end: ((*end_x, *end_y), direction_from_i32(*end_direction)),
                     weight: *weight,
                 });
+
+                p.state.movement_status = BotMovementStatus::MaybeScanningNode;
             }
             //state
             IncomingMessage::PathUnveiled {
@@ -662,6 +672,19 @@ impl Communication {
             //intent
             IncomingMessage::PathSelect { start_direction } => {
                 println!("Path select: {}", start_direction);
+
+                p.intent.direction.north.set(BusPriority::High, false);
+                p.intent.direction.east.set(BusPriority::High, false);
+                p.intent.direction.south.set(BusPriority::High, false);
+                p.intent.direction.west.set(BusPriority::High, false);
+
+                match start_direction {
+                    0 => p.intent.direction.north.set(BusPriority::High, true),
+                    90 => p.intent.direction.east.set(BusPriority::High, true),
+                    180 => p.intent.direction.south.set(BusPriority::High, true),
+                    270 => p.intent.direction.west.set(BusPriority::High, true),
+                    _ => println!("[Warning] should not happen."),
+                }
             }
 
             //state
@@ -703,34 +726,30 @@ impl Communication {
             return Pipeline::resolve(p);
         }
 
-        if let Ok(Some(publish)) = self.receive_message(Duration::from_millis(500)) {
-            //println!("MQTT MESSAGE RECEIVED on topic: {}", publish.topic);
+        loop {
+            if let Ok(Some(publish)) = self.receive_message(Duration::from_millis(3000)) {
+                //println!("MQTT MESSAGE RECEIVED on topic: {}", publish.topic);
 
-            if let Ok(Some(msg)) = self.parse_message(&publish.topic, &publish.payload) {
-                //println!("Parsed message: {:?}", msg);
+                if let Ok(Some(msg)) = self.parse_message(&publish.topic, &publish.payload) {
+                    //println!("Parsed message: {:?}", msg);
 
-                if let Some(incoming) = self.parse_incoming(&msg) {
-                    //println!("IncomingMessage created: {:?}", incoming);
+                    if let Some(incoming) = self.parse_incoming(&msg) {
+                        //println!("IncomingMessage created: {:?}", incoming);
 
-                    self.handle_incoming_message(&incoming, &mut p);
-                    //p.state.communication_status.receive_message = false;
+                        self.handle_incoming_message(&incoming, &mut p);
+                    } else {
+
+                        //println!("Message could not be parsed into IncomingMessage");
+                    }
                 } else {
-                    //println!("Message could not be parsed into IncomingMessage");
+                    //println!("Failed to parse MQTT message into Message struct");
                 }
             } else {
-                //println!("Failed to parse MQTT message into Message struct");
+                break;
             }
         }
-        /*
-        if let Ok(Some(publish)) = self.receive_message(Duration::from_millis(0))
-            && let Ok(Some(msg)) = self.parse_message(&publish.topic, &publish.payload)
-            && let Some(incoming) = self.parse_incoming(&msg)
-        {
-            self.handle_incoming_message(&incoming, &mut p);
-            p.state.communication_status.receive_message = false;
-        }
 
-         */
+        p.state.communication_status.receive_message = false;
         Pipeline::resolve(p)
     }
 }

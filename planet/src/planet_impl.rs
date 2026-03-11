@@ -226,7 +226,6 @@ impl Planet {
             .receive_path_unveiled
             .fill(None);
 
-
         if p.state.movement_status == BotMovementStatus::PathFollowDone {
             p.state.movement_status = BotMovementStatus::ScanningNode;
         } else if p.state.movement_status == BotMovementStatus::ScanningNodeDone {

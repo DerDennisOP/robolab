@@ -18,6 +18,7 @@ pub enum BotMovementStatus {
     PathFollow,
     PathFollowDone,
     ScanningNode,
+    MaybeScanningNode,
     ScanningNodeDone,
     TurnAround,
     TurnAroundDone,

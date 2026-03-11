@@ -520,7 +520,7 @@ impl Communication {
                     .and_then(|v| v.as_str())
                     .unwrap_or("free")
                     .to_string(),
-                weight: payload.get("weight").and_then(|v| v.as_i64()).unwrap_or(-1) as i32,
+                weight: payload.get("pathWeight").and_then(|v| v.as_i64()).unwrap_or(-1) as i32,
             }),
             MessageType::PathUnveiled => Some(IncomingMessage::PathUnveiled {
                 start_x: payload.get("startX").and_then(|v| v.as_i64()).unwrap_or(0) as i32,
@@ -540,7 +540,7 @@ impl Communication {
                     .and_then(|v| v.as_str())
                     .unwrap_or("free")
                     .to_string(),
-                weight: payload.get("weight").and_then(|v| v.as_i64()).unwrap_or(-1) as i32,
+                weight: payload.get("pathWeight").and_then(|v| v.as_i64()).unwrap_or(-1) as i32,
             }),
             MessageType::Target => Some(IncomingMessage::Target {
                 x: payload.get("targetX").and_then(|v| v.as_i64()).unwrap_or(0) as i32,

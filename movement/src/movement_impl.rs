@@ -238,20 +238,19 @@ impl Movement {
             self.sensor.calibrate_orientation();
             self.reset = true;
         };
+        let (max_l, max_r) = Movement::to_max(25, 23);
 
-        let richtstärke_l: i32 = 25; //23 pro 10s | 8% schlechter (realität)
-        let richtstärke_r: i32 = 23; //25 pro 10s | -8%, damit äqui
         if !self.correct_pos.0 {
-            self.motors.set_speed(richtstärke_l, MotorSide::Left);
-            self.motors.set_speed(richtstärke_r, MotorSide::Right);
+            self.motors.set_speed(max_l, MotorSide::Left);
+            self.motors.set_speed(max_r, MotorSide::Right);
             if self.color.0 != Color::Red && self.color.0 != Color::Blue {
                 self.correct_pos = (true, 75);
             }
             return Pipeline::resolve(p);
         }
         if self.correct_pos.1 > 0 {
-            self.motors.set_speed(richtstärke_l, MotorSide::Left);
-            self.motors.set_speed(richtstärke_r, MotorSide::Right);
+            self.motors.set_speed(max_l, MotorSide::Left);
+            self.motors.set_speed(max_r, MotorSide::Right);
             self.correct_pos.1 -= 1;
             return Pipeline::resolve(p);
         }
@@ -261,8 +260,8 @@ impl Movement {
             return Pipeline::resolve(p);
         }
         //nur wenn nach norden zeigt und mittig auf Node
-        self.motors.set_speed(richtstärke_l * -1, MotorSide::Left);
-        self.motors.set_speed(richtstärke_r, MotorSide::Right);
+        self.motors.set_speed(max_l * -1, MotorSide::Left);
+        self.motors.set_speed(max_r, MotorSide::Right);
 
         let ori = self.sensor.read_orientation();
         if self.color.0 == Color::Black {

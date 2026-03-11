@@ -261,7 +261,9 @@ impl Movement {
             match ori {
                 _ if ori > 315 || ori <= 45 => p.intent.direction.north.set(BusPriority::Low, true),
                 _ if ori > 45 && ori <= 135 => p.intent.direction.east.set(BusPriority::Low, true),
-                _ if ori > 135 && ori <= 225 => p.intent.direction.south.set(BusPriority::Low, true),
+                _ if ori > 135 && ori <= 225 => {
+                    p.intent.direction.south.set(BusPriority::Low, true)
+                }
                 _ if ori > 225 && ori <= 315 => p.intent.direction.west.set(BusPriority::Low, true),
                 _ => println!("Ganz falsche Werte vom Gyro"),
             };

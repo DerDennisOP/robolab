@@ -3,13 +3,14 @@ extern crate communication;
 extern crate movement;
 extern crate planet;
 
-use bus::bus::{BotMovementStatus, BusIntent, BusState};
+use bus::bus::{BotMovementStatus, BusIntent, BusState, MessagePath, MessagePathSelect};
 use bus::cmp::*;
 use bus::markers::*;
 use bus::pipeline_impl::Pipeline;
 use communication::communication_impl::Communication;
 use movement::movement_impl::Movement;
 use planet::planet_impl::Planet;
+use robolab_bot_base::planet::Direction;
 use std::time;
 
 pub const INTERVAL_FREQ: time::Duration = time::Duration::from_millis(10);
@@ -45,10 +46,19 @@ impl Brain {
         state.communication_status.send_test_planet = true;
         state.communication_status.receive_message = true;
         state.communication_status.subscribe_planet = false;
+        state.communication_status.send_path = Some(MessagePath {
+            start: ((5, 0), Direction::North),
+            end: ((5, 1), Direction::East),
+            weight: 5,
+        });
+        state.communication_status.send_path_select = Some(MessagePathSelect {
+            start: ((5, 1), Direction::North),
+        });
+
         // state.movement_status = BotMovementStatus::ScanningNode;
         state.movement_status = BotMovementStatus::PathFollow;
 
-        let planet_name = "Mebi".as_bytes();
+        let planet_name = "Fassaden-M4".as_bytes();
         state.init.name[..planet_name.len()].copy_from_slice(planet_name);
 
         Self {
@@ -99,16 +109,16 @@ impl Brain {
         // }
 
         let pipe = Pipeline::start(self.state, self.intent);
-        //let pipe = self.c.receive_and_handle(pipe);
-        //let pipe = self.p.update(pipe);
-        //let pipe = self.c.test_planet(pipe);
-        // let mut pipe = self.c.send_ready(pipe);
-        //let pipe = self.c.send_path(pipe);
-        // let pipe = self.c.send_path_select(pipe);
-        let pipe = self.m.read_sensors(pipe);
-        let pipe = self.m.follow_line(pipe);
-        let pipe = self.m.scan_nodes(pipe);
-        let pipe = self.execute(pipe);
+        let pipe = self.c.receive_and_handle(pipe);
+        let pipe = self.p.update(pipe);
+        let pipe = self.c.test_planet(pipe);
+        let pipe = self.c.send_ready(pipe);
+        //let pipe = self.c.send_path_select(pipe);
+        let pipe = self.c.send_path(pipe);
+        //let pipe = self.m.read_sensors(pipe);
+        //let pipe = self.m.follow_line(pipe);
+        //let pipe = self.m.scan_nodes(pipe);
+        //let pipe = self.execute(pipe);
 
         self.state = pipe.state;
         self.intent = pipe.intent;

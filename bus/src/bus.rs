@@ -112,7 +112,6 @@ pub struct Intent<T: Clone + Copy> {
     priority: BusPriority,
 }
 
-
 impl<T: Clone + Copy> Intent<T> {
     pub fn set(&mut self, priority: BusPriority, value: T) {
         if priority < self.priority {

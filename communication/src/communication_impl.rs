@@ -270,7 +270,7 @@ impl Communication {
             return Pipeline::resolve(p);
         }
 
-        let payload = json!({"planetName": str::from_utf8(p.state.init.name.as_ref()).unwrap()});
+        let payload = json!({"planetName": str::from_utf8(p.state.init.name.as_slice()).unwrap().trim_matches(char::from(0))});
 
         let message = Message {
             from: "client".to_string(),
@@ -353,7 +353,7 @@ impl Communication {
             .unwrap();
 
         let payload = serde_json::json!({
-            "message": str::from_utf8(msg.text.as_ref()).unwrap()
+            "message": str::from_utf8(msg.text.as_slice()).unwrap().trim_matches(char::from(0))
         });
 
         let message_type = match msg.message_type {
@@ -423,7 +423,9 @@ impl Communication {
         let payload = serde_json::to_string(&message).unwrap();
         let topic = format!(
             "planet/{}/002",
-            str::from_utf8(p.state.init.name.as_ref()).unwrap()
+            str::from_utf8(p.state.init.name.as_slice())
+                .unwrap()
+                .trim_matches(char::from(0))
         );
 
         println!("Sending pathSelect {}", payload);
@@ -634,10 +636,9 @@ impl Communication {
                 orientation,
             } => {
                 println!("Planet: {} {} {} {:?}", name, start_x, start_y, orientation);
-                p.state.init = MessagePlanet {
-                    name: name.as_bytes().try_into().unwrap(),
-                    start: ((*start_x, *start_y), *orientation),
-                };
+                let pname = name.as_bytes();
+                p.state.init.name[..pname.len()].copy_from_slice(pname);
+                p.state.init.start = ((*start_x, *start_y), *orientation);
 
                 //subscribe to Planet
                 if !p.state.communication_status.subscribe_planet {

@@ -300,6 +300,7 @@ impl Communication {
         planet_name: &str,
     ) -> Result<(), Box<dyn core::error::Error>> {
         let topic = format!("planet/{}/{}", planet_name, "002");
+        println!("Topic: {}", topic);
 
         self.client.subscribe(&topic, QoS::ExactlyOnce)?;
         Ok(())
@@ -405,6 +406,9 @@ impl Communication {
         if p.state.communication_status.send_path_select.is_none() {
             return Pipeline::resolve(p);
         }
+        if !p.state.communication_status.subscribe_planet {
+            return Pipeline::resolve(p);
+        }
 
         let send_data = p.state.communication_status.send_path_select.unwrap();
 
@@ -428,7 +432,8 @@ impl Communication {
                 .trim_matches(char::from(0))
         );
 
-        println!("Sending pathSelect {}", payload);
+        println!("Sending pathSelect: {}", payload);
+        println!("Topic: {}", topic);
         self.client
             .publish(&topic, QoS::ExactlyOnce, false, payload)
             .unwrap();
@@ -446,6 +451,10 @@ impl Communication {
             + Contains<MapUpdate, I3>,
     {
         if p.state.communication_status.send_path.is_none() {
+            return Pipeline::resolve(p);
+        }
+
+        if !p.state.communication_status.subscribe_planet {
             return Pipeline::resolve(p);
         }
 
@@ -474,7 +483,12 @@ impl Communication {
 
         let payload = serde_json::to_string(&message).unwrap();
         println!("Sending: {}", payload);
-        let topic = format!("planet/{:?}/002", p.state.init.name);
+        let topic = format!(
+            "planet/{}/002",
+            str::from_utf8(p.state.init.name.as_slice())
+                .unwrap()
+                .trim_matches(char::from(0))
+        );
 
         self.client
             .publish(&topic, QoS::ExactlyOnce, false, payload)
@@ -578,7 +592,7 @@ impl Communication {
                 weight,
             } => {
                 println!(
-                    "Gefahrener Pfad: {} {} {} {} {} {} {} {}",
+                    "Path: {} {} {} {} {} {} {} {}",
                     start_x, start_y, start_direction, end_x, end_y, end_direction, status, weight
                 );
                 p.state.communication_status.receive_path = Some(MessagePathReceived {
@@ -599,7 +613,7 @@ impl Communication {
                 weight,
             } => {
                 println!(
-                    "Neuer Pfad: {} {} {} {} {} {} {} {} {}",
+                    "PathUnveiled: {} {} {} {} {} {} {} {} {}",
                     start_x,
                     start_y,
                     start_direction,
@@ -689,21 +703,21 @@ impl Communication {
         }
 
         if let Ok(Some(publish)) = self.receive_message(Duration::from_millis(500)) {
-            println!("MQTT MESSAGE RECEIVED on topic: {}", publish.topic);
+            //println!("MQTT MESSAGE RECEIVED on topic: {}", publish.topic);
 
             if let Ok(Some(msg)) = self.parse_message(&publish.topic, &publish.payload) {
-                println!("Parsed message: {:?}", msg);
+                //println!("Parsed message: {:?}", msg);
 
                 if let Some(incoming) = self.parse_incoming(&msg) {
-                    println!("IncomingMessage created: {:?}", incoming);
+                    //println!("IncomingMessage created: {:?}", incoming);
 
                     self.handle_incoming_message(&incoming, &mut p);
-                    p.state.communication_status.receive_message = false;
+                    //p.state.communication_status.receive_message = false;
                 } else {
-                    println!("Message could not be parsed into IncomingMessage");
+                    //println!("Message could not be parsed into IncomingMessage");
                 }
             } else {
-                println!("Failed to parse MQTT message into Message struct");
+                //println!("Failed to parse MQTT message into Message struct");
             }
         }
         /*

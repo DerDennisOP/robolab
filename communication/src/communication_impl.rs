@@ -1,5 +1,5 @@
 use crate::easy_client::EasyMqttClient;
-use bus::bus::{MessagePathReceived, MessagePlanet, MessageTarget, TargetMessageType};
+use bus::bus::{MessagePathReceived, MessageTarget, TargetMessageType};
 use bus::cmp::*;
 use bus::markers::{
     CommPath, CommPathSelect, CommReceiveMessage, CommSendReady, CommTargetMessage, CommTestPlanet,
@@ -610,17 +610,27 @@ impl Communication {
                     status,
                     weight
                 );
-                p.state.communication_status.receive_path_unveiled = Some(MessagePathReceived {
-                    start: ((*start_x, *start_y), direction_from_i32(*start_direction)),
-                    end: ((*end_x, *end_y), direction_from_i32(*end_direction)),
-                    weight: *weight,
-                });
+
+                if let Some(slot) = p.state.communication_status.receive_path_unveiled.iter_mut().find(|s| s.is_none()) {
+                    *slot = Some(MessagePathReceived {
+                        start: ((*start_x, *start_y), direction_from_i32(*start_direction)),
+                        end: ((*end_x, *end_y), direction_from_i32(*end_direction)),
+                        weight: *weight,
+                    });
+                } else {
+                    println!("[Warning] receive_path_unveiled is full!");
+                }
             }
 
             //state
             IncomingMessage::Target { x, y } => {
                 println!("Target: {} {}", x, y);
-                p.state.communication_status.receive_target_message = Some((*x, *y));
+
+                if let Some(slot) = p.state.communication_status.receive_target_message.iter_mut().find(|s| s.is_none()) {
+                    *slot = Some((*x, *y));
+                } else {
+                    println!("[Warning] receive_target_message is full!");
+                }
             }
 
             //intent
@@ -643,7 +653,7 @@ impl Communication {
                 //subscribe to Planet
                 if !p.state.communication_status.subscribe_planet {
                     println!("Subscribing to planet {}", name);
-                    let _ = self.subscribe_planet(&name);
+                    let _ = self.subscribe_planet(name);
                     p.state.communication_status.subscribe_planet = true;
                 }
             }
@@ -665,10 +675,6 @@ impl Communication {
         if !p.state.communication_status.receive_message {
             return Pipeline::resolve(p);
         }
-
-        use std::time::Duration;
-
-        let timeout = Duration::from_secs(10);
 
         if let Ok(Some(publish)) = self.receive_message(Duration::from_millis(500)) {
             println!("MQTT MESSAGE RECEIVED on topic: {}", publish.topic);

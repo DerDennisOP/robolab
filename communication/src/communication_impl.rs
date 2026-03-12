@@ -728,7 +728,7 @@ impl Communication {
             return Pipeline::resolve(p);
         }
 
-        let mut has_received =  false;
+        let mut has_received = false;
 
         loop {
             if let Ok(Some(publish)) = self.receive_message(Duration::from_millis(10000)) {

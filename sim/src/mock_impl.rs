@@ -215,7 +215,7 @@ impl Mock {
     // }
 
     fn simulate_ray_length(&mut self) -> i32 {
-        0
+        10000
     }
 
     fn get_mock_dt(&self) -> f32 {

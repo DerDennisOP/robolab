@@ -49,7 +49,7 @@ impl Brain {
         state.communication_status.send_path = Some(MessagePath {
             start: ((5, 0), Direction::North),
             end: ((5, 1), Direction::East),
-            is_blocked: false ,
+            is_blocked: false,
         });
         state.communication_status.send_path_select = Some(MessagePathSelect {
             start: ((5, 1), Direction::North),

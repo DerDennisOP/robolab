@@ -341,42 +341,67 @@ impl Movement {
         self.correct_pos = (false, 0);
         self.reset = false;
         p.state.movement_status = BotMovementStatus::ScanningNodeDone;
+        let ori_raw = self.sensor.read_orientation();
+        let ori_enum = self.match_orientation(ori_raw);
 
-        Pipeline::resolve(p)
-    }
-    pub fn turn_around<M, I>(&mut self, mut p: Pipeline<M>) -> Pipeline<(MoveTurnAround, M)>
-    where
-        M: NotIn<MoveTurnAround> + Contains<MoveSensors, I>,
-    {
-        if p.state.movement_status != BotMovementStatus::TurnAround {
+        if ori_enum != p.state.upcomming_direction {
+            match p.state.upcomming_direction {
+                Direction::North => (),
+                Direction::West => {
+                    if !(ori_raw > 45 && ori_raw <= 135 && self.color.0 == Color::Black) {
+                        self.motors.set_speed(-100, MotorSide::Left);
+                        self.motors.set_speed(92, MotorSide::Right);
+                    }
+                }
+                Direction::South => {
+                    if !(ori_raw > 135 && ori_raw <= 225 && self.color.0 == Color::Black) {
+                        self.motors.set_speed(-100, MotorSide::Left);
+                        self.motors.set_speed(92, MotorSide::Right);
+                    }
+                }
+                Direction::East => {
+                    if !(ori_raw > 135 && ori_raw <= 225 && self.color.0 == Color::Black) {
+                        self.motors.set_speed(100, MotorSide::Left);
+                        self.motors.set_speed(-92, MotorSide::Right);
+                    }
+                }
+            };
             return Pipeline::resolve(p);
         }
+        pub fn turn_around<M, I>(&mut self, mut p: Pipeline<M>) -> Pipeline<(MoveTurnAround, M)>
+        where
+            M: NotIn<MoveTurnAround> + Contains<MoveSensors, I>,
+        {
+            if p.state.movement_status != BotMovementStatus::TurnAround {
+                return Pipeline::resolve(p);
+            }
 
-        if !self.reset {
-            self.sensor.calibrate_orientation();
-            self.reset = true;
-        };
-        let ori = self.sensor.read_orientation();
-        let (max_l, max_r) = (100, 96);
-        self.motors.set_speed(max_l * -1, MotorSide::Left);
-        self.motors.set_speed(max_r, MotorSide::Right);
-        if ori > 90 && self.color.0 == Color::Black {
-            self.reset = false;
-            p.state.obstacle_found = true;
-            p.state.movement_status = BotMovementStatus::TurnAroundDone;
-        };
-        //freudensignal geben
-        return Pipeline::resolve(p);
-    }
-    fn to_max(speed_l: i32, speed_r: i32) -> (i32, i32) {
-        let mut speed_tup: (i32, i32);
-        let mut skalar: i32;
-        if speed_l >= speed_r {
-            skalar = (100 << 15) / speed_l;
-        } else {
-            skalar = (100 << 15) / speed_r;
+            if !self.reset {
+                self.sensor.calibrate_orientation();
+                self.reset = true;
+            };
+            let ori = self.sensor.read_orientation();
+            let (max_l, max_r) = (100, 96);
+            self.motors.set_speed(max_l * -1, MotorSide::Left);
+            self.motors.set_speed(max_r, MotorSide::Right);
+            if ori > 90 && self.color.0 == Color::Black {
+                self.reset = false;
+                p.state.obstacle_found = true;
+                p.state.movement_status = BotMovementStatus::TurnAroundDone;
+            };
+            //freudensignal geben
+            return Pipeline::resolve(p);
         }
-        speed_tup = ((speed_l * skalar) >> 15, (speed_r * skalar) >> 15);
-        speed_tup
+        fn to_max(speed_l: i32, speed_r: i32) -> (i32, i32) {
+            let mut speed_tup: (i32, i32);
+            let mut skalar: i32;
+            if speed_l >= speed_r {
+                skalar = (100 << 15) / speed_l;
+            } else {
+                skalar = (100 << 15) / speed_r;
+            }
+            speed_tup = ((speed_l * skalar) >> 15, (speed_r * skalar) >> 15);
+            speed_tup
+        }
     }
 }

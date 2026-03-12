@@ -342,10 +342,9 @@ impl Movement {
         );
 
         let ori_raw = self.sensor.read_orientation();
-        let ori_enum = self.match_orientation(ori_raw-45);
+        let ori_enum = self.match_orientation(ori_raw - 45);
 
-        if ori_enum != p.state.upcomming_direction
-        {
+        if ori_enum != p.state.upcomming_direction {
             match p.state.upcomming_direction {
                 Direction::North => (),
                 Direction::West => {

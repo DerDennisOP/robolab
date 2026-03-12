@@ -379,6 +379,7 @@ impl Communication {
             .unwrap();
 
         p.state.communication_status.send_target_message = None;
+        p.state.communication_status.receive_message = true;
 
         Pipeline::resolve(p)
     }
@@ -443,6 +444,7 @@ impl Communication {
             .unwrap();
 
         p.state.communication_status.send_path_select = None;
+        p.state.communication_status.receive_message = true;
 
         Pipeline::resolve(p)
     }
@@ -499,6 +501,7 @@ impl Communication {
             .unwrap();
 
         p.state.communication_status.send_path = None;
+        p.state.communication_status.receive_message = true;
         Pipeline::resolve(p)
     }
 
@@ -728,23 +731,29 @@ impl Communication {
         let mut has_received = false;
 
         loop {
-            if let Ok(Some(publish)) = self.receive_message(Duration::from_millis(5000)) {
+            if let Ok(Some(publish)) = self.receive_message(Duration::from_millis(7000)) {
                 //println!("MQTT MESSAGE RECEIVED on topic: {}", publish.topic);
 
-                if let Ok(Some(msg)) = self.parse_message(&publish.topic, &publish.payload) {
-                    //println!("Parsed message: {:?}", msg);
+                match self.parse_message(&publish.topic, &publish.payload) {
+                    Ok(Some(msg)) => {
+                        //println!("Parsed message: {:?}", msg);
 
-                    if let Some(incoming) = self.parse_incoming(&msg) {
-                        has_received = true;
-                        //println!("IncomingMessage created: {:?}", incoming);
-
-                        self.handle_incoming_message(&incoming, &mut p);
-                    } else {
-
-                        //println!("Message could not be parsed into IncomingMessage");
+                        if let Some(incoming) = self.parse_incoming(&msg) {
+                            has_received = true;
+                            //println!("IncomingMessage created: {:?}", incoming);
+                            self.handle_incoming_message(&incoming, &mut p);
+                        } else {
+                            //println!("Message could not be parsed into IncomingMessage");
+                        }
                     }
-                } else {
-                    //println!("Failed to parse MQTT message into Message struct");
+
+                    Ok(None) => {
+                        println!("No message received");
+                    }
+
+                    Err(e) => {
+                        //println!("Failed to parse MQTT message: {:?}", e);
+                    }
                 }
             } else if has_received {
                 break;

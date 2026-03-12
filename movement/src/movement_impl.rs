@@ -1,8 +1,7 @@
 use bus::bus::{BotMovementStatus, BusPriority, BotPossiblePath};
 use bus::cmp::*;
 use bus::markers::{
-    MoveCenterNode, MoveFollowLine, MovePathFollowStart, MoveScanNode, MoveSensors, MoveTurnAround,
-    MoveUpdateOdemetry,
+    MoveCenterNode, MoveFollowLine, MoveScanNode, MoveSensors, MoveTurnAround, MoveUpdateOdemetry, MovePathFollowStart,
 };
 use bus::pipeline_impl::Pipeline;
 use robolab_bot_base::{RlMovement, movement::BotMovement, planet::Direction};
@@ -136,6 +135,8 @@ impl Movement {
             correct_ori: false,
             turn_offset: 0,
             reset: false,
+            current_position: ,
+            motor_rotations: ,
         }
     }
 
@@ -220,21 +221,11 @@ impl Movement {
             (out_color, error_color, backtrace_color)
         };
 
-        // self.motor_rotations = {
-        //     let current = self.motors.read_rotations();
-        //     let last = self.motor_rotations.1;
-        //     ((current.0 - last.0, current.1 - last.1), current)
-        // };
-
-        self.gyro.0 = self.sensor.read_orientation();
-
         Pipeline::resolve(p)
     }
 
-    pub fn path_follow_start<M, I>(
-        &mut self,
-        mut p: Pipeline<M>,
-    ) -> Pipeline<(MovePathFollowStart, M)>
+    pub fn follow_line<M, I1, I2>(&mut self, mut p: Pipeline<M>) -> Pipeline<(MoveFollowLine, M)>
+    pub fn path_follow_start<M, I>(&mut self, mut p: Pipeline<M>) -> Pipeline<(MovePathFollowStart, M)>
     where
         M: NotIn<MovePathFollowStart> + Contains<MoveSensors, I>,
     {
@@ -245,25 +236,28 @@ impl Movement {
         let ori_raw = self.gyro.0;
         let ori_enum = Self::match_orientation(ori_raw - 45);
         let (max_l, max_r) = Self::to_max(100, 100);
-        let ori_into_node = self.gyro.1;
-        if ori_enum != p.state.upcomming_direction {
-            match ori_into_node {
-                Direction::North => {
-                    let bound: (i32, i32) = match p.state.upcomming_direction {
-                        Direction::North => (340, 20),
-                        Direction::West => (70, 110),
-                        Direction::South => (160, 200),
-                        Direction::East => (250, 290),
-                    };
-                }
-                Direction::West => todo!("Andere rotation"),
-                Direction::South => todo!("Andere rotation"),
-                Direction::East => todo!("Andere rotation"),
-            };
 
-            if !(ori_raw > bound.0 && ori_raw <= bound.1 && self.color.0 == Color::Black) {
-                self.motors.set_speed(-max_l, MotorSide::Left);
-                self.motors.set_speed(max_r, MotorSide::Right);
+        if ori_enum != p.state.upcomming_direction {
+            match p.state.upcomming_direction {
+                Direction::North => (),
+                Direction::West => {
+                    if !(ori_raw > 70 && ori_raw <= 110 && self.color.0 == Color::Black) {
+                        self.motors.set_speed(-max_l, MotorSide::Left);
+                        self.motors.set_speed(max_r, MotorSide::Right);
+                    }
+                }
+                Direction::South => {
+                    if !(ori_raw > 160 && ori_raw <= 200 && self.color.0 == Color::Black) {
+                        self.motors.set_speed(-max_l, MotorSide::Left);
+                        self.motors.set_speed(max_r, MotorSide::Right);
+                    }
+                }
+                Direction::East => {
+                    if !(ori_raw > 250 && ori_raw <= 290 && self.color.0 == Color::Black) {
+                        self.motors.set_speed(-max_l, MotorSide::Left);
+                        self.motors.set_speed(max_r, MotorSide::Right);
+                    }
+                }
             };
         };
 
@@ -277,6 +271,7 @@ impl Movement {
         self.motors.set_speed(0, MotorSide::Both);
 
         p.state.movement_status = BotMovementStatus::PathFollow;
+
 
         Pipeline::resolve(p)
     }
@@ -293,7 +288,7 @@ impl Movement {
 
         self.follow_line_action();
 
-        let _t1 = time::Instant::now() - t;
+        let t1 = time::Instant::now() - t;
 
         // let distance = self.sensor.read_distance();
         // if distance < 200 && !p.state.obstacle_found {
@@ -301,6 +296,7 @@ impl Movement {
         //     // TODO: freudensignal geben
         //     p.state.movement_status = BotMovementStatus::TurnAround;
         // }
+
 
         if self.color.0 == Color::Red || self.color.0 == Color::Blue {
             self.motors.set_speed(0, MotorSide::Both);
@@ -459,10 +455,15 @@ impl Movement {
             p.intent.direction.west.get()
         );
 
-        self.reset = false;
-        self.motors.set_speed(0, MotorSide::Both);
-        p.state.movement_status = BotMovementStatus::ScanningNodeDone;
+        
+        if ori_enum != p.state.upcomming_direction {
 
+            return  Pipeline::resolve(p);
+        };
+        self.correct_pos = (false, 0);
+        self.reset = false;
+
+        p.state.movement_status = BotMovementStatus::ScanningNodeDone; //ScanningNodeDone
         Pipeline::resolve(p)
     }
 
@@ -494,6 +495,16 @@ impl Movement {
         self.reset = false;
         p.state.obstacle_found = true;
         p.state.movement_status = BotMovementStatus::TurnAroundDone;
+        if ori <= 90 || self.color.0 != Color::Black {
+            return Pipeline::resolve(p);
+        };
+
+
+        self.motors.set_speed(0, MotorSide::Both);
+
+        self.reset = false;
+        p.state.obstacle_found = true;
+        p.state.movement_status = BotMovementStatus::TurnAroundDone;
 
         Pipeline::resolve(p)
     }
@@ -506,10 +517,7 @@ impl Movement {
         };
 
         // ((BASE_SPEED * speed_l * skalar / 100) >> 15, (BASE_SPEED * speed_r * skalar * 92 / 10000) >> 15)
-        (
-            (25 * speed_l * skalar / 100) >> 15,
-            (23 * speed_r * skalar / 100) >> 15,
-        )
+        ((25 * speed_l * skalar / 100) >> 15, (23 * speed_r * skalar / 100) >> 15)
     }
 
     fn get_sin(deg: i32) -> i16 {

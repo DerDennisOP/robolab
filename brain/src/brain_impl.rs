@@ -91,7 +91,11 @@ impl Brain {
         let pipe = self.c.send_path_select(pipe);
         let _t1 = time::Instant::now() - t;
         let pipe = self.m.read_sensors(pipe);
+<<<<<<< Updated upstream
         let _t2 = time::Instant::now() - t;
+=======
+        let t2 = time::Instant::now() - t;
+>>>>>>> Stashed changes
         let pipe = self.m.path_follow_start(pipe);
         let pipe = self.m.follow_line(pipe);
         let _t3 = time::Instant::now() - t;

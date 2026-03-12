@@ -404,7 +404,7 @@ impl Movement {
         if ori > 90 && self.color.0 == Color::Black {
             self.reset = false;
             p.state.obstacle_found = true;
-            p.state.movement_status = BotMovementStatus::TurnAroundDone;
+            p.state.movement_status = BotMovementStatus::PathFollow; //TurnAroundDone
         };
 
         Pipeline::resolve(p)
@@ -434,3 +434,4 @@ impl Movement {
         Pipeline::resolve(p)
     }
 }
+

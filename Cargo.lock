@@ -991,18 +991,19 @@ dependencies = [
 
 [[package]]
 name = "robolab-bot-base"
-version = "0.6.0"
-source = "git+ssh://git@se-gitlab.inf.tu-dresden.de/robolab-public/bot-base.git?branch=main#5175eebc13dff4db869e7e63aa35cb751ad6cb7d"
+version = "0.7.0"
+source = "git+ssh://git@se-gitlab.inf.tu-dresden.de/robolab-public/bot-base.git?branch=main#bffcd112d8083d5d81f5c94ea6813210b8538a80"
 dependencies = [
  "robolab-bot-base-macros",
  "rumqttc",
+ "serde",
  "tracing-subscriber",
 ]
 
 [[package]]
 name = "robolab-bot-base-macros"
-version = "0.6.0"
-source = "git+ssh://git@se-gitlab.inf.tu-dresden.de/robolab-public/bot-base.git?branch=main#5175eebc13dff4db869e7e63aa35cb751ad6cb7d"
+version = "0.7.0"
+source = "git+ssh://git@se-gitlab.inf.tu-dresden.de/robolab-public/bot-base.git?branch=main#bffcd112d8083d5d81f5c94ea6813210b8538a80"
 
 [[package]]
 name = "rstest"

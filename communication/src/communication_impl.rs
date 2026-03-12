@@ -288,6 +288,7 @@ impl Communication {
             .unwrap();
 
         p.state.communication_status.send_test_planet = false;
+        p.state.communication_status.receive_message = true;
 
         Pipeline::resolve(p)
     }
@@ -330,6 +331,7 @@ impl Communication {
             .unwrap();
 
         p.state.communication_status.send_ready = false;
+        p.state.communication_status.receive_message = true;
 
         Pipeline::resolve(p)
     }
@@ -462,9 +464,9 @@ impl Communication {
 
         let send_data = p.state.communication_status.send_path.unwrap();
 
-        let path_status = match send_data.weight {
-            -1 => "blocked",
-            _ => "free",
+        let path_status = match send_data.is_blocked {
+            false => "blocked",
+            true => "free",
         };
 
         let payload = serde_json::json!({
@@ -726,14 +728,17 @@ impl Communication {
             return Pipeline::resolve(p);
         }
 
+        let mut has_received =  false;
+
         loop {
-            if let Ok(Some(publish)) = self.receive_message(Duration::from_millis(3000)) {
+            if let Ok(Some(publish)) = self.receive_message(Duration::from_millis(10000)) {
                 //println!("MQTT MESSAGE RECEIVED on topic: {}", publish.topic);
 
                 if let Ok(Some(msg)) = self.parse_message(&publish.topic, &publish.payload) {
                     //println!("Parsed message: {:?}", msg);
 
                     if let Some(incoming) = self.parse_incoming(&msg) {
+                        has_received = true;
                         //println!("IncomingMessage created: {:?}", incoming);
 
                         self.handle_incoming_message(&incoming, &mut p);
@@ -744,7 +749,7 @@ impl Communication {
                 } else {
                     //println!("Failed to parse MQTT message into Message struct");
                 }
-            } else {
+            } else if has_received {
                 break;
             }
         }

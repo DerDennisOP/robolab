@@ -43,7 +43,7 @@ impl Default for MessagePlanet {
 pub struct MessagePath {
     pub start: NodeDirection,
     pub end: NodeDirection,
-    pub weight: i32,
+    pub is_blocked: bool,
 }
 
 #[derive(Clone, Copy)]

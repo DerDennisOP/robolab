@@ -17,6 +17,7 @@ pub enum BotMovementStatus {
     #[default]
     Idle,
     PathFollow,
+    PathFollowCenter,
     PathFollowDone,
     ScanningNode,
     MaybeScanningNode,
@@ -91,8 +92,8 @@ pub struct BotCommunicationStatuses {
     pub receive_message: bool,
 
     pub receive_path: Option<MessagePathReceived>,
+    pub receive_path_select: bool,
     pub receive_path_unveiled: [Option<MessagePathReceived>; 16],
-    pub receive_path_select: Option<MessagePathSelect>,
     pub receive_target_message: [Option<(i32, i32)>; 32],
     pub receive_done: bool,
 
@@ -202,8 +203,6 @@ impl DirectionIntent {
         if self.west.get() && (self.west.get_priority() > best_direction.1) {
             best_direction = (Direction::West, self.west.get_priority());
         }
-
-        self.reset();
 
         best_direction.0
     }

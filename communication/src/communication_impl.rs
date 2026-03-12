@@ -281,7 +281,7 @@ impl Communication {
         };
 
         let message_payload = serde_json::to_string(&message).unwrap();
-        println!("Sending: {}", message_payload);
+        // println!("Sending: {}", message_payload);
 
         self.client
             .publish("explorer/002", QoS::ExactlyOnce, false, message_payload)
@@ -303,7 +303,7 @@ impl Communication {
         planet_name: &str,
     ) -> Result<(), Box<dyn core::error::Error>> {
         let topic = format!("planet/{}/{}", planet_name, "002");
-        println!("Topic: {}", topic);
+        // println!("Topic: {}", topic);
 
         self.client.subscribe(&topic, QoS::ExactlyOnce)?;
         Ok(())
@@ -324,7 +324,7 @@ impl Communication {
 
         let payload = serde_json::to_string(&message).unwrap();
 
-        println!("Sending: {}", payload);
+        // println!("Sending: {}", payload);
 
         self.client
             .publish("explorer/002", QoS::ExactlyOnce, false, payload)
@@ -332,6 +332,7 @@ impl Communication {
 
         p.state.communication_status.send_ready = false;
         p.state.communication_status.receive_message = true;
+        p.state.movement_status = BotMovementStatus::ScanningNode;
 
         Pipeline::resolve(p)
     }
@@ -438,12 +439,11 @@ impl Communication {
         );
 
         println!("Sending pathSelect: {}", payload);
-        println!("Topic: {}", topic);
+        // println!("Topic: {}", topic);
         self.client
             .publish(&topic, QoS::ExactlyOnce, false, payload)
             .unwrap();
 
-        p.state.communication_status.send_path_select = None;
         p.state.communication_status.receive_message = true;
 
         Pipeline::resolve(p)
@@ -467,8 +467,8 @@ impl Communication {
         let send_data = p.state.communication_status.send_path.unwrap();
 
         let path_status = match send_data.is_blocked {
-            false => "blocked",
-            true => "free",
+            true => "blocked",
+            false => "free",
         };
 
         let payload = serde_json::json!({
@@ -687,6 +687,9 @@ impl Communication {
                     270 => p.intent.direction.west.set(BusPriority::High, true),
                     _ => println!("[Warning] should not happen."),
                 }
+
+                p.state.communication_status.send_path_select = None;
+                p.state.communication_status.receive_path_select = true;
             }
 
             //state
@@ -696,7 +699,7 @@ impl Communication {
                 start_y,
                 orientation,
             } => {
-                println!("Planet: {} {} {} {:?}", name, start_x, start_y, orientation);
+                // println!("Planet: {} {} {} {:?}", name, start_x, start_y, orientation);
                 let pname = name.as_bytes();
                 p.state.init.name[..pname.len()].copy_from_slice(pname);
                 p.state.init.start = ((*start_x, *start_y), *orientation);
@@ -732,27 +735,32 @@ impl Communication {
 
         loop {
             if let Ok(Some(publish)) = self.receive_message(Duration::from_millis(7000)) {
-                //println!("MQTT MESSAGE RECEIVED on topic: {}", publish.topic);
+                // println!("MQTT MESSAGE RECEIVED on topic: {}", publish.topic);
 
                 match self.parse_message(&publish.topic, &publish.payload) {
                     Ok(Some(msg)) => {
-                        //println!("Parsed message: {:?}", msg);
+                        // println!("Parsed message: {:?}", msg);
 
                         if let Some(incoming) = self.parse_incoming(&msg) {
                             has_received = true;
-                            //println!("IncomingMessage created: {:?}", incoming);
+                            // println!("IncomingMessage created: {:?}", incoming);
                             self.handle_incoming_message(&incoming, &mut p);
                         } else {
-                            //println!("Message could not be parsed into IncomingMessage");
+                            // println!("Message could not be parsed into IncomingMessage");
                         }
                     }
 
                     Ok(None) => {
-                        println!("No message received");
+                        if p.state.communication_status.send_path_select.is_some() {
+                            println!("No answere for PathSelect");
+                            p.state.communication_status.send_path_select = None;
+                            p.state.communication_status.receive_path_select = true;
+                            break;
+                        }
                     }
 
-                    Err(e) => {
-                        //println!("Failed to parse MQTT message: {:?}", e);
+                    Err(_e) => {
+                        // println!("Failed to parse MQTT message: {:?}", _e);
                     }
                 }
             } else if has_received {

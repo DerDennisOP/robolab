@@ -1,6 +1,6 @@
-use bus::bus::{BotMovementStatus, MessagePath};
+use bus::bus::{BotMovementStatus, MessagePath, MessagePathSelect};
 use bus::cmp::*;
-use bus::markers::{CommReceiveMessage, MapUpdate, MoveUpdatePostition};
+use bus::markers::{CommReceiveMessage, MapUpdate};
 use bus::pipeline_impl::Pipeline;
 use robolab_bot_base::planet::{BotPlanet, Direction};
 use std::cmp::Ordering;
@@ -142,10 +142,10 @@ impl Planet {
     }
 
     pub fn shortest_path(&self, start: Node, target: Node) -> Option<ShortestPath> {
-        self.astar(start, target)
+        self.dijkstra(start, target)
     }
 
-    fn astar(&self, start: Node, target: Node) -> Option<ShortestPath> {
+    fn dijkstra(&self, start: Node, target: Node) -> Option<ShortestPath> {
         let mut open_set = BinaryHeap::new();
         let mut came_from: HashMap<Node, (Node, Direction)> = HashMap::new();
         let mut current_costs: HashMap<Node, Weight> = HashMap::new();
@@ -227,7 +227,10 @@ impl Planet {
             .receive_path_unveiled
             .fill(None);
 
-        if p.state.movement_status == BotMovementStatus::PathFollowDone {
+        if p.state.movement_status == BotMovementStatus::PathFollowDone
+            && !p.state.communication_status.receive_message
+        {
+            println!();
             if !p.state.has_send_ready {
                 p.state.communication_status.send_ready = true;
                 p.state.communication_status.send_test_planet = true;
@@ -259,16 +262,34 @@ impl Planet {
         if p.state.movement_status == BotMovementStatus::MaybeScanningNode {
             // if is scanned
 
-            p.state.movement_status = BotMovementStatus::ScanningNodeDone;
+            p.state.movement_status = BotMovementStatus::ScanningNode;
             // if true read intention form map
         }
 
         if p.state.movement_status == BotMovementStatus::ScanningNodeDone {
+            if p.state.current_node.3 {
+                p.state.movement_status = BotMovementStatus::Idle;
+            }
+
+            if p.state.communication_status.receive_path_select {
+                p.state.upcomming_direction = p.intent.direction.decide();
+
+                p.state.communication_status.receive_path_select = false;
+                p.intent.direction.reset();
+                p.state.movement_status = BotMovementStatus::PathFollow;
+
+                return Pipeline::resolve(p);
+            }
+
             p.state.current_node = (false, false, false, false);
+            // TODO: add to tree;
 
             p.state.upcomming_direction = p.intent.direction.decide();
+            p.state.communication_status.send_path_select = Some(MessagePathSelect {
+                start: (p.state.position.0, p.state.upcomming_direction),
+            });
 
-            p.state.movement_status = BotMovementStatus::PathFollow;
+            return Pipeline::resolve(p);
         }
 
         if p.state.movement_status == BotMovementStatus::TurnAroundDone {

@@ -241,8 +241,8 @@ impl Mock {
         self.bot.m.sensor.simulate_distance(distance);
 
         let part_wheel_radius = (
-            (self.bot_wheel_rotations.0 * 8.).round() as i32,
-            (self.bot_wheel_rotations.1 * 8.).round() as i32,
+            (self.bot_wheel_rotations.0 * 8.).round() as i64,
+            (self.bot_wheel_rotations.1 * 8.).round() as i64,
         );
 
         self.bot.m.motors.simulate_rotations(part_wheel_radius);

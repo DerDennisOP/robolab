@@ -22,6 +22,6 @@ rstest.workspace = true
 default = ["brain/hardware"]
 
 [profile.release]
-lto = "fat"
-opt-level = 3
-codegen-units = 3
+# lto = "fat"
+# opt-level = 3
+# codegen-units = 3

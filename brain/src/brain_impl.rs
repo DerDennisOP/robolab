@@ -82,19 +82,30 @@ impl Brain {
 
     pub fn update(&mut self) {
         let pipe = Pipeline::start(self.state, self.intent);
+        let t = time::Instant::now();
 
-        //let pipe = self.c.receive_and_handle(pipe);
-        //let pipe = self.p.update(pipe);
-        //let pipe = self.c.test_planet(pipe);
-        //let pipe = self.c.send_ready(pipe);
-        //let pipe = self.c.send_path(pipe);
-        //let pipe = self.c.send_path_select(pipe);
+        let pipe = self.c.receive_and_handle(pipe);
+        let pipe = self.p.update(pipe);
+        let pipe = self.c.test_planet(pipe);
+        let pipe = self.c.send_ready(pipe);
+        let pipe = self.c.send_path(pipe);
+        let pipe = self.c.send_path_select(pipe);
+        let t1 = time::Instant::now() - t;
         let pipe = self.m.read_sensors(pipe);
+        let t2 = time::Instant::now() - t;
         let pipe = self.m.follow_line(pipe);
+        let t3 = time::Instant::now() - t;
+        let pipe = self.m.center_node(pipe);
+        let t4 = time::Instant::now() - t;
         let pipe = self.m.scan_nodes(pipe);
+        let t5 = time::Instant::now() - t;
         let pipe = self.m.turn_around(pipe);
-        let pipe = self.m.upadate_position(pipe);
+        let t6 = time::Instant::now() - t;
+        let pipe = self.m.update_odometry(pipe);
+        let t7 = time::Instant::now() - t;
         let pipe = self.execute(pipe);
+
+        // println!("Took {:?}, {:?}, {:?}, {:?}, {:?}, {:?}, {:?}", t1, t2, t3, t4, t5, t6, t7);
 
         self.state = pipe.state;
         self.intent = pipe.intent;

@@ -7,9 +7,10 @@ pub struct CommReceiveMessage;
 
 pub struct MoveSensors;
 pub struct MoveFollowLine;
+pub struct MoveCenterNode;
 pub struct MoveScanNode;
 pub struct MoveTurnAround;
-pub struct MoveUpdatePostition;
+pub struct MoveUpdateOdemetry;
 
 pub struct MapUpdate;
 

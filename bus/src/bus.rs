@@ -16,6 +16,7 @@ pub enum BusPriority {
 pub enum BotMovementStatus {
     #[default]
     Idle,
+    PathFollowStart,
     PathFollow,
     PathFollowCenter,
     PathFollowDone,

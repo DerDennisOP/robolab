@@ -267,24 +267,30 @@ impl Planet {
         }
 
         if p.state.movement_status == BotMovementStatus::ScanningNodeDone {
-            if p.state.current_node.3 {
-                p.state.movement_status = BotMovementStatus::Idle;
-            }
-
             if p.state.communication_status.receive_path_select {
                 p.state.upcomming_direction = p.intent.direction.decide();
 
+                if p.state.current_node.3 {
+                    // p.state.movement_status = BotMovementStatus::Idle;
+                    p.state.upcomming_direction = Direction::West;
+                }
+
+                p.state.current_node = (false, false, false, false);
                 p.state.communication_status.receive_path_select = false;
                 p.intent.direction.reset();
-                p.state.movement_status = BotMovementStatus::PathFollow;
+                p.state.movement_status = BotMovementStatus::PathFollowStart;
 
                 return Pipeline::resolve(p);
             }
 
-            p.state.current_node = (false, false, false, false);
+            // p.state.current_node = (false, false, false, false);
             // TODO: add to tree;
 
             p.state.upcomming_direction = p.intent.direction.decide();
+            if p.state.current_node.3 {
+                // p.state.movement_status = BotMovementStatus::Idle;
+                p.state.upcomming_direction = Direction::West;
+            }
             p.state.communication_status.send_path_select = Some(MessagePathSelect {
                 start: (p.state.position.0, p.state.upcomming_direction),
             });

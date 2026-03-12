@@ -3,14 +3,13 @@ extern crate communication;
 extern crate movement;
 extern crate planet;
 
-use bus::bus::{BotMovementStatus, BusIntent, BusState, MessagePath, MessagePathSelect};
+use bus::bus::{BotMovementStatus, BusIntent, BusState};
 use bus::cmp::*;
 use bus::markers::*;
 use bus::pipeline_impl::Pipeline;
 use communication::communication_impl::Communication;
 use movement::movement_impl::Movement;
 use planet::planet_impl::Planet;
-use robolab_bot_base::planet::Direction;
 use std::time;
 
 pub const INTERVAL_FREQ: time::Duration = time::Duration::from_millis(10);
@@ -90,20 +89,20 @@ impl Brain {
         let pipe = self.c.send_ready(pipe);
         let pipe = self.c.send_path(pipe);
         let pipe = self.c.send_path_select(pipe);
-        let t1 = time::Instant::now() - t;
+        let _t1 = time::Instant::now() - t;
         let pipe = self.m.read_sensors(pipe);
-        let t2 = time::Instant::now() - t;
+        let _t2 = time::Instant::now() - t;
         let pipe = self.m.path_follow_start(pipe);
         let pipe = self.m.follow_line(pipe);
-        let t3 = time::Instant::now() - t;
+        let _t3 = time::Instant::now() - t;
         let pipe = self.m.center_node(pipe);
-        let t4 = time::Instant::now() - t;
+        let _t4 = time::Instant::now() - t;
         let pipe = self.m.scan_nodes(pipe);
-        let t5 = time::Instant::now() - t;
+        let _t5 = time::Instant::now() - t;
         let pipe = self.m.turn_around(pipe);
-        let t6 = time::Instant::now() - t;
+        let _t6 = time::Instant::now() - t;
         let pipe = self.m.update_odometry(pipe);
-        let t7 = time::Instant::now() - t;
+        let _t7 = time::Instant::now() - t;
         let pipe = self.execute(pipe);
 
         // println!("Took {:?}, {:?}, {:?}, {:?}, {:?}, {:?}, {:?}", t1, t2, t3, t4, t5, t6, t7);

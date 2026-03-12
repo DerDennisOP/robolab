@@ -112,7 +112,7 @@ impl BotSensor for Sensors {
             .unwrap();
 
         self.dist
-            .set_mode_us_si_cm()
+            .set_mode_us_dist_cm()
             .map_err(|e| println!("Error Untraschall: {e}"))
             .unwrap();
     }

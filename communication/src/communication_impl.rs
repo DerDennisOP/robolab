@@ -728,7 +728,7 @@ impl Communication {
         let mut has_received = false;
 
         loop {
-            if let Ok(Some(publish)) = self.receive_message(Duration::from_millis(10000)) {
+            if let Ok(Some(publish)) = self.receive_message(Duration::from_millis(5000)) {
                 //println!("MQTT MESSAGE RECEIVED on topic: {}", publish.topic);
 
                 if let Ok(Some(msg)) = self.parse_message(&publish.topic, &publish.payload) {

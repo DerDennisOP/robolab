@@ -93,6 +93,7 @@ impl Brain {
         let t1 = time::Instant::now() - t;
         let pipe = self.m.read_sensors(pipe);
         let t2 = time::Instant::now() - t;
+        let pipe = self.m.path_follow_start(pipe);
         let pipe = self.m.follow_line(pipe);
         let t3 = time::Instant::now() - t;
         let pipe = self.m.center_node(pipe);
@@ -111,7 +112,7 @@ impl Brain {
         self.intent = pipe.intent;
     }
 
-    fn execute<M /*I1, I2, I3, I4, I5, I6, I7*/>(
+    fn execute<M /*I1, I2, I3, I4, I5, I6, I7, I8*/>(
         &mut self,
         p: Pipeline<M>,
     ) -> Pipeline<(BrainExecute, M)>
@@ -123,6 +124,7 @@ impl Brain {
                                 + Contains<MoveScanNode, I5>
                                 + Contains<MoveTurnAround, I6>
                                 + Contains<MoveTurnAround, I7>
+                                + Contains<MovePathFollowStart, I8>
                                 */
     {
         Pipeline::resolve(p)

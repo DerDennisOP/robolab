@@ -6,6 +6,7 @@ pub struct CommTestPlanet;
 pub struct CommReceiveMessage;
 
 pub struct MoveSensors;
+pub struct MovePathFollowStart;
 pub struct MoveFollowLine;
 pub struct MoveCenterNode;
 pub struct MoveScanNode;

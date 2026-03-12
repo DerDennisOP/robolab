@@ -112,10 +112,10 @@ impl Movement {
 
         self.motor_correction = 327; // 0.08 << 12
         self.color_centroids = [
-            (30, 57, 16, Color::Black),
-            (257, 377, 192, Color::White),
-            (173, 59, 21, Color::Red),
-            (36, 133, 82, Color::Blue),
+            (30, 57, 17, Color::Black),
+            (257, 378, 193, Color::White),
+            (173, 59, 22, Color::Red),
+            (37, 133, 82, Color::Blue),
         ];
         self.correct_pos = (false, 0);
         self.correct_ori = false;

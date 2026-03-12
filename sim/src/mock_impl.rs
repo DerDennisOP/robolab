@@ -16,10 +16,10 @@ const PATH_GRADIENT: f32 = 1.;
 lazy_static! {
     static ref PATH_MEAN_COLORS: HashMap<Color, (i32, i32, i32)> = {
         let mut m = HashMap::new();
-        m.insert(Color::Black, (11, 11, 2));
-        m.insert(Color::White, (51, 78, 45));
-        m.insert(Color::Red, (35, 10, 2));
-        m.insert(Color::Blue, (4, 21, 14));
+        m.insert(Color::Black, (30, 57, 17));
+        m.insert(Color::White, (257, 378, 193));
+        m.insert(Color::Red, (173, 59, 22));
+        m.insert(Color::Blue, (37, 133, 82));
         m
     };
 }

@@ -387,6 +387,7 @@ impl Movement {
             self.sensor.calibrate_orientation();
             self.reset = true;
         };
+
         let ori = self.sensor.read_orientation();
         let (max_l, max_r) = (100, 96);
 

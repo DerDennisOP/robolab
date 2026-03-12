@@ -293,7 +293,7 @@ impl Movement {
 
         self.follow_line_action();
 
-        let t1 = time::Instant::now() - t;
+        let _t1 = time::Instant::now() - t;
 
         // let distance = self.sensor.read_distance();
         // if distance < 200 && !p.state.obstacle_found {
@@ -311,7 +311,7 @@ impl Movement {
             p.state.movement_status = BotMovementStatus::PathFollowCenter;
         }
 
-        let t2 = time::Instant::now() - t;
+        let _t2 = time::Instant::now() - t;
 
         // println!("Took {:?}, {:?}, {:?}, {:?}, {:?}, {:?}, {:?}", t1, t2, t3, t4, t5, t6, t7);
 
@@ -529,7 +529,7 @@ impl Movement {
 
     pub fn update_odometry<M, I1, I2, I3, I4>(
         &mut self,
-        mut p: Pipeline<M>,
+        p: Pipeline<M>,
     ) -> Pipeline<(MoveUpdateOdemetry, M)>
     where
         M: NotIn<MoveUpdateOdemetry>

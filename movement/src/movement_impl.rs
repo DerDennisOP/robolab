@@ -212,7 +212,7 @@ impl Movement {
             let ori = self.sensor.read_orientation();
             p.state.position.1 = self.match_orientation(ori);
 
-            p.state.movement_status = BotMovementStatus::PathFollowDone;
+            p.state.movement_status = BotMovementStatus::ScanningNode; //PathFollowDone
         }
 
         Pipeline::resolve(p)
@@ -341,10 +341,6 @@ impl Movement {
             p.intent.direction.west.get()
         );
 
-        self.correct_pos = (false, 0);
-        self.reset = false;
-        p.state.movement_status = BotMovementStatus::ScanningNodeDone;
-
         let ori_raw = self.sensor.read_orientation();
         let ori_enum = self.match_orientation(ori_raw);
 
@@ -370,6 +366,16 @@ impl Movement {
                     }
                 }
             };
+        };
+        if ori_enum == p.state.upcomming_direction {
+            self.correct_pos = (false, 0);
+            self.reset = false;
+            p.state.current_node.0 = false;
+            p.state.current_node.1 = false;
+            p.state.current_node.2 = false;
+            p.state.current_node.3 = false;
+
+            p.state.movement_status = BotMovementStatus::PathFollow; //ScanningNodeDone
         };
 
         Pipeline::resolve(p)

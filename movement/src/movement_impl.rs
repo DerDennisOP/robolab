@@ -1,4 +1,4 @@
-use bus::bus::{BotMovementStatus, BusPriority};
+use bus::bus::{BotMovementStatus, BusPriority, BotPossiblePath};
 use bus::cmp::*;
 use bus::markers::{
     MoveCenterNode, MoveFollowLine, MoveScanNode, MoveSensors, MoveTurnAround, MoveUpdateOdemetry, MovePathFollowStart,
@@ -424,10 +424,10 @@ impl Movement {
         let ori_raw = self.gyro.0;
         if self.color.0 == Color::Black {
             match Self::match_orientation(ori_raw) {
-                Direction::North => p.state.current_node.0 = true,
-                Direction::East => p.state.current_node.1 = true,
-                Direction::South => p.state.current_node.2 = true,
-                Direction::West => p.state.current_node.3 = true,
+                Direction::North => p.state.current_node.0 = BotPossiblePath::Unexplored,
+                Direction::East => p.state.current_node.1 = BotPossiblePath::Unexplored,
+                Direction::South => p.state.current_node.2 = BotPossiblePath::Unexplored,
+                Direction::West => p.state.current_node.3 = BotPossiblePath::Unexplored,
             }
         }
 
@@ -438,19 +438,19 @@ impl Movement {
         p.intent
             .direction
             .north
-            .set(BusPriority::Low, p.state.current_node.0);
+            .set(BusPriority::Low, p.state.current_node.0 == BotPossiblePath::Unexplored);
         p.intent
             .direction
             .east
-            .set(BusPriority::Low, p.state.current_node.1);
+            .set(BusPriority::Low, p.state.current_node.1 == BotPossiblePath::Unexplored);
         p.intent
             .direction
             .south
-            .set(BusPriority::Low, p.state.current_node.2);
+            .set(BusPriority::Low, p.state.current_node.2 == BotPossiblePath::Unexplored);
         p.intent
             .direction
             .west
-            .set(BusPriority::Low, p.state.current_node.3);
+            .set(BusPriority::Low, p.state.current_node.3 == BotPossiblePath::Unexplored);
 
         println!(
             "North: {:?}; East: {:?}; South: {:?}; West: {:?};",

@@ -132,6 +132,8 @@ impl Movement {
             correct_ori: false,
             turn_offset: 0,
             reset: false,
+            current_position: ,
+            motor_rotations: ,
         }
     }
 
@@ -425,10 +427,15 @@ impl Movement {
             p.intent.direction.west.get()
         );
 
-        self.reset = false;
-        self.motors.set_speed(0, MotorSide::Both);
-        p.state.movement_status = BotMovementStatus::ScanningNodeDone;
+        
+        if ori_enum != p.state.upcomming_direction {
 
+            return  Pipeline::resolve(p);
+        };
+        self.correct_pos = (false, 0);
+        self.reset = false;
+
+        p.state.movement_status = BotMovementStatus::ScanningNodeDone; //ScanningNodeDone
         Pipeline::resolve(p)
     }
 

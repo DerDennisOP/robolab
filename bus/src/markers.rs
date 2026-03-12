@@ -9,6 +9,7 @@ pub struct MoveSensors;
 pub struct MoveFollowLine;
 pub struct MoveScanNode;
 pub struct MoveTurnAround;
+pub struct MoveUpdatePostition;
 
 pub struct MapUpdate;
 

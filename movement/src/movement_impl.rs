@@ -1,6 +1,8 @@
 use bus::bus::{BotMovementStatus, BusPriority};
 use bus::cmp::*;
-use bus::markers::{MoveFollowLine, MoveScanNode, MoveSensors, MoveTurnAround};
+use bus::markers::{
+    MoveFollowLine, MoveScanNode, MoveSensors, MoveTurnAround, MoveUpdatePostition,
+};
 use bus::pipeline_impl::Pipeline;
 use robolab_bot_base::{RlMovement, movement::BotMovement, planet::Direction};
 
@@ -200,6 +202,7 @@ impl Movement {
 
         let distanz = self.sensor.read_distance();
         if distanz < 20 && !p.state.obstacle_found {
+            // TODO: freudensignal geben
             p.state.movement_status = BotMovementStatus::TurnAround;
         }
 
@@ -341,6 +344,7 @@ impl Movement {
         self.correct_pos = (false, 0);
         self.reset = false;
         p.state.movement_status = BotMovementStatus::ScanningNodeDone;
+
         let ori_raw = self.sensor.read_orientation();
         let ori_enum = self.match_orientation(ori_raw);
 
@@ -366,42 +370,59 @@ impl Movement {
                     }
                 }
             };
-            return Pipeline::resolve(p);
-        }
-        pub fn turn_around<M, I>(&mut self, mut p: Pipeline<M>) -> Pipeline<(MoveTurnAround, M)>
-        where
-            M: NotIn<MoveTurnAround> + Contains<MoveSensors, I>,
-        {
-            if p.state.movement_status != BotMovementStatus::TurnAround {
-                return Pipeline::resolve(p);
-            }
+        };
 
-            if !self.reset {
-                self.sensor.calibrate_orientation();
-                self.reset = true;
-            };
-            let ori = self.sensor.read_orientation();
-            let (max_l, max_r) = (100, 96);
-            self.motors.set_speed(max_l * -1, MotorSide::Left);
-            self.motors.set_speed(max_r, MotorSide::Right);
-            if ori > 90 && self.color.0 == Color::Black {
-                self.reset = false;
-                p.state.obstacle_found = true;
-                p.state.movement_status = BotMovementStatus::TurnAroundDone;
-            };
-            //freudensignal geben
+        Pipeline::resolve(p)
+    }
+
+    pub fn turn_around<M, I>(&mut self, mut p: Pipeline<M>) -> Pipeline<(MoveTurnAround, M)>
+    where
+        M: NotIn<MoveTurnAround> + Contains<MoveSensors, I>,
+    {
+        if p.state.movement_status != BotMovementStatus::TurnAround {
             return Pipeline::resolve(p);
         }
-        fn to_max(speed_l: i32, speed_r: i32) -> (i32, i32) {
-            let mut speed_tup: (i32, i32);
-            let mut skalar: i32;
-            if speed_l >= speed_r {
-                skalar = (100 << 15) / speed_l;
-            } else {
-                skalar = (100 << 15) / speed_r;
-            }
-            speed_tup = ((speed_l * skalar) >> 15, (speed_r * skalar) >> 15);
-            speed_tup
-        }
+
+        if !self.reset {
+            self.sensor.calibrate_orientation();
+            self.reset = true;
+        };
+        let ori = self.sensor.read_orientation();
+        let (max_l, max_r) = (100, 96);
+
+        self.motors.set_speed(-max_l, MotorSide::Left);
+        self.motors.set_speed(max_r, MotorSide::Right);
+
+        if ori > 90 && self.color.0 == Color::Black {
+            self.reset = false;
+            p.state.obstacle_found = true;
+            p.state.movement_status = BotMovementStatus::TurnAroundDone;
+        };
+
+        Pipeline::resolve(p)
+    }
+
+    fn to_max(speed_l: i32, speed_r: i32) -> (i32, i32) {
+        let skalar = if speed_l >= speed_r {
+            (100 << 15) / speed_l
+        } else {
+            (100 << 15) / speed_r
+        };
+
+        ((speed_l * skalar) >> 15, (speed_r * skalar) >> 15)
+    }
+
+    pub fn upadate_position<M, I1, I2, I3, I4>(
+        &mut self,
+        mut p: Pipeline<M>,
+    ) -> Pipeline<(MoveUpdatePostition, M)>
+    where
+        M: NotIn<MoveUpdatePostition>
+            + Contains<MoveSensors, I1>
+            + Contains<MoveFollowLine, I2>
+            + Contains<MoveTurnAround, I3>
+            + Contains<MoveScanNode, I4>,
+    {
+        Pipeline::resolve(p)
     }
 }

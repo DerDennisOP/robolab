@@ -5,6 +5,7 @@ type NodeDirection = ((i32, i32), Direction);
 #[derive(PartialEq, PartialOrd, Clone, Copy, Default, Debug)]
 pub enum BusPriority {
     #[default]
+    None,
     Low,
     Medium,
     High,
@@ -104,8 +105,11 @@ pub struct BusState {
     pub movement_status: BotMovementStatus,
     pub communication_status: BotCommunicationStatuses,
     pub position: NodeDirection,
+    pub last_node: NodeDirection,
     pub current_node: (bool, bool, bool, bool),
+    pub has_send_ready: bool,
     pub obstacle_found: bool,
+    pub upcomming_direction: Direction,
 }
 
 impl Default for BusState {
@@ -115,8 +119,11 @@ impl Default for BusState {
             movement_status: BotMovementStatus::default(),
             communication_status: BotCommunicationStatuses::default(),
             position: ((0, 0), Direction::North),
+            last_node: ((0, 0), Direction::North),
             current_node: (false, false, false, false),
+            has_send_ready: false,
             obstacle_found: false,
+            upcomming_direction: Direction::North,
         }
     }
 }
@@ -163,6 +170,50 @@ pub struct DirectionIntent {
     pub east: Intent<bool>,
     pub south: Intent<bool>,
     pub west: Intent<bool>,
+}
+
+impl DirectionIntent {
+    pub fn new() -> Self {
+        Self::default()
+    }
+
+    pub fn dominate(&mut self, priority: BusPriority) {
+        self.north.set(priority, false);
+        self.east.set(priority, false);
+        self.south.set(priority, false);
+        self.west.set(priority, false);
+    }
+
+    pub fn decide(&mut self) -> Direction {
+        let mut best_direction = (Direction::North, BusPriority::None);
+
+        if self.north.get() && (self.north.get_priority() > best_direction.1) {
+            best_direction = (Direction::North, self.north.get_priority());
+        }
+
+        if self.east.get() && (self.east.get_priority() > best_direction.1) {
+            best_direction = (Direction::East, self.east.get_priority());
+        }
+
+        if self.south.get() && (self.south.get_priority() > best_direction.1) {
+            best_direction = (Direction::South, self.south.get_priority());
+        }
+
+        if self.west.get() && (self.west.get_priority() > best_direction.1) {
+            best_direction = (Direction::West, self.west.get_priority());
+        }
+
+        self.reset();
+
+        best_direction.0
+    }
+
+    pub fn reset(&mut self) {
+        self.north.reset();
+        self.east.reset();
+        self.south.reset();
+        self.west.reset();
+    }
 }
 
 #[derive(Clone, Copy, Default)]

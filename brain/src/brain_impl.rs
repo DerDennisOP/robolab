@@ -21,8 +21,6 @@ pub struct Brain {
     pub m: Movement,
     pub c: Communication,
     pub p: Planet,
-    first: i32,
-    turn: bool,
 }
 
 impl Default for Brain {
@@ -42,23 +40,23 @@ impl Brain {
 
         let p = Planet::new();
         let mut state = BusState::default();
-        state.communication_status.send_ready = true;
-        state.communication_status.send_test_planet = true;
-        //state.communication_status.receive_message = true;
+        // state.communication_status.send_ready = true;
+        // state.communication_status.send_test_planet = true;
+        // state.communication_status.receive_message = true;
         state.communication_status.subscribe_planet = false;
-        state.communication_status.send_path = Some(MessagePath {
-            start: ((5, 0), Direction::North),
-            end: ((5, 1), Direction::East),
-            is_blocked: false,
-        });
-        state.communication_status.send_path_select = Some(MessagePathSelect {
-            start: ((5, 1), Direction::North),
-        });
+        // state.communication_status.send_path = Some(MessagePath {
+        //     start: ((5, 0), Direction::North),
+        //     end: ((5, 1), Direction::East),
+        //     weight: 5,
+        // });
+        // state.communication_status.send_path_select = Some(MessagePathSelect {
+        //     start: ((5, 1), Direction::North),
+        // });
 
         // state.movement_status = BotMovementStatus::ScanningNode;
         state.movement_status = BotMovementStatus::PathFollow;
 
-        let planet_name = "Fassaden-M4".as_bytes();
+        let planet_name = "Mebi".as_bytes();
         state.init.name[..planet_name.len()].copy_from_slice(planet_name);
 
         Self {
@@ -67,8 +65,6 @@ impl Brain {
             m,
             c,
             p,
-            first: 0,
-            turn: false,
         }
     }
 
@@ -85,30 +81,8 @@ impl Brain {
     }
 
     pub fn update(&mut self) {
-        /*
-        self.first += 1;
-        if self.first < 30 && !self.turn {
-            self.m
-                .motors
-                .set_speed(100, movement::motor::MotorSide::Both);
-            return;
-        } else if self.first == 30 && !self.turn {
-            self.m.motors.set_speed(0, movement::motor::MotorSide::Both);
-            return;
-        } */
-
-        // if self.first < 65 && self.turn {
-        //     self.m
-        //         .motors
-        //         .set_speed(100, movement::motor::MotorSide::Right);
-        //     return;
-        // } else if self.first == 65 && self.turn {
-        //     self.m.motors.set_speed(0, movement::motor::MotorSide::Both);
-        //     self.state.movement_status = BotMovementStatus::PathFollow;
-        //     return;
-        // }
-
         let pipe = Pipeline::start(self.state, self.intent);
+
         let pipe = self.c.receive_and_handle(pipe);
         let pipe = self.p.update(pipe);
         let pipe = self.c.test_planet(pipe);
@@ -119,13 +93,14 @@ impl Brain {
         let pipe = self.m.follow_line(pipe);
         let pipe = self.m.scan_nodes(pipe);
         let pipe = self.m.turn_around(pipe);
+        let pipe = self.m.upadate_position(pipe);
         let pipe = self.execute(pipe);
 
         self.state = pipe.state;
         self.intent = pipe.intent;
     }
 
-    fn execute<M /*I1, I2, I3, I4, I5, I6*/>(
+    fn execute<M /*I1, I2, I3, I4, I5, I6, I7*/>(
         &mut self,
         p: Pipeline<M>,
     ) -> Pipeline<(BrainExecute, M)>
@@ -136,13 +111,9 @@ impl Brain {
                                 + Contains<MoveFollowLine, I4>
                                 + Contains<MoveScanNode, I5>
                                 + Contains<MoveTurnAround, I6>
+                                + Contains<MoveTurnAround, I7>
                                 */
     {
-        if self.state.movement_status == BotMovementStatus::Idle && self.first > 100 {
-            self.first = 0;
-            self.turn = true;
-        }
-
         Pipeline::resolve(p)
     }
 }

@@ -675,10 +675,7 @@ impl Communication {
             IncomingMessage::PathSelect { start_direction } => {
                 println!("Path select: {}", start_direction);
 
-                p.intent.direction.north.set(BusPriority::High, false);
-                p.intent.direction.east.set(BusPriority::High, false);
-                p.intent.direction.south.set(BusPriority::High, false);
-                p.intent.direction.west.set(BusPriority::High, false);
+                p.intent.direction.dominate(BusPriority::High);
 
                 match start_direction {
                     0 => p.intent.direction.north.set(BusPriority::High, true),

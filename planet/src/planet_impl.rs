@@ -1,6 +1,6 @@
-use bus::bus::BotMovementStatus;
+use bus::bus::{BotMovementStatus, MessagePath};
 use bus::cmp::*;
-use bus::markers::{CommReceiveMessage, MapUpdate};
+use bus::markers::{CommReceiveMessage, MapUpdate, MoveUpdatePostition};
 use bus::pipeline_impl::Pipeline;
 use robolab_bot_base::planet::{BotPlanet, Direction};
 use std::cmp::Ordering;
@@ -35,6 +35,7 @@ impl PartialOrd for DijkstraNode {
 #[derive(Default, Debug, Clone)]
 pub struct Planet {
     paths: HashMap<Node, OutgoingPaths>,
+    unfinshed: HashMap<Node, (bool, bool, bool, bool)>,
 }
 
 impl BotPlanet for Planet {
@@ -227,19 +228,56 @@ impl Planet {
             .fill(None);
 
         if p.state.movement_status == BotMovementStatus::PathFollowDone {
-            p.state.movement_status = BotMovementStatus::ScanningNode;
-        } else if p.state.movement_status == BotMovementStatus::ScanningNodeDone {
+            if !p.state.has_send_ready {
+                p.state.communication_status.send_ready = true;
+                p.state.communication_status.send_test_planet = true;
+                p.state.has_send_ready = true;
+
+                return Pipeline::resolve(p);
+            }
+
+            if p.state.obstacle_found {
+                p.state.obstacle_found = false;
+                p.state.communication_status.send_path = Some(MessagePath {
+                    start: p.state.last_node,
+                    end: p.state.last_node,
+                    is_blocked: true,
+                });
+
+                return Pipeline::resolve(p);
+            }
+
+            p.state.communication_status.send_path = Some(MessagePath {
+                start: p.state.position,
+                end: p.state.last_node,
+                is_blocked: false,
+            });
+
+            return Pipeline::resolve(p);
+        }
+
+        if p.state.movement_status == BotMovementStatus::MaybeScanningNode {
+            // if is scanned
+
+            p.state.movement_status = BotMovementStatus::ScanningNodeDone;
+            // if true read intention form map
+        }
+
+        if p.state.movement_status == BotMovementStatus::ScanningNodeDone {
             p.state.current_node = (false, false, false, false);
 
-            p.intent.direction.north.reset();
-            p.intent.direction.east.reset();
-            p.intent.direction.south.reset();
-            p.intent.direction.west.reset();
+            p.state.upcomming_direction = p.intent.direction.decide();
 
-            p.state.movement_status = BotMovementStatus::Idle;
-        } else if p.state.movement_status == BotMovementStatus::Idle {
             p.state.movement_status = BotMovementStatus::PathFollow;
         }
+
+        if p.state.movement_status == BotMovementStatus::TurnAroundDone {
+            p.state.movement_status = BotMovementStatus::PathFollow;
+        }
+
+        // if p.state.movement_status == BotMovementStatus::Idle {
+        //     p.state.movement_status = BotMovementStatus::PathFollow;
+        // }
 
         Pipeline::resolve(p)
     }

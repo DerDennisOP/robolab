@@ -342,27 +342,28 @@ impl Movement {
         );
 
         let ori_raw = self.sensor.read_orientation();
-        let ori_enum = self.match_orientation(ori_raw);
+        let ori_enum = self.match_orientation(ori_raw-45);
 
-        if ori_enum != p.state.upcomming_direction {
+        if ori_enum != p.state.upcomming_direction
+        {
             match p.state.upcomming_direction {
                 Direction::North => (),
                 Direction::West => {
-                    if !(ori_raw > 45 && ori_raw <= 135 && self.color.0 == Color::Black) {
+                    if !(ori_raw > 70 && ori_raw <= 110 && self.color.0 == Color::Black) {
                         self.motors.set_speed(-100, MotorSide::Left);
                         self.motors.set_speed(92, MotorSide::Right);
                     }
                 }
                 Direction::South => {
-                    if !(ori_raw > 135 && ori_raw <= 225 && self.color.0 == Color::Black) {
+                    if !(ori_raw > 160 && ori_raw <= 200 && self.color.0 == Color::Black) {
                         self.motors.set_speed(-100, MotorSide::Left);
                         self.motors.set_speed(92, MotorSide::Right);
                     }
                 }
                 Direction::East => {
-                    if !(ori_raw > 135 && ori_raw <= 225 && self.color.0 == Color::Black) {
-                        self.motors.set_speed(100, MotorSide::Left);
-                        self.motors.set_speed(-92, MotorSide::Right);
+                    if !(ori_raw > 250 && ori_raw <= 290 && self.color.0 == Color::Black) {
+                        self.motors.set_speed(-100, MotorSide::Left);
+                        self.motors.set_speed(92, MotorSide::Right);
                     }
                 }
             };
@@ -370,6 +371,7 @@ impl Movement {
         if ori_enum == p.state.upcomming_direction {
             self.correct_pos = (false, 0);
             self.reset = false;
+            //entfernbar, wenn die kommunikation mit dem platen aufgebaut ist (375 - 379)
             p.state.current_node.0 = false;
             p.state.current_node.1 = false;
             p.state.current_node.2 = false;

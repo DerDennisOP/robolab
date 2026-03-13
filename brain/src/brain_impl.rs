@@ -12,7 +12,7 @@ use movement::movement_impl::Movement;
 use planet::planet_impl::Planet;
 use std::time;
 
-pub const INTERVAL_FREQ: time::Duration = time::Duration::from_millis(10);
+pub const INTERVAL_FREQ: time::Duration = time::Duration::from_millis(20);
 
 pub struct Brain {
     pub state: BusState,

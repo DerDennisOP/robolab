@@ -35,8 +35,8 @@ pub(super) const MEAN_COLORS: ColorCentroids = [
     (32, 123, 76, Color::Blue),
 ];
 
-pub(super) const K_P: i32 = 18; // 0,03515625 >> 8
-pub(super) const K_I: i32 = 367; // 0,000349 >> 20
+pub(super) const K_P: i32 = 8; // 0,03515625 >> 8
+pub(super) const K_I: i32 = 600; // 0,000349 >> 20
 pub(super) const K_D: i32 = 18; // 0,03515625 >> 9
 pub(super) const THROTTLE: i32 = 50;
 pub(super) const SENSITIVITY: i32 = 2;

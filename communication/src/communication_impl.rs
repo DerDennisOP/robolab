@@ -354,10 +354,10 @@ impl Communication {
             .unwrap();
 
         let payload = serde_json::json!({
-            "message": str::from_utf8(msg.text.as_slice()).unwrap().trim_matches(char::from(0))
+            "message": "Done"
         });
 
-        let message_type = match msg.message_type {
+        let message_type = match msg {
             TargetMessageType::TargetReached => MessageType::TargetReached,
             TargetMessageType::ExplorationCompleted => MessageType::ExplorationCompleted,
         };

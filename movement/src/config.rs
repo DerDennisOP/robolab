@@ -27,7 +27,6 @@ pub(super) const SIN_LUT: [i16; 360] = [
     -66, -62, -57, -53, -49, -44, -40, -35, -31, -27, -22, -18, -13, -9, -4,
 ];
 
-
 pub(super) type ColorCentroids = [(i32, i32, i32, Color); 4];
 pub(super) const MEAN_COLORS: ColorCentroids = [
     (24, 49, 12, Color::Black),
@@ -35,7 +34,6 @@ pub(super) const MEAN_COLORS: ColorCentroids = [
     (156, 50, 19, Color::Red),
     (32, 123, 76, Color::Blue),
 ];
-
 
 pub(super) const K_P: i32 = 18; // 0,03515625 >> 8
 pub(super) const K_I: i32 = 367; // 0,000349 >> 20

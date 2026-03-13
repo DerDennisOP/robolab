@@ -264,6 +264,7 @@ impl Movement {
         let (max_l, max_r) = Self::to_max(100, 100);
         let ori_into_node = self.gyro.1;
         let mut bound: (i32, i32);
+        
         if ori_enum != p.state.upcomming_direction {
             match ori_into_node {
                 Direction::North => {
@@ -276,10 +277,10 @@ impl Movement {
                 },
                 Direction::West => {
                     bound = match p.state.upcomming_direction {
-                        Direction::North => (70, 90),
-                        Direction::West => (160, 180),
-                        Direction::South => (250, 270),
-                        Direction::East => (340, 360),
+                        Direction::North => (250, 270),
+                        Direction::West => (340, 360),
+                        Direction::South => (70, 90),
+                        Direction::East => (180, 160),
                     };
                 },
                 Direction::South => {
@@ -291,34 +292,31 @@ impl Movement {
                     };
                 },
                 Direction::East => {
-                    //potenziell switchen mit west, weil sensor verkehrt ist, aber idk. muss getestet werden
                     bound = match p.state.upcomming_direction {
-                        Direction::North => (250, 270),
-                        Direction::West => (340, 360),
-                        Direction::South => (70, 90),
-                        Direction::East => (180, 160),
+                        Direction::North => (70, 90),
+                        Direction::West => (160, 180),
+                        Direction::South => (250, 270),
+                        Direction::East => (340, 360),
                     };
                 },
             };
-
             if !(ori_raw > bound.0 && ori_raw <= bound.1 && self.color.0 == Color::Black) {
                 self.motors.set_speed(-max_l, MotorSide::Left);
                 self.motors.set_speed(max_r, MotorSide::Right);
             };
         };
 
-        if ori_enum == p.state.upcomming_direction {
+        if ori_enum == p.state.upcomming_direction{
+            self.correct_pos = (false, 0);
+            self.reset = false;
+            self.error_vec = ErrorVec::default();
+
+            self.motors.set_speed(0, MotorSide::Both);
+
+            p.state.movement_status = BotMovementStatus::PathFollow;
+
             return Pipeline::resolve(p);
-        };
-
-        self.correct_pos = (false, 0);
-        self.reset = false;
-        self.error_vec = ErrorVec::default();
-
-        self.motors.set_speed(0, MotorSide::Both);
-
-        p.state.movement_status = BotMovementStatus::PathFollow;
-
+        };        
         Pipeline::resolve(p)
     }
 

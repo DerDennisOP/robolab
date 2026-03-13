@@ -156,8 +156,6 @@ impl BotCommunication for Communication {
 
         match event {
             Event::Incoming(Incoming::Publish(mqtt_msg)) => {
-                trace!("raw {mqtt_msg:?}");
-
                 return Ok(Some(mqtt_msg));
             }
 
@@ -166,7 +164,7 @@ impl BotCommunication for Communication {
                 return Ok(None);
             }
 
-            event => trace!("rumqttc: received event: {:?}", event),
+            _ => {}
         }
         Ok(None)
     }

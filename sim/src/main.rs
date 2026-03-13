@@ -9,7 +9,7 @@ extern crate brain;
 
 use brain::brain_impl::Brain;
 use macroquad::prelude::*;
-use mock_impl::Mock;
+use mock_impl::{Mock, SIMULATION_FACTOR};
 use mockmap_impl::MockMap;
 use std::{thread, time};
 
@@ -50,7 +50,9 @@ pub async fn main() {
 
         clear_background(LIGHTGRAY);
 
-        while (sim_start_t + mock.get_simualtion_time()) < time::Instant::now() {
+        while (sim_start_t + (mock.get_simualtion_time() / SIMULATION_FACTOR))
+            < time::Instant::now()
+        {
             mock.simulate(false);
         }
 
@@ -58,7 +60,8 @@ pub async fn main() {
 
         next_frame().await;
 
-        let left_time = sim_start_t + mock.get_simualtion_time() - time::Instant::now();
+        let left_time =
+            sim_start_t + (mock.get_simualtion_time() / SIMULATION_FACTOR) - time::Instant::now();
         if left_time > time::Duration::from_secs(0) {
             thread::sleep(left_time);
         }

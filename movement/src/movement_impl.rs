@@ -13,10 +13,6 @@ use tracing::{debug, error, info, trace, warn};
 
 #[cfg(feature = "hardware")]
 extern crate ev3dev_lang_rust;
-<<<<<<< Updated upstream
-
-=======
->>>>>>> Stashed changes
 #[cfg(feature = "hardware")]
 use ev3dev_lang_rust::sound;
 

@@ -515,9 +515,7 @@ impl Movement {
         if ori <= 90 || self.color.0 != Color::Black {
             self.motors.set_speed(-max_l, MotorSide::Left);
             self.motors.set_speed(max_r, MotorSide::Right);
-        };
-        
-        else{
+        } else {
             self.motors.set_speed(0, MotorSide::Both);
             self.reset = false;
             p.state.obstacle_found = true;

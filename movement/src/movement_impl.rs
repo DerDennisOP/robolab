@@ -14,6 +14,7 @@ use tracing::{debug, error, info, trace, warn};
 #[cfg(feature = "hardware")]
 extern crate ev3dev_lang_rust;
 
+#[cfg(feature = "hardware")]
 use ev3dev_lang_rust::sound;
 
 #[allow(unused_imports)]
@@ -211,7 +212,6 @@ impl Movement {
         if self.sensor_tick.is_multiple_of(10) {
             self.obstacle_distance = self.sensor.read_distance();
         }
-           
 
         Pipeline::resolve(p)
     }
@@ -228,16 +228,14 @@ impl Movement {
         }
 
         let ori_raw = self.gyro.0;
-        let ori_enum = Self::match_orientation(ori_raw - 45);
+        let ori_enum = Self::match_orientation(ori_raw - 50);
         let (max_l, max_r) = Self::to_max(100, 100);
         let ori_into_node = self.gyro.1;
 
         /*
-        let ang_vec = Vec::new();        
-
-
-        
+        let ang_vec = Vec::new();
         */
+
         let bound: (i32, i32);
         if ori_enum != p.state.upcomming_direction {
             match ori_into_node {
@@ -284,6 +282,11 @@ impl Movement {
             return Pipeline::resolve(p);
         };
 
+
+        self.sensor.calibrate_orientation();
+        self.gyro = (0, p.state.upcomming_direction);
+        p.state.last_node.1 = p.state.upcomming_direction;
+
         self.correct_pos = (false, 0);
         self.reset = false;
         self.error_vec = ErrorVec::default();
@@ -305,7 +308,7 @@ impl Movement {
 
         self.follow_line_action();
 
-        if self.obstacle_distance < 200 && !p.state.obstacle_found {
+        if self.obstacle_distance < 50 && !p.state.obstacle_found {
             self.motors.set_speed(0, MotorSide::Both);
             p.state.movement_status = BotMovementStatus::TurnAround;
             return Pipeline::resolve(p);
@@ -313,9 +316,7 @@ impl Movement {
 
         if self.color.0 == Color::Red || self.color.0 == Color::Blue {
             self.motors.set_speed(0, MotorSide::Both);
-
-            p.state.position.1 = Self::match_orientation(self.gyro.0);
-
+            p.state.position.1 = Self::match_orientation((self.gyro.0 - self.gyro.1 as i32).rem_euclid(360));
             p.state.movement_status = BotMovementStatus::PathFollowCenter;
         }
 
@@ -399,7 +400,7 @@ impl Movement {
         self.correct_pos = (false, 0);
         self.motors.set_speed(0, MotorSide::Both);
         p.state.movement_status = BotMovementStatus::PathFollowDone;
-        
+
         Pipeline::resolve(p)
     }
 
@@ -412,6 +413,7 @@ impl Movement {
         {
             return Pipeline::resolve(p);
         }
+
         let start_time = Instant::now();
 
         let (max_l, max_r) = Self::to_max(100, 100);
@@ -501,6 +503,7 @@ impl Movement {
         if p.state.movement_status != BotMovementStatus::TurnAround {
             return Pipeline::resolve(p);
         }
+
         Self::finished_comm_sound();
 
         if !self.reset {
@@ -571,8 +574,8 @@ impl Movement {
         {
             return Pipeline::resolve(p);
         };
-        let start_time = Instant::now();
 
+        let start_time = Instant::now();
 
         let d_rot = self.motor_rotations.0.0 + self.motor_rotations.0.1;
         let distance = d_rot * WHEEL_RADIUS / 2;
@@ -585,7 +588,7 @@ impl Movement {
 
         if p.state.movement_status == BotMovementStatus::PathFollowDone {
             let last_position = p.state.position;
-            p.state.last_node = last_position;
+            p.state.last_node.0 = last_position.0;
 
             let round_by_500 = |v: i32| -> i32 {
                 let mut o = v / 500;
@@ -608,18 +611,18 @@ impl Movement {
 
             p.state.position.0.0 += current_position.0;
             p.state.position.0.1 += current_position.1;
-            p.state.position.1 =
-                Self::match_orientation(self.gyro.0.rem_euclid(360 - self.gyro.1 as i32));
-            println!("{:?}", p.state.position);
 
             self.current_position = (0, 0);
         }
 
         Pipeline::resolve(p)
     }
-   
+
     fn finished_comm_sound() {
-        sound::set_volume(100);
-        sound::play("confirmation-tone.wav");
+        #[cfg(feature = "hardware")]
+        sound::set_volume(100).unwrap();
+
+        #[cfg(feature = "hardware")]
+        sound::play("confirmation-tone.wav").unwrap();
     }
 }

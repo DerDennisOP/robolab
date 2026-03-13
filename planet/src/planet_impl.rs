@@ -213,7 +213,8 @@ impl Planet {
         let mut best_cost = Weight::MAX;
 
         for (node, paths) in &self.nodes {
-            let has_unexplored = paths.0.0 == BotPossiblePath::Unexplored
+            let has_unexplored = !paths.1
+                || paths.0.0 == BotPossiblePath::Unexplored
                 || paths.0.1 == BotPossiblePath::Unexplored
                 || paths.0.2 == BotPossiblePath::Unexplored
                 || paths.0.3 == BotPossiblePath::Unexplored;
@@ -273,7 +274,7 @@ impl Planet {
                 self.nodes.insert(msg_path.start.0, Default::default());
             }
 
-            let mut current_node: (BotPossiblePaths, bool) =
+            let mut start_node: (BotPossiblePaths, bool) =
                 if let Some(node) = self.nodes.get(&p.state.position.0) {
                     *node
                 } else {
@@ -281,13 +282,33 @@ impl Planet {
                 };
 
             match msg_path.start.1 {
-                Direction::North => current_node.0.0 = BotPossiblePath::Explored,
-                Direction::East => current_node.0.1 = BotPossiblePath::Explored,
-                Direction::South => current_node.0.2 = BotPossiblePath::Explored,
-                Direction::West => current_node.0.3 = BotPossiblePath::Explored,
+                Direction::North => start_node.0.0 = BotPossiblePath::Explored,
+                Direction::East => start_node.0.1 = BotPossiblePath::Explored,
+                Direction::South => start_node.0.2 = BotPossiblePath::Explored,
+                Direction::West => start_node.0.3 = BotPossiblePath::Explored,
             }
 
-            self.nodes.insert(p.state.position.0, current_node);
+            self.nodes.insert(p.state.position.0, start_node);
+
+            if msg_path.start.0.0 == msg_path.end.0.0 && msg_path.start.0.1 == msg_path.end.0.1 {
+                continue;
+            }
+
+            let mut end_node: (BotPossiblePaths, bool) =
+                if let Some(node) = self.nodes.get(&p.state.position.0) {
+                    *node
+                } else {
+                    Default::default()
+                };
+
+            match msg_path.end.1 {
+                Direction::North => end_node.0.0 = BotPossiblePath::Explored,
+                Direction::East => end_node.0.1 = BotPossiblePath::Explored,
+                Direction::South => end_node.0.2 = BotPossiblePath::Explored,
+                Direction::West => end_node.0.3 = BotPossiblePath::Explored,
+            }
+
+            self.nodes.insert(p.state.position.0, end_node);
         }
 
         p.state
@@ -299,6 +320,7 @@ impl Planet {
             && !p.state.communication_status.receive_message
         {
             println!();
+            println!("{:?}", self.nodes);
 
             if !p.state.has_send_ready {
                 p.state.communication_status.send_ready = true;
@@ -408,7 +430,8 @@ impl Planet {
                 return Pipeline::resolve(p);
             }
 
-            let has_unexplored = current_node.0.0 == BotPossiblePath::Unexplored
+            let has_unexplored = !current_node.1
+                || current_node.0.0 == BotPossiblePath::Unexplored
                 || current_node.0.1 == BotPossiblePath::Unexplored
                 || current_node.0.2 == BotPossiblePath::Unexplored
                 || current_node.0.3 == BotPossiblePath::Unexplored;
@@ -461,6 +484,22 @@ impl Planet {
 
                 p.intent.direction.reset();
 
+                match p.state.upcomming_direction {
+                    Direction::North => {
+                        self.nodes.get_mut(&p.state.position.0).unwrap().0.0 = BotPossiblePath::Explored;
+                    }
+                    Direction::East => {
+                        self.nodes.get_mut(&p.state.position.0).unwrap().0.1 = BotPossiblePath::Explored;
+                    }
+                    Direction::South => {
+                        self.nodes.get_mut(&p.state.position.0).unwrap().0.2 = BotPossiblePath::Explored;
+                    }
+                    Direction::West => {
+                        self.nodes.get_mut(&p.state.position.0).unwrap().0.3 = BotPossiblePath::Explored;
+                    }
+                }
+
+
                 p.state.movement_status = BotMovementStatus::PathFollowStart;
 
                 return Pipeline::resolve(p);
@@ -494,7 +533,7 @@ impl Planet {
             p.state.current_node = Default::default();
 
             p.state.communication_status.send_path_select.1 = Some(MessagePathSelect {
-                start: (p.state.position.0, p.state.upcomming_direction),
+                start: (p.state.position.0, p.intent.direction.decide(p.state.position.1)),
             });
 
             return Pipeline::resolve(p);

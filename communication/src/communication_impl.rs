@@ -638,7 +638,7 @@ impl Communication {
             }
 
             IncomingMessage::Target { x, y } => {
-                println!("Target: {} {}", x, y);
+                // println!("Target: {} {}", x, y);
                 p.state.target = Some((*x, *y));
             }
 
@@ -699,9 +699,12 @@ impl Communication {
             return Pipeline::resolve(p);
         }
 
+        const RECV_TIMEOUT: u64 = 500;
+        // const RECV_TIMEOUT: u64 = 7000;
+
         let mut has_received = -1;
         loop {
-            match self.receive_message(Duration::from_millis(7000)) {
+            match self.receive_message(Duration::from_millis(RECV_TIMEOUT)) {
                 Ok(Some(publish)) => {
                     // println!("MQTT MESSAGE RECEIVED on topic: {}", publish.topic);
 

@@ -127,7 +127,7 @@ impl Default for BusState {
     fn default() -> Self {
         Self {
             init: MessagePlanet::default(),
-            movement_status: BotMovementStatus::default(),
+            movement_status: BotMovementStatus::PathFollow,
             communication_status: BotCommunicationStatuses::default(),
             position: ((0, 0), Direction::North),
             last_node: ((0, 0), Direction::North),

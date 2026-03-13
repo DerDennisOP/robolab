@@ -13,6 +13,8 @@ use mock_impl::{Mock, SIMULATION_FACTOR};
 use mockmap_impl::MockMap;
 use std::{thread, time};
 
+const SKIP_TIME: time::Duration = time::Duration::from_secs(15 / SIMULATION_FACTOR as u64);
+
 fn window_conf() -> Conf {
     Conf {
         window_title: "RobolabMock".to_owned(),
@@ -38,14 +40,14 @@ fn setup_mock() -> Mock {
 #[macroquad::main(window_conf)]
 pub async fn main() {
     let mut mock = setup_mock();
-    let mut sim_start_t = time::Instant::now();
+    let mut sim_start_t = time::Instant::now() - SKIP_TIME;
 
     println!("==== SIM ====");
 
     loop {
         if mock.check_crashed() {
             mock = setup_mock();
-            sim_start_t = time::Instant::now();
+            sim_start_t = time::Instant::now() - SKIP_TIME;
         }
 
         clear_background(LIGHTGRAY);

@@ -52,7 +52,7 @@ impl Brain {
         // });
 
         // state.movement_status = BotMovementStatus::ScanningNode;
-        state.movement_status = BotMovementStatus::PathFollow;
+        // state.movement_status = BotMovementStatus::PathFollow;
 
         let planet_name = "Mebi-T20".as_bytes();
         state.init.name[..planet_name.len()].copy_from_slice(planet_name);

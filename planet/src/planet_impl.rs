@@ -196,17 +196,19 @@ impl Planet {
         None
     }
 
+    fn calculate_path_cost(&self, path: &ShortestPath) -> Weight {
+        let mut cost = 0;
+
+        for (node, dir) in path {
+            if let Some((_, _, weight)) = self.paths.get(node).and_then(|p| p.get(dir)) {
+                cost += weight;
+            }
+        }
+
+        cost
+    }
+
     fn get_shortest_path_to_unexplored(&self, start: Node) -> Option<ShortestPath> {
-        /*
-        let available_node = self.nodes.iter().filter(|v| {
-            v.1.0.0 == BotPossiblePath::Unexplored
-                || v.1.0.1 == BotPossiblePath::Unexplored
-                || v.1.0.2 == BotPossiblePath::Unexplored
-                || v.1.0.3 == BotPossiblePath::Unexplored
-        });
-
-         */
-
         let mut best_path: Option<ShortestPath> = None;
         let mut best_cost = Weight::MAX;
 
@@ -221,7 +223,7 @@ impl Planet {
             }
 
             if let Some(path) = self.shortest_path(start, *node) {
-                let cost = path.len() as Weight;
+                let cost = self.calculate_path_cost(&path);
 
                 if cost < best_cost {
                     best_cost = cost;

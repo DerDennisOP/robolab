@@ -461,27 +461,27 @@ impl Movement {
             p.state.current_node.3 = BotPossiblePath::NoPath;
         }
 
+        p.intent
+            .direction
+            .north
+            .set(BusPriority::Low, self.current_node.0);
+
+        p.intent
+            .direction
+            .east
+            .set(BusPriority::Low, self.current_node.1);
+
+        p.intent
+            .direction
+            .south
+            .set(BusPriority::Low, self.current_node.2);
+
+        p.intent
+            .direction
+            .west
+            .set(BusPriority::Low, self.current_node.3);
+
         self.current_node = Default::default();
-
-        p.intent.direction.north.set(
-            BusPriority::Low,
-            p.state.current_node.0 != BotPossiblePath::NoPath,
-        );
-
-        p.intent.direction.east.set(
-            BusPriority::Low,
-            p.state.current_node.1 == BotPossiblePath::NoPath,
-        );
-
-        p.intent.direction.south.set(
-            BusPriority::Low,
-            p.state.current_node.2 == BotPossiblePath::NoPath,
-        );
-
-        p.intent.direction.west.set(
-            BusPriority::Low,
-            p.state.current_node.3 == BotPossiblePath::NoPath,
-        );
 
         println!(
             "North: {:?}; East: {:?}; South: {:?}; West: {:?};",
@@ -628,6 +628,7 @@ impl Movement {
             p.state.position.0.1 += current_position.1;
             p.state.position.1 =
                 Self::match_orientation(self.gyro.0.rem_euclid(360 - self.gyro.1 as i32));
+            println!("{:?}", p.state.position);
 
             self.current_position = (0, 0);
         }

@@ -24,6 +24,13 @@ impl<M> Pipeline<M> {
     {
         step.transform(self)
     }
+
+    pub fn then<F, N>(self, f: F) -> N
+    where
+        F: FnOnce(Self) -> N,
+    {
+        f(self)
+    }
 }
 
 impl<NextM> Pipeline<NextM> {

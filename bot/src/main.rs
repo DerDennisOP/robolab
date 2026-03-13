@@ -16,12 +16,11 @@ pub fn main() {
 
     let mut t = Instant::now();
     loop {
-        brain.update();
+        let now = Instant::now();
+        let dt = now - t;
+        t = now;
 
-        let t_now = Instant::now();
-        let t_sleep = brain.get_remaining_time(t_now - t);
-        std::thread::sleep(t_sleep);
-
-        t = Instant::now();
+        brain.get_remaining_time(dt);
+        brain.update(dt);
     }
 }

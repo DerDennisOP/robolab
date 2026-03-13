@@ -1,4 +1,7 @@
-use bus::bus::{BotMovementStatus, MessagePath, MessagePathSelect, BotPossiblePath, BotPossiblePaths, BusPriority};
+use bus::bus::{
+    BotMovementStatus, BotPossiblePath, BotPossiblePaths, BusPriority, MessagePath,
+    MessagePathSelect,
+};
 use bus::cmp::*;
 use bus::markers::{CommReceiveMessage, MapUpdate};
 use bus::pipeline_impl::Pipeline;
@@ -35,7 +38,7 @@ impl PartialOrd for DijkstraNode {
 #[derive(Default, Debug, Clone)]
 pub struct Planet {
     paths: HashMap<Node, OutgoingPaths>,
-    unfinshed: HashMap<Node, BotPossiblePaths>
+    unfinshed: HashMap<Node, (BotPossiblePaths, bool)>,
 }
 
 impl BotPlanet for Planet {
@@ -203,15 +206,19 @@ impl Planet {
             .unwrap_or_default()
     }
 
+    fn reverse_direction(direction: Direction) -> Direction {
+        match direction {
+            Direction::North => Direction::South,
+            Direction::East => Direction::West,
+            Direction::South => Direction::North,
+            Direction::West => Direction::East,
+        }
+    }
+
     pub fn update<M, I>(&mut self, mut p: Pipeline<M>) -> Pipeline<(MapUpdate, M)>
     where
         M: NotIn<MapUpdate> + Contains<CommReceiveMessage, I>,
     {
-        if let Some(msg_path) = p.state.communication_status.receive_path {
-            self.add_path(msg_path.start, msg_path.end, msg_path.weight);
-            p.state.communication_status.receive_path = None;
-        }
-
         for msg_path in p
             .state
             .communication_status
@@ -231,6 +238,7 @@ impl Planet {
             && !p.state.communication_status.receive_message
         {
             println!();
+
             if !p.state.has_send_ready {
                 p.state.communication_status.send_ready = true;
                 p.state.communication_status.send_test_planet = true;
@@ -252,7 +260,10 @@ impl Planet {
 
             p.state.communication_status.send_path = Some(MessagePath {
                 start: p.state.last_node,
-                end: p.state.position,
+                end: (
+                    p.state.position.0,
+                    Self::reverse_direction(p.state.position.1),
+                ),
                 is_blocked: false,
             });
 
@@ -260,64 +271,62 @@ impl Planet {
         }
 
         if p.state.movement_status == BotMovementStatus::MaybeScanningNode
-            && let Some(receive_path) = p.state.communication_status.receive_path {
-            // if is scanned
-            p.state.position = receive_path.end;
+            && let Some(receive_path) = p.state.communication_status.receive_path
+        {
+            p.state.position.0 = receive_path.end.0;
+            p.state.position.1 = Self::reverse_direction(receive_path.end.1);
 
-            match p.state.position.1 {
+            match receive_path.end.1 {
                 Direction::North => {
                     p.state.current_node.0 = BotPossiblePath::Explored;
                     p.intent.direction.north.set(BusPriority::Medium, false);
-                },
+                }
                 Direction::East => {
                     p.state.current_node.1 = BotPossiblePath::Explored;
                     p.intent.direction.east.set(BusPriority::Medium, false);
-                },
+                }
                 Direction::South => {
                     p.state.current_node.2 = BotPossiblePath::Explored;
                     p.intent.direction.south.set(BusPriority::Medium, false);
-                },
+                }
                 Direction::West => {
                     p.state.current_node.3 = BotPossiblePath::Explored;
                     p.intent.direction.west.set(BusPriority::Medium, false);
-                },
+                }
             }
 
             p.state.movement_status = BotMovementStatus::ScanningNode;
 
+            self.add_path(receive_path.start, receive_path.end, receive_path.weight);
             // if true read intention form map
+
+            p.state.movement_status = if let Some(n) = self.unfinshed.get(&p.state.position.0)
+                && n.1
+            {
+                BotMovementStatus::ScanningNodeDone
+            } else {
+                BotMovementStatus::ScanningNode
+            };
 
             return Pipeline::resolve(p);
         }
 
         if p.state.movement_status == BotMovementStatus::ScanningNodeDone {
             if p.state.communication_status.receive_path_select {
-                p.state.upcomming_direction = p.intent.direction.decide();
-
-                if p.state.current_node.3 {
-                    // p.state.movement_status = BotMovementStatus::Idle;
-                    p.state.upcomming_direction = Direction::West;
-                }
-
-                p.state.current_node = (false, false, false, false);
                 p.state.communication_status.receive_path_select = false;
+                p.state.upcomming_direction = p.intent.direction.decide(p.state.position.1);
                 p.intent.direction.reset();
+
                 p.state.movement_status = BotMovementStatus::PathFollowStart;
 
                 return Pipeline::resolve(p);
             }
 
-            // p.state.current_node = (false, false, false, false);
-            // TODO: add to tree;
-
-            self.unfinshed.insert(p.state.position.0, p.state.current_node);
-
+            self.unfinshed
+                .insert(p.state.position.0, (p.state.current_node, true));
             p.state.current_node = Default::default();
-            p.state.upcomming_direction = p.intent.direction.decide();
-            if p.state.current_node.3 {
-                // p.state.movement_status = BotMovementStatus::Idle;
-                p.state.upcomming_direction = Direction::West;
-            }
+
+            p.state.upcomming_direction = p.intent.direction.decide(p.state.position.1);
             p.state.communication_status.send_path_select = Some(MessagePathSelect {
                 start: (p.state.position.0, p.state.upcomming_direction),
             });

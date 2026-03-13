@@ -12,7 +12,7 @@ pub enum BusPriority {
     Critical,
 }
 
-#[derive(PartialEq, Default, Clone, Copy)]
+#[derive(PartialEq, Default, Clone, Copy, Debug)]
 pub enum BotMovementStatus {
     #[default]
     Idle,
@@ -42,7 +42,7 @@ pub type BotPossiblePaths = (
     BotPossiblePath,
 );
 
-#[derive(Copy, Clone)]
+#[derive(Copy, Clone, Debug)]
 pub struct MessagePlanet {
     pub name: [u8; 32],
     pub start: NodeDirection,
@@ -57,14 +57,14 @@ impl Default for MessagePlanet {
     }
 }
 
-#[derive(Copy, Clone)]
+#[derive(Copy, Clone, Debug)]
 pub struct MessagePath {
     pub start: NodeDirection,
     pub end: NodeDirection,
     pub is_blocked: bool,
 }
 
-#[derive(Clone, Copy)]
+#[derive(Clone, Copy, Debug)]
 pub struct MessagePathReceived {
     pub start: NodeDirection,
     pub end: NodeDirection,
@@ -81,24 +81,24 @@ impl Default for MessagePathReceived {
     }
 }
 
-#[derive(Clone, Copy)]
+#[derive(Clone, Copy, Debug)]
 pub struct MessagePathSelect {
     pub start: NodeDirection,
 }
 
-#[derive(Clone, Copy)]
+#[derive(Clone, Copy, Debug)]
 pub enum TargetMessageType {
     TargetReached,
     ExplorationCompleted,
 }
 
-#[derive(Clone, Copy)]
+#[derive(Clone, Copy, Debug)]
 pub struct MessageTarget {
     pub message_type: TargetMessageType,
     pub text: [u8; 64],
 }
 
-#[derive(Default, Clone, Copy)]
+#[derive(Default, Clone, Copy, Debug)]
 pub struct BotCommunicationStatuses {
     pub send_ready: bool,
     pub send_path: Option<MessagePath>,
@@ -116,7 +116,7 @@ pub struct BotCommunicationStatuses {
     pub subscribe_planet: bool,
 }
 
-#[derive(Clone, Copy)]
+#[derive(Clone, Copy, Debug)]
 pub struct BusState {
     pub init: MessagePlanet,
     pub movement_status: BotMovementStatus,
@@ -206,22 +206,38 @@ impl DirectionIntent {
         self.west.set(priority, false);
     }
 
-    pub fn decide(&mut self) -> Direction {
+    pub fn decide(&mut self, current_direction: Direction) -> Direction {
         let mut best_direction = (Direction::North, BusPriority::None);
 
-        if self.north.get() && (self.north.get_priority() > best_direction.1) {
+        if self.north.get()
+            && (self.north.get_priority() > best_direction.1
+                || (self.north.get_priority() == best_direction.1
+                    && current_direction == Direction::North))
+        {
             best_direction = (Direction::North, self.north.get_priority());
         }
 
-        if self.east.get() && (self.east.get_priority() > best_direction.1) {
+        if self.east.get()
+            && (self.east.get_priority() > best_direction.1
+                || (self.east.get_priority() == best_direction.1
+                    && current_direction == Direction::East))
+        {
             best_direction = (Direction::East, self.east.get_priority());
         }
 
-        if self.south.get() && (self.south.get_priority() > best_direction.1) {
+        if self.south.get()
+            && (self.south.get_priority() > best_direction.1
+                || (self.south.get_priority() == best_direction.1
+                    && current_direction == Direction::South))
+        {
             best_direction = (Direction::South, self.south.get_priority());
         }
 
-        if self.west.get() && (self.west.get_priority() > best_direction.1) {
+        if self.west.get()
+            && (self.west.get_priority() > best_direction.1
+                || (self.west.get_priority() == best_direction.1
+                    && current_direction == Direction::West))
+        {
             best_direction = (Direction::West, self.west.get_priority());
         }
 

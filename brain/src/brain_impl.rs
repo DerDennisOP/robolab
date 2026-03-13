@@ -31,7 +31,6 @@ impl Default for Brain {
 impl Brain {
     pub fn new() -> Self {
         let mut m = Movement::new();
-        m.sensor.set_delta_t(INTERVAL_FREQ);
         m.setup();
 
         let mut c = Communication::new();
@@ -42,7 +41,7 @@ impl Brain {
         // state.communication_status.send_ready = true;
         // state.communication_status.send_test_planet = true;
         // state.communication_status.receive_message = true;
-        state.communication_status.subscribe_planet = false;
+        // state.communication_status.subscribe_planet = false;
         // state.communication_status.send_path = Some(MessagePath {
         //     start: ((5, 0), Direction::North),
         //     end: ((5, 1), Direction::East),
@@ -67,49 +66,33 @@ impl Brain {
         }
     }
 
-    pub fn get_remaining_time(&mut self, t: time::Duration) -> time::Duration {
-        let dt = INTERVAL_FREQ.saturating_sub(t);
-        if dt == time::Duration::from_secs(0) {
+    pub fn get_remaining_time(&mut self, t: time::Duration) {
+        if t > INTERVAL_FREQ {
             println!(
                 "[Warning] Interval frequency not met by {} ms",
                 t.saturating_sub(INTERVAL_FREQ).as_millis()
-            )
+            );
         }
-
-        dt
     }
 
-    pub fn update(&mut self) {
-        let pipe = Pipeline::start(self.state, self.intent);
-        let t = time::Instant::now();
+    pub fn update(&mut self, dt: time::Duration) {
+        self.m.sensor.set_delta_t(dt);
 
-        let pipe = self.c.receive_and_handle(pipe);
-        let pipe = self.p.update(pipe);
-        let pipe = self.c.test_planet(pipe);
-        let pipe = self.c.send_ready(pipe);
-        let pipe = self.c.send_path(pipe);
-        let pipe = self.c.send_path_select(pipe);
-        let _t1 = time::Instant::now() - t;
-        let pipe = self.m.read_sensors(pipe);
-<<<<<<< Updated upstream
-        let _t2 = time::Instant::now() - t;
-=======
-        let t2 = time::Instant::now() - t;
->>>>>>> Stashed changes
-        let pipe = self.m.path_follow_start(pipe);
-        let pipe = self.m.follow_line(pipe);
-        let _t3 = time::Instant::now() - t;
-        let pipe = self.m.center_node(pipe);
-        let _t4 = time::Instant::now() - t;
-        let pipe = self.m.scan_nodes(pipe);
-        let _t5 = time::Instant::now() - t;
-        let pipe = self.m.turn_around(pipe);
-        let _t6 = time::Instant::now() - t;
-        let pipe = self.m.update_odometry(pipe);
-        let _t7 = time::Instant::now() - t;
-        let pipe = self.execute(pipe);
-
-        // println!("Took {:?}, {:?}, {:?}, {:?}, {:?}, {:?}, {:?}", t1, t2, t3, t4, t5, t6, t7);
+        let pipe = Pipeline::start(self.state, self.intent)
+            .then(|p| self.c.receive_and_handle(p))
+            .then(|p| self.p.update(p))
+            .then(|p| self.c.test_planet(p))
+            .then(|p| self.c.send_ready(p))
+            .then(|p| self.c.send_path(p))
+            .then(|p| self.c.send_path_select(p))
+            .then(|p| self.m.read_sensors(p))
+            .then(|p| self.m.path_follow_start(p))
+            .then(|p| self.m.follow_line(p))
+            .then(|p| self.m.center_node(p))
+            .then(|p| self.m.scan_nodes(p))
+            .then(|p| self.m.turn_around(p))
+            .then(|p| self.m.update_odometry(p))
+            .then(|p| self.execute(p));
 
         self.state = pipe.state;
         self.intent = pipe.intent;

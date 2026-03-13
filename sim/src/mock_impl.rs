@@ -1,4 +1,4 @@
-use crate::mockmap_impl::{MockMap, NODE_SIZE, PATH_WIDTH};
+use crate::mockmap_impl::{MockMap, NODE_SIZE, OBSTACLE_SIZE, PATH_WIDTH};
 use crate::mockmap_parser::MockMapNodeVec;
 use ::rand::rng;
 use brain::brain_impl::{Brain, INTERVAL_FREQ};
@@ -16,8 +16,8 @@ const PATH_GRADIENT: f32 = 1.;
 lazy_static! {
     static ref PATH_MEAN_COLORS: HashMap<Color, (i32, i32, i32)> = {
         let mut m = HashMap::new();
-        m.insert(Color::Black, (30, 57, 17));
-        m.insert(Color::White, (257, 378, 193));
+        m.insert(Color::White, (223, 335, 173));
+        m.insert(Color::Black, (156, 50, 19));
         m.insert(Color::Red, (173, 59, 22));
         m.insert(Color::Blue, (37, 133, 82));
         m
@@ -32,15 +32,16 @@ const BOT_WHEEL_RADIUS: f32 = 14.;
 const BOT_WHEEL_WIDTH: f32 = 29.;
 const BOT_WHEEL_AXIS: f32 = 95.;
 
-const BOT_WHEEL_RPM_MAX: f32 = 138. * 1.5;
-const BOT_WHEEL_RPM_MAX_OFFSET: f32 = 6. * 1.5;
+const BOT_WHEEL_RPM_MAX: f32 = 138.;
+const BOT_WHEEL_RPM_MAX_OFFSET: f32 = 6.;
 const BOT_WHEEL_CURVATURE: f32 = 0.6;
 const BOT_WHEEL_CUTOFF: f32 = 0.05;
 const BOT_ACCEL_TIME_CONSTANT: f32 = 0.05; // 1.4s till 90% of max speed: -1.4 / ln(1 - 0.9)
 const BOT_DEACEEL_TIME_CONSTANT: f32 = 0.05;
 
 pub(super) const SIMULATION_STEP_DURATION: time::Duration = time::Duration::from_millis(1);
-const SIMULATION_TIMEOUT: f32 = 600.0;
+pub(super) const SIMULATION_FACTOR: u32 = 1;
+const SIMULATION_TIMEOUT: f32 = 1800.;
 
 pub(super) type BotPosition = ((f32, f32), f32);
 
@@ -173,16 +174,15 @@ impl Mock {
             return laser_color;
         }
 
-        let color = if let Some(node_color) = self.get_laser_on_node() {
+        let mut color = if let Some(node_color) = self.get_laser_on_node() {
             node_color
         } else {
             self.get_laser_path_color()
         };
 
-        self.last_laser_color = Some(Self::rng_normal_rgb(
-            color,
-            10. + (100. * self.get_mock_dt()),
-        ));
+        color = Self::rng_normal_rgb(color, 2. + (5. * self.get_mock_dt()));
+
+        self.last_laser_color = Some(color);
         color
     }
 
@@ -192,7 +192,7 @@ impl Mock {
             let val: f32 = normal.sample(&mut rng());
             val.round()
                 .clamp(0., 1050.)
-                .clamp(m as f32 - 100., m as f32 + 100.) as i32
+                .clamp(m as f32 - 20., m as f32 + 20.) as i32
         };
 
         (
@@ -203,9 +203,9 @@ impl Mock {
     }
 
     fn rng_normal_accel_factor() -> f32 {
-        let normal = Normal::new(1., 0.18).unwrap();
+        let normal = Normal::new(1., 0.05).unwrap();
         let val: f32 = normal.sample(&mut rng());
-        val.round().clamp(0.5, 1.5)
+        val.clamp(0.8, 1.2)
     }
 
     // fn rng_normal_distance_factor() -> f32 {
@@ -215,7 +215,47 @@ impl Mock {
     // }
 
     fn simulate_ray_length(&mut self) -> i32 {
-        10000
+        let rotation = self.bot_position.1;
+        let (bx, by) = self.get_laser();
+
+        let max_range = 2550.;
+        let mut closest_dist = max_range;
+
+        let dir_x = (rotation - (PI / 2.)).cos();
+        let dir_y = (rotation - (PI / 2.)).sin();
+
+        for obstacle in self.map.obstacles.iter() {
+            let (ox, oy) = obstacle;
+
+            let vx = ox - bx;
+            let vy = oy - by;
+
+            let t = vx * dir_x + vy * dir_y;
+
+            if t < 0. {
+                continue;
+            }
+
+            let closest_x = bx + t * dir_x;
+            let closest_y = by + t * dir_y;
+
+            let dx = ox - closest_x;
+            let dy = oy - closest_y;
+            let dist_sq = dx * dx + dy * dy;
+
+            let radius_sq = OBSTACLE_SIZE * OBSTACLE_SIZE;
+
+            if dist_sq <= radius_sq {
+                let offset = (radius_sq - dist_sq).sqrt();
+                let hit_dist = t - offset;
+
+                if hit_dist >= 0. && hit_dist < closest_dist {
+                    closest_dist = hit_dist;
+                }
+            }
+        }
+
+        (closest_dist * 100.).round() as i32
     }
 
     fn get_mock_dt(&self) -> f32 {
@@ -362,7 +402,9 @@ impl Mock {
     }
 
     pub fn get_simualtion_time(&self) -> time::Duration {
-        self.simulation_step as u32 * SIMULATION_STEP_DURATION
+        time::Duration::from_millis(
+            self.simulation_step * SIMULATION_STEP_DURATION.as_millis() as u64,
+        )
     }
 
     pub fn render_sensors(&mut self, size_factor: f32) {
@@ -389,10 +431,20 @@ impl Mock {
         )
     }
 
-    pub fn hit_obstacle(&self) -> bool {
-        // TODO: hit_obstacle
+    pub fn hit_obstacle(&mut self) -> bool {
+        let (px, py) = self.get_laser();
 
-        false
+        self.map.obstacles.iter().any(|obstacle| {
+            let (x, y) = obstacle;
+
+            let dx = x - px;
+            let dy = y - py;
+
+            let distance_squared = dx.powi(2) + dy.powi(2);
+            let radius_squared = OBSTACLE_SIZE * OBSTACLE_SIZE;
+
+            distance_squared <= radius_squared
+        })
     }
 
     pub fn check_crashed(&mut self) -> bool {
@@ -439,7 +491,14 @@ impl Mock {
         }
 
         if self.is_bot_update() {
-            self.bot.update();
+            let t = time::Instant::now();
+
+            self.bot.update(INTERVAL_FREQ);
+
+            self.simulation_step += (SIMULATION_FACTOR as f32
+                * (time::Instant::now() - t).as_secs_f32()
+                / SIMULATION_STEP_DURATION.as_secs_f32())
+            .round() as u64;
         }
 
         self.calculate_next_position();

@@ -49,8 +49,8 @@ pub trait BotSensor {
 pub struct Sensors {
     power: PowerSupply,
     laser: (ColorSensor, File),
-    gyro: GyroSensor,
-    dist: UltrasonicSensor,
+    gyro: (GyroSensor, File),
+    ultra: (UltrasonicSensor, File),
     delta_t: Duration,
 }
 
@@ -70,16 +70,38 @@ impl Default for Sensors {
                 .unwrap(),
         );
 
+        let ultra_id = Driver::find_name_by_driver("lego-sensor", &["lego-ev3-us"])
+            .map_err(|e| println!("Error Ultraschall def id: {e}"))
+            .unwrap();
+
+        let ultra = (
+            UltrasonicSensor::find()
+                .map_err(|e| println!("Error Farbe def hw: {e}"))
+                .unwrap(),
+            File::open(format!("/sys/class/lego-sensor/{}/bin_data", ultra_id))
+                .map_err(|e| println!("Error Farbe def io: {e}"))
+                .unwrap(),
+        );
+
+        let gyro_id = Driver::find_name_by_driver("lego-sensor", &["lego-ev3-gyro"])
+            .map_err(|e| println!("Error Gyro def id: {e}"))
+            .unwrap();
+
+        let gyro = (
+            GyroSensor::find()
+                .map_err(|e| println!("Error Gyro def hw: {e}"))
+                .unwrap(),
+            File::open(format!("/sys/class/lego-sensor/{}/bin_data", gyro_id))
+                .map_err(|e| println!("Error Gyro def io: {e}"))
+                .unwrap(),
+        );
+
         Self {
             power: PowerSupply::new().unwrap(),
             laser,
-            gyro: GyroSensor::find()
-                .map_err(|e| println!("Error Gyro def: {e}"))
-                .unwrap(),
-            dist: UltrasonicSensor::find()
-                .map_err(|e| println!("Error Untraschall def: {e}"))
-                .unwrap(),
-            delta_t: Duration::from_secs(1),
+            gyro,
+            ultra,
+            delta_t: Duration::ZERO,
         }
     }
 }
@@ -103,15 +125,18 @@ impl BotSensor for Sensors {
             .unwrap();
 
         self.gyro
+            .0
             .set_mode_gyro_cal()
             .map_err(|e| println!("Error Gyro cal: {e}"))
             .unwrap();
         self.gyro
+            .0
             .set_mode_gyro_ang()
             .map_err(|e| println!("Error Gyro ang: {e}"))
             .unwrap();
 
-        self.dist
+        self.ultra
+            .0
             .set_mode_us_dist_cm()
             .map_err(|e| println!("Error Untraschall: {e}"))
             .unwrap();
@@ -150,15 +175,19 @@ impl BotSensor for Sensors {
     }
 
     fn read_orientation(&mut self) -> i32 {
-        self.gyro.get_angle().unwrap()
+        let mut buf = [0u8; 4];
+        self.gyro.1.read_at(&mut buf, 0).unwrap();
+        i32::from_le_bytes(buf)
     }
 
     fn calibrate_orientation(&mut self) {
         self.gyro
+            .0
             .set_mode_gyro_cal()
             .map_err(|e| println!("Error Gyro cal in cal_ori: {e}"))
             .unwrap();
         self.gyro
+            .0
             .set_mode_gyro_ang()
             .map_err(|e| println!("Error Gyro ang in cal_ori: {e}"))
             .unwrap();
@@ -169,7 +198,11 @@ impl BotSensor for Sensors {
     }
 
     fn read_distance(&mut self) -> i32 {
-        self.dist.get_distance().unwrap()
+        let mut buf = [0u8; 2];
+
+        self.ultra.1.read_at(&mut buf, 0).unwrap();
+
+        i16::from_le_bytes([buf[0], buf[1]]) as i32
     }
 
     fn simulate_distance(&mut self, _distance: i32) {
@@ -183,7 +216,7 @@ pub struct MockSensor {
     laser: (i32, i32, i32),
     gyro: i32,
     cal_gyro: i32,
-    dist: i32,
+    ultra: i32,
     delta_t: Duration,
     active: bool,
 }
@@ -199,7 +232,7 @@ impl MockSensor {
 impl BotSensor for MockSensor {
     fn setup(&mut self) {
         if self.active {
-            panic!("Laser should not be active");
+            panic!("Sensor should not be active");
         }
 
         self.active = true;
@@ -242,10 +275,10 @@ impl BotSensor for MockSensor {
     }
 
     fn read_distance(&mut self) -> i32 {
-        self.dist
+        self.ultra
     }
 
     fn simulate_distance(&mut self, distance: i32) {
-        self.dist = distance;
+        self.ultra = distance;
     }
 }

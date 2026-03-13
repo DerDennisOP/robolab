@@ -77,7 +77,7 @@ impl MockMap {
         ));
         self.nodes = nodes
             .iter()
-            .map(|((x, y), c)| ((x - coord_offset.0, y - coord_offset.1), c.clone()))
+            .map(|((x, y), c)| ((x - coord_offset.0, y - coord_offset.1), *c))
             .collect();
         self.edges = edges;
         self.obstacles = obstacles

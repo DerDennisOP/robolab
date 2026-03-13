@@ -307,10 +307,7 @@ impl Planet {
                 return Pipeline::resolve(p);
             }
 
-<<<<<<< Updated upstream
-=======
             // p.state.current_node = (false, false, false, false);
->>>>>>> Stashed changes
             // TODO: add to tree;
 
             self.unfinshed.insert(p.state.position.0, p.state.current_node);

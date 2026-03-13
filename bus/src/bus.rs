@@ -35,7 +35,12 @@ pub enum BotPossiblePath {
     Unexplored,
 }
 
-pub type BotPossiblePaths = (BotPossiblePath, BotPossiblePath, BotPossiblePath, BotPossiblePath);
+pub type BotPossiblePaths = (
+    BotPossiblePath,
+    BotPossiblePath,
+    BotPossiblePath,
+    BotPossiblePath,
+);
 
 #[derive(Copy, Clone)]
 pub struct MessagePlanet {
@@ -132,7 +137,12 @@ impl Default for BusState {
             communication_status: BotCommunicationStatuses::default(),
             position: ((0, 0), Direction::North),
             last_node: ((0, 0), Direction::North),
-            current_node: (BotPossiblePath::NoPath, BotPossiblePath::NoPath, BotPossiblePath::NoPath, BotPossiblePath::NoPath),
+            current_node: (
+                BotPossiblePath::NoPath,
+                BotPossiblePath::NoPath,
+                BotPossiblePath::NoPath,
+                BotPossiblePath::NoPath,
+            ),
             has_send_ready: false,
             obstacle_found: false,
             upcomming_direction: Direction::North,

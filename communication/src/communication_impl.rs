@@ -710,7 +710,7 @@ impl Communication {
                             // println!("Parsed message: {:?}", msg);
 
                             if let Some(incoming) = self.parse_incoming(&msg) {
-                                has_received = 5;
+                                has_received = 0;
                                 // println!("IncomingMessage created: {:?}", incoming);
                                 self.handle_incoming_message(&incoming, &mut p);
                             } else {
@@ -734,15 +734,14 @@ impl Communication {
                 }
 
                 Ok(None) => {
-                    println!("Nothing");
-                    has_received -= 1;
-                    if has_received == 0 {
-                        break;
-                    }
+                    // println!("Nothing");
                 }
 
                 Err(_e) => {
-                    println!("Err");
+                    // println!("Err");
+                    if has_received == 0 {
+                        break;
+                    }
                 }
             }
         }

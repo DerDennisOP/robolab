@@ -271,11 +271,12 @@ impl Planet {
                 self.nodes.insert(msg_path.start.0, Default::default());
             }
 
-            let mut current_node: (BotPossiblePaths, bool) = if let Some(node) = self.nodes.get(&p.state.position.0) {
-                *node
-            } else {
-                Default::default()
-            };
+            let mut current_node: (BotPossiblePaths, bool) =
+                if let Some(node) = self.nodes.get(&p.state.position.0) {
+                    *node
+                } else {
+                    Default::default()
+                };
 
             match msg_path.start.1 {
                 Direction::North => current_node.0.0 = BotPossiblePath::Explored,
@@ -334,11 +335,12 @@ impl Planet {
             p.state.position.0 = receive_path.end.0;
             p.state.position.1 = Self::reverse_direction(receive_path.end.1);
 
-            let mut current_node: (BotPossiblePaths, bool) = if let Some(node) = self.nodes.get(&p.state.position.0) {
-                *node
-            } else {
-                Default::default()
-            };
+            let mut current_node: (BotPossiblePaths, bool) =
+                if let Some(node) = self.nodes.get(&p.state.position.0) {
+                    *node
+                } else {
+                    Default::default()
+                };
 
             match receive_path.end.1 {
                 Direction::North => {
@@ -404,7 +406,10 @@ impl Planet {
                 return Pipeline::resolve(p);
             }
 
-            let has_unexplored = current_node.0.0 == BotPossiblePath::Unexplored || current_node.0.1 == BotPossiblePath::Unexplored || current_node.0.2 == BotPossiblePath::Unexplored || current_node.0.3 == BotPossiblePath::Unexplored;
+            let has_unexplored = current_node.0.0 == BotPossiblePath::Unexplored
+                || current_node.0.1 == BotPossiblePath::Unexplored
+                || current_node.0.2 == BotPossiblePath::Unexplored
+                || current_node.0.3 == BotPossiblePath::Unexplored;
 
             if !has_unexplored {
                 if let Some(path) = self.get_shortest_path_to_unexplored(p.state.position.0) {
@@ -459,11 +464,12 @@ impl Planet {
                 return Pipeline::resolve(p);
             }
 
-            let mut current_node: (BotPossiblePaths, bool) = if let Some(node) = self.nodes.get(&p.state.position.0) {
-                *node
-            } else {
-                Default::default()
-            };
+            let mut current_node: (BotPossiblePaths, bool) =
+                if let Some(node) = self.nodes.get(&p.state.position.0) {
+                    *node
+                } else {
+                    Default::default()
+                };
 
             current_node.1 = true;
             if p.state.current_node.0 == BotPossiblePath::NoPath {

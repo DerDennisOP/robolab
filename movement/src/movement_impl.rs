@@ -236,7 +236,7 @@ impl Movement {
                         Direction::South => (340, 360),
                         Direction::East => (70, 90),
                     };
-                },
+                }
                 Direction::West => {
                     bound = match p.state.upcomming_direction {
                         Direction::North => (250, 270),
@@ -244,7 +244,7 @@ impl Movement {
                         Direction::South => (70, 90),
                         Direction::East => (180, 160),
                     };
-                },
+                }
                 Direction::South => {
                     bound = match p.state.upcomming_direction {
                         Direction::North => (340, 360),
@@ -252,7 +252,7 @@ impl Movement {
                         Direction::South => (160, 180),
                         Direction::East => (250, 270),
                     };
-                },
+                }
                 Direction::East => {
                     bound = match p.state.upcomming_direction {
                         Direction::North => (70, 90),
@@ -260,7 +260,7 @@ impl Movement {
                         Direction::South => (250, 270),
                         Direction::East => (340, 360),
                     };
-                },
+                }
             };
             if !(ori_raw > bound.0 && ori_raw <= bound.1 && self.color.0 == Color::Black) {
                 self.motors.set_speed(-max_l, MotorSide::Left);
@@ -268,7 +268,7 @@ impl Movement {
             };
         };
 
-        if ori_enum != p.state.upcomming_direction{
+        if ori_enum != p.state.upcomming_direction {
             return Pipeline::resolve(p);
         };
 

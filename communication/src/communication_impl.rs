@@ -145,9 +145,6 @@ impl BotCommunication for Communication {
         &mut self,
         timeout: Duration,
     ) -> Result<Option<Publish>, Box<dyn core::error::Error>> {
-        use mqtt::{Event, Incoming, Outgoing};
-        use tracing::*;
-
         let received_data = self
             .connection
             .recv_timeout(timeout)

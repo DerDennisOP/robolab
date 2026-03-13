@@ -92,25 +92,19 @@ pub enum TargetMessageType {
     ExplorationCompleted,
 }
 
-#[derive(Clone, Copy, Debug)]
-pub struct MessageTarget {
-    pub message_type: TargetMessageType,
-    pub text: [u8; 64],
-}
-
 #[derive(Default, Clone, Copy, Debug)]
 pub struct BotCommunicationStatuses {
     pub send_ready: bool,
     pub send_path: Option<MessagePath>,
-    pub send_path_select: Option<MessagePathSelect>,
-    pub send_target_message: Option<MessageTarget>,
+    pub send_path_select: (bool, Option<MessagePathSelect>),
+    pub send_target_message: Option<TargetMessageType>,
     pub send_test_planet: bool,
     pub receive_message: bool,
 
     pub receive_path: Option<MessagePathReceived>,
     pub receive_path_select: bool,
     pub receive_path_unveiled: [Option<MessagePathReceived>; 16],
-    pub receive_target_message: [Option<(i32, i32)>; 32],
+    pub receive_target_message: Option<(i32, i32)>,
     pub receive_done: bool,
 
     pub subscribe_planet: bool,

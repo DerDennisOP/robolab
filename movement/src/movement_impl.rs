@@ -149,10 +149,10 @@ impl Movement {
 
         self.motor_correction = 327; // 0.08 << 12
         self.color_centroids = [
-            (223, 335, 173, Color::Black),
-            (156, 50, 19, Color::White),
-            (32, 123, 76, Color::Red),
-            (24, 49, 12, Color::Blue),
+            (24, 49, 12, Color::Black),
+            (223, 335, 173, Color::White),
+            (156, 50, 19, Color::Red),
+            (32, 123, 76, Color::Blue),
         ];
         self.correct_pos = (false, 0);
         self.correct_ori = false;
@@ -160,7 +160,7 @@ impl Movement {
     }
 
     pub fn write(&mut self) {
-        print!("Which color caribrate? [red, blue, black, white]: ");
+        println!("Which color caribrate? [red, blue, black, white]: ");
         let mut farbe = String::new();
         io::stdin()
             .read_line(&mut farbe)
@@ -185,7 +185,8 @@ impl Movement {
     {
         self.color = {
             let color = self.sensor.read_rgb();
-            let mut leading_color = (i32::MAX, Color::White);
+            const COLOR_MIN_DIST: i32 = 1000;
+            let mut leading_color = (COLOR_MIN_DIST, Color::White);
             let mut target_color = (0, 0, 0);
 
             for (r, g, b, c) in self.color_centroids {
@@ -212,7 +213,7 @@ impl Movement {
                 (leading_color.1, 0)
             };
 
-            let out_color = if self.color.2.1 >= 1 {
+            let out_color = if self.color.2.1 >= 5 {
                 leading_color.1
             } else {
                 self.color.0

@@ -16,10 +16,10 @@ const PATH_GRADIENT: f32 = 1.;
 lazy_static! {
     static ref PATH_MEAN_COLORS: HashMap<Color, (i32, i32, i32)> = {
         let mut m = HashMap::new();
+        m.insert(Color::Black, (24, 49, 12));
         m.insert(Color::White, (223, 335, 173));
-        m.insert(Color::Black, (156, 50, 19));
-        m.insert(Color::Red, (173, 59, 22));
-        m.insert(Color::Blue, (37, 133, 82));
+        m.insert(Color::Red, (156, 50, 19));
+        m.insert(Color::Blue, (32, 123, 76));
         m
     };
 }
@@ -203,9 +203,9 @@ impl Mock {
     }
 
     fn rng_normal_accel_factor() -> f32 {
-        let normal = Normal::new(1., 0.05).unwrap();
+        let normal = Normal::new(1., 0.01).unwrap();
         let val: f32 = normal.sample(&mut rng());
-        val.clamp(0.8, 1.2)
+        val.clamp(0.9, 1.1)
     }
 
     // fn rng_normal_distance_factor() -> f32 {

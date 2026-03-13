@@ -13,7 +13,7 @@ use mock_impl::{Mock, SIMULATION_FACTOR};
 use mockmap_impl::MockMap;
 use std::{thread, time};
 
-const SKIP_TIME: time::Duration = time::Duration::from_secs(15 / SIMULATION_FACTOR as u64);
+const SKIP_TIME: time::Duration = time::Duration::from_secs(0 / SIMULATION_FACTOR as u64);
 
 fn window_conf() -> Conf {
     Conf {
@@ -29,7 +29,7 @@ fn window_conf() -> Conf {
 
 fn setup_mock() -> Mock {
     let mut map = MockMap::new();
-    map.parse("Mebi");
+    map.parse("Mebi-T20");
     // map.parse("Leinad");
     // map.parse("Boseman");
 

@@ -3,7 +3,7 @@ extern crate communication;
 extern crate movement;
 extern crate planet;
 
-use bus::bus::{BotMovementStatus, BusIntent, BusState};
+use bus::bus::{BusIntent, BusState};
 use bus::cmp::*;
 use bus::markers::*;
 use bus::pipeline_impl::Pipeline;
@@ -12,7 +12,7 @@ use movement::movement_impl::Movement;
 use planet::planet_impl::Planet;
 use std::time;
 
-pub const INTERVAL_FREQ: time::Duration = time::Duration::from_millis(10);
+pub const INTERVAL_FREQ: time::Duration = time::Duration::from_millis(15);
 
 pub struct Brain {
     pub state: BusState,
@@ -85,6 +85,7 @@ impl Brain {
             .then(|p| self.c.send_ready(p))
             .then(|p| self.c.send_path(p))
             .then(|p| self.c.send_path_select(p))
+            .then(|p| self.c.send_target_message(p))
             .then(|p| self.m.read_sensors(p))
             .then(|p| self.m.path_follow_start(p))
             .then(|p| self.m.follow_line(p))

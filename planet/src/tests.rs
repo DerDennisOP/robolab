@@ -121,12 +121,12 @@ fn test_target() {
 
     assert!(shortest_path.len() == 2, "shortest path should be 2 nodes");
     assert!(
-        shortest_path.pop().unwrap() == ((1, 0), Direction::North),
-        "shortest path should be going via (1, 0)"
-    );
-    assert!(
         shortest_path.pop().unwrap() == ((0, 0), Direction::East),
         "shortest path should be going via (0, 0)"
+    );
+    assert!(
+        shortest_path.pop().unwrap() == ((1, 0), Direction::North),
+        "shortest path should be going via (1, 0)"
     );
 }
 
@@ -158,8 +158,8 @@ fn test_same_length() {
 
     let mut shortest_path = planet.shortest_path(start_node, target_node).unwrap();
 
-    let node_b = shortest_path.pop().unwrap();
     let node_a = shortest_path.pop().unwrap();
+    let node_b = shortest_path.pop().unwrap();
 
     let correct_route1 =
         (node_a == ((0, 0), Direction::East)) && (node_b == ((1, 0), Direction::North));

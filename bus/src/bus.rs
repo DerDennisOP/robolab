@@ -120,7 +120,7 @@ pub struct BusState {
     pub has_send_ready: bool,
     pub obstacle_found: bool,
     pub upcomming_direction: Direction,
-    pub target: Option<(i32, i32)>,
+    pub target: (Option<(i32, i32)>, bool),
 }
 
 impl Default for BusState {
@@ -131,16 +131,11 @@ impl Default for BusState {
             communication_status: BotCommunicationStatuses::default(),
             position: ((0, 0), Direction::North),
             last_node: ((0, 0), Direction::North),
-            current_node: (
-                BotPossiblePath::NoPath,
-                BotPossiblePath::NoPath,
-                BotPossiblePath::NoPath,
-                BotPossiblePath::NoPath,
-            ),
+            current_node: Default::default(),
             has_send_ready: false,
             obstacle_found: false,
             upcomming_direction: Direction::North,
-            target: None,
+            target: (None, false),
         }
     }
 }

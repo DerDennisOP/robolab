@@ -1,7 +1,7 @@
 use crate::sensors::Color;
 
 pub(super) const WHEEL_RADIUS: i32 = 14;
-pub(super) const BASE_SPEED: i32 = 50;
+pub(super) const BASE_SPEED: i32 = 60;
 pub(super) const BASE_SPEED_OFFSET: i32 = (BASE_SPEED as f32 * 0.92).round() as i32;
 
 pub(super) const SIN_LUT: [i16; 360] = [
@@ -35,9 +35,13 @@ pub(super) const MEAN_COLORS: ColorCentroids = [
     (32, 123, 76, Color::Blue),
 ];
 
-pub(super) const K_P: i32 = 18; // 0,03515625 >> 8
-pub(super) const K_I: i32 = 600; // 0,000349 >> 20
-pub(super) const K_D: i32 = 18; // 0,03515625 >> 9
-pub(super) const THROTTLE: i32 = 50;
-pub(super) const SENSITIVITY: i32 = 2;
-pub(super) const DT_NOM_US: i32 = 10_000;
+pub(super) const K_P: i32 = 15; // 0,03515625 >> 8
+// pub(super) const K_P: i32 = 18; // 0,03515625 >> 8
+pub(super) const K_I: i32 = 1000; // 0,000349 >> 20
+// pub(super) const K_I: i32 = 350; // 0,000349 >> 20
+pub(super) const K_D: i32 = 10; // 0,03515625 >> 9
+pub(super) const THROTTLE: i32 = 90;
+pub(super) const SENSITIVITY: i32 = 1;
+pub(super) const DT_NOM_US: i32 = 15_000;
+pub(super) const SPEED_FACTOR: i32 = 3;
+

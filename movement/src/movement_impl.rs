@@ -13,7 +13,10 @@ use tracing::{debug, error, info, trace, warn};
 
 #[cfg(feature = "hardware")]
 extern crate ev3dev_lang_rust;
+<<<<<<< Updated upstream
 
+=======
+>>>>>>> Stashed changes
 #[cfg(feature = "hardware")]
 use ev3dev_lang_rust::sound;
 
@@ -232,10 +235,7 @@ impl Movement {
         let (max_l, max_r) = Self::to_max(100, 100);
         let ori_into_node = self.gyro.1;
 
-        /*
-        let ang_vec = Vec::new();
-        */
-
+        
         let bound: (i32, i32);
         if ori_enum != p.state.upcomming_direction {
             match ori_into_node {

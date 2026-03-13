@@ -20,7 +20,7 @@ planet.path = './planet'
 
 ev3dev-lang-rust = "0.15.3"
 robolab-bot-base = { git = "ssh://git@se-gitlab.inf.tu-dresden.de/robolab-public/bot-base.git", branch = "main" }
-rumqttc = "0.24.0"
+rumqttc = "=0.24.0"
 
 clap = { version = "4.5.60", features = ["derive", "env"] }
 serde = { version = "1.0.228", features = ["derive"] }

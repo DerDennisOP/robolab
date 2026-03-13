@@ -14,6 +14,8 @@ use tracing::{debug, error, info, trace, warn};
 #[cfg(feature = "hardware")]
 extern crate ev3dev_lang_rust;
 
+use ev3dev_lang_rust::sound;
+
 #[allow(unused_imports)]
 use crate::motor::{BotMotor, MockMotors, MotorSide};
 
@@ -26,7 +28,7 @@ use crate::sensors::{BotSensor, Color, MockSensor};
 #[cfg(feature = "hardware")]
 use crate::sensors::Sensors;
 
-use std::{thread, time::Duration};
+use std::{thread, time::Duration, time::Instant};
 
 use std::fs::File;
 use std::io::Write;
@@ -145,6 +147,7 @@ impl Movement {
     where
         M: NotIn<MoveSensors>,
     {
+        let start_time = Instant::now();  
         self.color = {
             let color = self.sensor.read_rgb();
             const COLOR_MIN_DIST: i32 = 1000;
@@ -206,6 +209,8 @@ impl Movement {
         if self.sensor_tick.is_multiple_of(10) {
             self.obstacle_distance = self.sensor.read_distance();
         }
+        let end_time = Instant::now();
+        trace!("Sensor reading took {} ms", (end_time - start_time).as_millis());      
 
         Pipeline::resolve(p)
     }
@@ -217,6 +222,7 @@ impl Movement {
     where
         M: NotIn<MovePathFollowStart> + Contains<MoveSensors, I>,
     {
+        let start_time = Instant::now();
         if p.state.movement_status != BotMovementStatus::PathFollowStart {
             return Pipeline::resolve(p);
         }
@@ -280,6 +286,9 @@ impl Movement {
 
         p.state.movement_status = BotMovementStatus::PathFollow;
 
+        let end_time = Instant::now();
+        trace!("path_follow_start reading took {} ms", (end_time - start_time).as_millis());
+
         Pipeline::resolve(p)
     }
 
@@ -327,6 +336,7 @@ impl Movement {
     }
 
     pub fn follow_line_action(&mut self) {
+        let start_time = Instant::now();
         let error = self.color.1;
 
         let dt_us = self.sensor.get_delta_t().as_micros().clamp(1, 100_000) as i32;
@@ -354,6 +364,9 @@ impl Movement {
 
         self.motors.set_speed(max_l, MotorSide::Left);
         self.motors.set_speed(max_r, MotorSide::Right);
+
+        let end_time = Instant::now();
+        trace!("follow_line_action reading took {} ms", (end_time - start_time).as_millis());
     }
 
     pub fn center_node<M, I1, I2>(&mut self, mut p: Pipeline<M>) -> Pipeline<(MoveCenterNode, M)>
@@ -363,6 +376,7 @@ impl Movement {
         if p.state.movement_status != BotMovementStatus::PathFollowCenter {
             return Pipeline::resolve(p);
         }
+        let start_time = Instant::now();
 
         let (max_l, max_r) = Self::to_max(100, 100);
 
@@ -386,7 +400,10 @@ impl Movement {
         self.correct_pos = (false, 0);
         self.motors.set_speed(0, MotorSide::Both);
         p.state.movement_status = BotMovementStatus::PathFollowDone;
-
+        
+        let end_time = Instant::now();
+        trace!("center_node reading took {} ms", (end_time - start_time).as_millis());
+        
         Pipeline::resolve(p)
     }
 
@@ -399,6 +416,7 @@ impl Movement {
         {
             return Pipeline::resolve(p);
         }
+        let start_time = Instant::now();
 
         let (max_l, max_r) = Self::to_max(100, 100);
 
@@ -455,6 +473,11 @@ impl Movement {
 
         self.motors.set_speed(0, MotorSide::Both);
         p.state.movement_status = BotMovementStatus::ScanningNodeDone;
+
+        let end_time = Instant::now();
+        trace!("scan_nodes reading took {} ms", (end_time - start_time).as_millis());
+
+
         Pipeline::resolve(p)
     }
 
@@ -465,6 +488,9 @@ impl Movement {
         if p.state.movement_status != BotMovementStatus::TurnAround {
             return Pipeline::resolve(p);
         }
+        println!("I am turning around");
+        let start_time = Instant::now();
+        Self::finished_comm_sound();
 
         if !self.reset {
             self.turn_offset = self.gyro.0;
@@ -486,6 +512,10 @@ impl Movement {
         self.reset = false;
         p.state.obstacle_found = true;
         p.state.movement_status = BotMovementStatus::TurnAroundDone;
+
+
+        let end_time = Instant::now();
+        trace!("turn_around reading took {} ms", (start_time - end_time).as_millis());
 
         Pipeline::resolve(p)
     }
@@ -536,6 +566,8 @@ impl Movement {
         {
             return Pipeline::resolve(p);
         };
+        let start_time = Instant::now();
+
 
         let d_rot = self.motor_rotations.0.0 + self.motor_rotations.0.1;
         let distance = d_rot * WHEEL_RADIUS / 2;
@@ -577,6 +609,14 @@ impl Movement {
             self.current_position = (0, 0);
         }
 
+        let end_time = Instant::now();
+        trace!("update_odometry reading took {} ms", (start_time - end_time).as_millis());
+
         Pipeline::resolve(p)
+    }
+   
+    fn finished_comm_sound() {
+        sound::set_volume(100);
+        sound::play("confirmation-tone.wav");
     }
 }

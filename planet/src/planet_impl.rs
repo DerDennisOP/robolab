@@ -197,6 +197,7 @@ impl Planet {
     }
 
     fn get_shortest_path_to_unexplored(&self, start: Node) -> Option<ShortestPath> {
+        /*
         let available_node = self.nodes.iter().filter(|v| {
             v.1.0.0 == BotPossiblePath::Unexplored
                 || v.1.0.1 == BotPossiblePath::Unexplored
@@ -204,9 +205,33 @@ impl Planet {
                 || v.1.0.3 == BotPossiblePath::Unexplored
         });
 
+         */
 
+        let mut best_path: Option<ShortestPath> = None;
+        let mut best_cost = Weight::MAX;
 
-        None
+        for (node, paths) in &self.nodes {
+            let has_unexplored = paths.0.0 == BotPossiblePath::Unexplored
+                || paths.0.1 == BotPossiblePath::Unexplored
+                || paths.0.2 == BotPossiblePath::Unexplored
+                || paths.0.3 == BotPossiblePath::Unexplored;
+
+            if !has_unexplored || *node == start {
+                continue;
+            }
+
+            if let Some(path) = self.shortest_path(start, *node) {
+                let cost = path.len() as Weight;
+
+                if cost < best_cost {
+                    best_cost = cost;
+                    best_path = Some(path);
+                }
+
+            }
+        }
+
+        best_path
     }
 
     fn get_neighbors(&self, node: Node) -> Vec<(Node, Weight, Direction)> {

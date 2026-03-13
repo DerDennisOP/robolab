@@ -638,8 +638,8 @@ impl Communication {
             }
 
             IncomingMessage::Target { x, y } => {
-                // println!("Target: {} {}", x, y);
-                p.state.target = Some((*x, *y));
+                 println!("Target: {} {}", x, y);
+                p.state.target = (Some((*x, *y)), true);
             }
 
             //intent

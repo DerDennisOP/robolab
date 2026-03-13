@@ -29,9 +29,9 @@ pub enum BotMovementStatus {
 
 #[derive(Default, Debug, Clone, Copy, PartialEq)]
 pub enum BotPossiblePath {
-    #[default]
     NoPath,
     Explored,
+    #[default]
     Unexplored,
 }
 
@@ -104,7 +104,6 @@ pub struct BotCommunicationStatuses {
     pub receive_path: Option<MessagePathReceived>,
     pub receive_path_select: bool,
     pub receive_path_unveiled: [Option<MessagePathReceived>; 16],
-    pub receive_target_message: Option<(i32, i32)>,
     pub receive_done: bool,
 
     pub subscribe_planet: bool,
@@ -121,6 +120,7 @@ pub struct BusState {
     pub has_send_ready: bool,
     pub obstacle_found: bool,
     pub upcomming_direction: Direction,
+    pub target: Option<(i32, i32)>,
 }
 
 impl Default for BusState {
@@ -140,6 +140,7 @@ impl Default for BusState {
             has_send_ready: false,
             obstacle_found: false,
             upcomming_direction: Direction::North,
+            target: None,
         }
     }
 }

@@ -639,7 +639,7 @@ impl Communication {
 
             IncomingMessage::Target { x, y } => {
                 println!("Target: {} {}", x, y);
-                p.state.communication_status.receive_target_message = Some((*x, *y));
+                p.state.target = Some((*x, *y));
             }
 
             //intent

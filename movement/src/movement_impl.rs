@@ -66,6 +66,7 @@ pub struct Movement {
     reset: bool,
     sensor_tick: u32,
     obstacle_distance: i32,
+    current_node: (bool, bool, bool, bool),
 }
 
 impl Default for Movement {
@@ -110,7 +111,8 @@ impl Movement {
             turn_offset: 0,
             reset: false,
             sensor_tick: 0,
-            obstacle_distance: i32::MAX,
+            obstacle_distance: 2550,
+            current_node: Default::default(),
         }
     }
 
@@ -432,10 +434,10 @@ impl Movement {
         let ori_raw = self.gyro.0;
         if self.color.0 == Color::Black {
             match Self::match_orientation(ori_raw) {
-                Direction::North => p.state.current_node.0 = BotPossiblePath::Unexplored,
-                Direction::East => p.state.current_node.1 = BotPossiblePath::Unexplored,
-                Direction::South => p.state.current_node.2 = BotPossiblePath::Unexplored,
-                Direction::West => p.state.current_node.3 = BotPossiblePath::Unexplored,
+                Direction::North => self.current_node.0 = true,
+                Direction::East => self.current_node.1 = true,
+                Direction::South => self.current_node.2 = true,
+                Direction::West => self.current_node.3 = true,
             }
         }
 
@@ -443,21 +445,42 @@ impl Movement {
             return Pipeline::resolve(p);
         }
 
+        if !self.current_node.0 {
+            p.state.current_node.0 = BotPossiblePath::NoPath;
+        }
+
+        if !self.current_node.1 {
+            p.state.current_node.1 = BotPossiblePath::NoPath;
+        }
+
+        if !self.current_node.2 {
+            p.state.current_node.2 = BotPossiblePath::NoPath;
+        }
+
+        if !self.current_node.3 {
+            p.state.current_node.3 = BotPossiblePath::NoPath;
+        }
+
+        self.current_node = Default::default();
+
         p.intent.direction.north.set(
             BusPriority::Low,
-            p.state.current_node.0 == BotPossiblePath::Unexplored,
+            p.state.current_node.0 != BotPossiblePath::NoPath,
         );
+
         p.intent.direction.east.set(
             BusPriority::Low,
-            p.state.current_node.1 == BotPossiblePath::Unexplored,
+            p.state.current_node.1 == BotPossiblePath::NoPath,
         );
+
         p.intent.direction.south.set(
             BusPriority::Low,
-            p.state.current_node.2 == BotPossiblePath::Unexplored,
+            p.state.current_node.2 == BotPossiblePath::NoPath,
         );
+
         p.intent.direction.west.set(
             BusPriority::Low,
-            p.state.current_node.3 == BotPossiblePath::Unexplored,
+            p.state.current_node.3 == BotPossiblePath::NoPath,
         );
 
         println!(

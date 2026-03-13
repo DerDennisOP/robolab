@@ -38,7 +38,7 @@ impl PartialOrd for DijkstraNode {
 #[derive(Default, Debug, Clone)]
 pub struct Planet {
     paths: HashMap<Node, OutgoingPaths>,
-    unfinshed: HashMap<Node, (BotPossiblePaths, bool)>,
+    nodes: HashMap<Node, (BotPossiblePaths, bool)>,
 }
 
 impl BotPlanet for Planet {
@@ -300,7 +300,7 @@ impl Planet {
             self.add_path(receive_path.start, receive_path.end, receive_path.weight);
             // if true read intention form map
 
-            p.state.movement_status = if let Some(n) = self.unfinshed.get(&p.state.position.0)
+            p.state.movement_status = if let Some(n) = self.nodes.get(&p.state.position.0)
                 && n.1
             {
                 BotMovementStatus::ScanningNodeDone
@@ -322,7 +322,7 @@ impl Planet {
                 return Pipeline::resolve(p);
             }
 
-            self.unfinshed
+            self.nodes
                 .insert(p.state.position.0, (p.state.current_node, true));
             p.state.current_node = Default::default();
 

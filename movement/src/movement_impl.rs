@@ -1,3 +1,4 @@
+use crate::config::*;
 use bus::bus::{BotMovementStatus, BotPossiblePath, BusPriority};
 use bus::cmp::*;
 use bus::markers::{
@@ -32,32 +33,6 @@ use std::io::Write;
 
 use std::io;
 
-const WHEEL_RADIUS: i32 = 14;
-const BASE_SPEED: i32 = 50;
-const BASE_SPEED_OFFSET: i32 = (BASE_SPEED as f32 * 0.92).round() as i32;
-const SIN_LUT: [i16; 360] = [
-    0, 4, 9, 13, 18, 22, 27, 31, 35, 40, 44, 49, 53, 57, 62, 66, 70, 75, 79, 83, 87, 91, 96, 100,
-    104, 108, 112, 116, 120, 124, 128, 131, 135, 139, 143, 146, 150, 153, 157, 160, 164, 167, 171,
-    174, 177, 180, 183, 186, 190, 192, 195, 198, 201, 204, 206, 209, 211, 214, 216, 219, 221, 223,
-    225, 227, 229, 231, 233, 235, 236, 238, 240, 241, 243, 244, 245, 246, 247, 248, 249, 250, 251,
-    252, 253, 253, 254, 254, 254, 255, 255, 255, 255, 255, 255, 255, 254, 254, 254, 253, 253, 252,
-    251, 250, 249, 248, 247, 246, 245, 244, 243, 241, 240, 238, 236, 235, 233, 231, 229, 227, 225,
-    223, 221, 219, 216, 214, 211, 209, 206, 204, 201, 198, 195, 192, 190, 186, 183, 180, 177, 174,
-    171, 167, 164, 160, 157, 153, 150, 146, 143, 139, 135, 131, 128, 124, 120, 116, 112, 108, 104,
-    100, 96, 91, 87, 83, 79, 75, 70, 66, 62, 57, 53, 49, 44, 40, 35, 31, 27, 22, 18, 13, 9, 4, 0,
-    -4, -9, -13, -18, -22, -27, -31, -35, -40, -44, -49, -53, -57, -62, -66, -70, -75, -79, -83,
-    -87, -91, -96, -100, -104, -108, -112, -116, -120, -124, -128, -131, -135, -139, -143, -146,
-    -150, -153, -157, -160, -164, -167, -171, -174, -177, -180, -183, -186, -190, -192, -195, -198,
-    -201, -204, -206, -209, -211, -214, -216, -219, -221, -223, -225, -227, -229, -231, -233, -235,
-    -236, -238, -240, -241, -243, -244, -245, -246, -247, -248, -249, -250, -251, -252, -253, -253,
-    -254, -254, -254, -255, -255, -255, -255, -255, -255, -255, -254, -254, -254, -253, -253, -252,
-    -251, -250, -249, -248, -247, -246, -245, -244, -243, -241, -240, -238, -236, -235, -233, -231,
-    -229, -227, -225, -223, -221, -219, -216, -214, -211, -209, -206, -204, -201, -198, -195, -192,
-    -190, -186, -183, -180, -177, -174, -171, -167, -164, -160, -157, -153, -150, -146, -143, -139,
-    -135, -131, -128, -124, -120, -116, -112, -108, -104, -100, -96, -91, -87, -83, -79, -75, -70,
-    -66, -62, -57, -53, -49, -44, -40, -35, -31, -27, -22, -18, -13, -9, -4,
-];
-
 #[cfg(feature = "hardware")]
 type BotMotors = Motors;
 #[cfg(feature = "hardware")]
@@ -74,18 +49,14 @@ struct ErrorVec {
     sum: i32,
 }
 
-type ColorCentroids = [(i32, i32, i32, Color); 4];
-
 #[derive(RlMovement)]
 pub struct Movement {
     pub motors: Box<dyn BotMotor>,
     pub sensor: Box<dyn BotSensor>,
     pub current_position: (i32, i32),
     error_vec: ErrorVec,
-    color_centroids: ColorCentroids,
     color: (Color, i32, (Color, i32)),
     motor_rotations: ((i32, i32), (i32, i32)),
-    motor_correction: i32,
     gyro: (i32, Direction),
     correct_pos: (bool, i32),
     correct_ori: bool,
@@ -129,8 +100,6 @@ impl Movement {
             sensor,
             current_position: (0, 0),
             error_vec: ErrorVec::default(),
-            color_centroids: ColorCentroids::default(),
-            motor_correction: 0,
             color: (Color::default(), 0, (Color::Black, 0)),
             motor_rotations: ((0, 0), (0, 0)),
             gyro: (0, Direction::North),
@@ -147,13 +116,6 @@ impl Movement {
         self.motors.setup();
         self.sensor.setup();
 
-        self.motor_correction = 327; // 0.08 << 12
-        self.color_centroids = [
-            (24, 49, 12, Color::Black),
-            (223, 335, 173, Color::White),
-            (156, 50, 19, Color::Red),
-            (32, 123, 76, Color::Blue),
-        ];
         self.correct_pos = (false, 0);
         self.correct_ori = false;
         self.reset = false;
@@ -189,7 +151,7 @@ impl Movement {
             let mut leading_color = (COLOR_MIN_DIST, Color::White);
             let mut target_color = (0, 0, 0);
 
-            for (r, g, b, c) in self.color_centroids {
+            for (r, g, b, c) in MEAN_COLORS {
                 let dr = color.0 - r;
                 let dg = color.1 - g;
                 let db = color.2 - b;
@@ -263,8 +225,8 @@ impl Movement {
         let ori_enum = Self::match_orientation(ori_raw - 45);
         let (max_l, max_r) = Self::to_max(100, 100);
         let ori_into_node = self.gyro.1;
-        let mut bound: (i32, i32);
-        
+
+        let bound: (i32, i32);
         if ori_enum != p.state.upcomming_direction {
             match ori_into_node {
                 Direction::North => {
@@ -306,17 +268,18 @@ impl Movement {
             };
         };
 
-        if ori_enum == p.state.upcomming_direction{
-            self.correct_pos = (false, 0);
-            self.reset = false;
-            self.error_vec = ErrorVec::default();
-
-            self.motors.set_speed(0, MotorSide::Both);
-
-            p.state.movement_status = BotMovementStatus::PathFollow;
-
+        if ori_enum != p.state.upcomming_direction{
             return Pipeline::resolve(p);
-        };        
+        };
+
+        self.correct_pos = (false, 0);
+        self.reset = false;
+        self.error_vec = ErrorVec::default();
+
+        self.motors.set_speed(0, MotorSide::Both);
+
+        p.state.movement_status = BotMovementStatus::PathFollow;
+
         Pipeline::resolve(p)
     }
 
@@ -365,13 +328,6 @@ impl Movement {
 
     pub fn follow_line_action(&mut self) {
         let error = self.color.1;
-
-        const K_P: i32 = 18; // 0,03515625 >> 8
-        const K_I: i32 = 367; // 0,000349 >> 20
-        const K_D: i32 = 18; // 0,03515625 >> 9
-        const THROTTLE: i32 = 50;
-        const SENSITIVITY: i32 = 2;
-        const DT_NOM_US: i32 = 10_000;
 
         let dt_us = self.sensor.get_delta_t().as_micros().clamp(1, 100_000) as i32;
 

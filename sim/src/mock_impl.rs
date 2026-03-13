@@ -2,11 +2,11 @@ use crate::mockmap_impl::{MockMap, NODE_SIZE, OBSTACLE_SIZE, PATH_WIDTH};
 use crate::mockmap_parser::MockMapNodeVec;
 use ::rand::rng;
 use brain::brain_impl::{Brain, INTERVAL_FREQ};
-use lazy_static::lazy_static;
 use macroquad::prelude::*;
 use movement::sensors::Color;
 use rand_distr::{Distribution, Normal};
 use robolab_bot_base::planet::Direction;
+use lazy_static::lazy_static;
 use std::collections::HashMap;
 use std::f32::consts::PI;
 use std::time;
@@ -14,7 +14,7 @@ use std::time;
 const PATH_GRADIENT: f32 = 1.;
 
 lazy_static! {
-    static ref PATH_MEAN_COLORS: HashMap<Color, (i32, i32, i32)> = {
+    static ref MEAN_COLORS: HashMap<Color, (i32, i32, i32)> = {
         let mut m = HashMap::new();
         m.insert(Color::Black, (24, 49, 12));
         m.insert(Color::White, (223, 335, 173));
@@ -40,7 +40,7 @@ const BOT_ACCEL_TIME_CONSTANT: f32 = 0.05; // 1.4s till 90% of max speed: -1.4 /
 const BOT_DEACEEL_TIME_CONSTANT: f32 = 0.05;
 
 pub(super) const SIMULATION_STEP_DURATION: time::Duration = time::Duration::from_millis(1);
-pub(super) const SIMULATION_FACTOR: u32 = 1;
+pub(super) const SIMULATION_FACTOR: u32 = 2;
 const SIMULATION_TIMEOUT: f32 = 1800.;
 
 pub(super) type BotPosition = ((f32, f32), f32);
@@ -119,7 +119,7 @@ impl Mock {
             let dy = (y - py).abs();
 
             if dx <= max_dist && dy <= max_dist {
-                return Some(PATH_MEAN_COLORS[&node.1.clone()]);
+                return Some(MEAN_COLORS[&node.1.clone()]);
             }
         }
 
@@ -129,8 +129,8 @@ impl Mock {
     fn get_laser_path_color(&mut self) -> (i32, i32, i32) {
         let (px, py) = self.get_laser();
 
-        let c1 = PATH_MEAN_COLORS[&Color::Black];
-        let c2 = PATH_MEAN_COLORS[&Color::White];
+        let c1 = MEAN_COLORS[&Color::Black];
+        let c2 = MEAN_COLORS[&Color::White];
 
         let calc_c = |t: f32| -> (i32, i32, i32) {
             let lerp = |a: i32, b: i32| -> i32 {

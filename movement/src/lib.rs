@@ -11,6 +11,7 @@ mod tests;
 pub mod motor;
 pub mod movement_impl;
 pub mod sensors;
+mod config;
 
 pub fn create_movement() -> Box<dyn BotMovement> {
     let movement = movement_impl::Movement::new();

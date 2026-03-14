@@ -481,14 +481,14 @@ impl Movement {
             return Pipeline::resolve(p);
         }
 
-        Self::finished_comm_sound();
+        //Self::finished_comm_sound();
 
         if !self.reset {
             self.turn_offset = self.gyro.0;
             self.reset = true;
         };
 
-        let ori = self.gyro.0 - self.turn_offset;
+        let ori = self.gyro.0;
 
         let (max_l, max_r) = Self::to_max(100, 100);
 
@@ -596,7 +596,9 @@ impl Movement {
 
     fn finished_comm_sound() {
         #[cfg(feature = "hardware")]
-        sound::play("~/confirmation-tone.wav")
+        sound::set_volume(100);
+        #[cfg(feature = "hardware")]
+        sound::play("/home/robot/confirmation-tone.wav")
             .unwrap()
             .wait()
             .unwrap();
@@ -604,22 +606,29 @@ impl Movement {
     
     fn node_swing(&mut self, max_l: i32, max_r: i32) -> bool{
         let mut on_node: bool = false;
-        
-        if self.gyro.0 >= -5 && !self.reset {
+        let grenze = 5;
+        //self.reset == true an dieser stelle
+
+        if self.gyro.0 >= -grenze && self.gyro.0 < 0 && self.reset{
             self.motors.set_speed(max_l, MotorSide::Left);
             self.motors.set_speed(-max_r, MotorSide::Right);
-            if self.gyro.0 == -5{
-                self.reset = true;
-            }
-
-        } else if self.gyro.0 <= 5 && self.reset {
-            self.motors.set_speed(-max_l, MotorSide::Left);
-            self.motors.set_speed(max_r, MotorSide::Right);
-            if self.color.0 == Color::Red || self.color.0 == Color::Blue{
-                on_node = true;
+            if self.gyro.0 == -grenze{
+                if self.color.0 == Color::Red || self.color.0 == Color::Blue{
+                    on_node = true;
+                }
+                self.reset == false;
             }
         }
-
+        if self.gyro.0 >= -grenze && self.gyro.0 < grenze && !self.reset{
+            self.motors.set_speed(-max_l, MotorSide::Left);
+            self.motors.set_speed(max_r, MotorSide::Right);
+            if self.gyro.0 == grenze{
+                if self.color.0 == Color::Red || self.color.0 == Color::Blue{
+                    on_node = true;
+                }
+                self.reset = true;
+            }
+        }
         on_node
     }
 }

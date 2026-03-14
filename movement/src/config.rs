@@ -49,11 +49,11 @@ pub(super) const K_I: i32 = 50;
 pub(super) const CURVE_FILTER_ALPHA: i32 = 0;
 
 #[cfg(feature = "hardware")]
-pub(super) const K_P: i32 = 15; // 0,03515625 >> 8
+pub(super) const K_P: i32 = 7; // 0,03515625 >> 8
 #[cfg(feature = "hardware")]
-pub(super) const K_I: i32 = 20; // 0,000349 >> 20
+pub(super) const K_I: i32 = 7; // 0,000349 >> 20
 #[cfg(feature = "hardware")]
-pub(super) const K_D: i32 = 30; // 0,03515625 >> 9
+pub(super) const K_D: i32 = 15; // 0,03515625 >> 9
 
 pub(super) const THROTTLE: i32 = 100;
 pub(super) const SENSITIVITY: i32 = 140;

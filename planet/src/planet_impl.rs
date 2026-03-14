@@ -633,6 +633,7 @@ impl Planet {
 
         //TurnAroundDone
         if p.state.movement_status == BotMovementStatus::TurnAroundDone {
+            p.state.obstacle_found = false;
             p.state.movement_status = BotMovementStatus::PathFollow;
         }
 

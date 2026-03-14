@@ -258,13 +258,16 @@ impl Movement {
                 if self.correct_ori.0 {
                     self.correct_ori.1 = TurnNodeState::FindWhite;
                     return Pipeline::resolve(p);
-                } 
+                }
             } else {
                 return Pipeline::resolve(p);
             }
         }
 
-        if self.correct_ori.1 == TurnNodeState::FindWhite && self.color.0 != Color::White && self.correct_ori.0{
+        if self.correct_ori.1 == TurnNodeState::FindWhite
+            && self.color.0 != Color::White
+            && self.correct_ori.0
+        {
             return Pipeline::resolve(p);
         }
 
@@ -278,8 +281,6 @@ impl Movement {
         self.reset = false;
         self.pid.reset();
         self.correct_ori = Default::default();
-
-        
 
         p.state.movement_status = BotMovementStatus::PathFollow;
 
@@ -311,7 +312,6 @@ impl Movement {
             p.state.position.1 = Self::match_orientation(self.gyro.0 - self.gyro.1 as i32);
 
             self.reset_odometry(&mut p);
-
 
             p.state.movement_status = BotMovementStatus::PathFollowCenter;
         }
@@ -363,7 +363,7 @@ impl Movement {
         if !self.correct_pos.0 {
             if self.color.0 != Color::Red && self.color.0 != Color::Blue {
                 self.correct_pos.0 = true;
-                self.correct_pos.1 = (Instant::now() - self.correct_pos.2.unwrap()) * 5/2;
+                self.correct_pos.1 = (Instant::now() - self.correct_pos.2.unwrap()) * 5 / 2;
             }
 
             return Pipeline::resolve(p);
@@ -397,6 +397,7 @@ impl Movement {
             self.gyro = (0, p.state.position.1);
             self.reset = true;
         };
+
         /*bestätigenden "swing" einbauen
         let on_node = self.node_swing(max_l, max_r);
 
@@ -405,8 +406,8 @@ impl Movement {
         }
         */
         /*  wieder zentrieren
+         */
 
-        */
         self.motors.set_speed(-max_l, MotorSide::Left);
         self.motors.set_speed(max_r, MotorSide::Right);
 
@@ -542,13 +543,15 @@ impl Movement {
 
     pub fn update_odometry(&mut self) {
         let d_rot = self.motor_rotations.0.0 + self.motor_rotations.0.1;
-        let distance = d_rot * WHEEL_RADIUS / 2;
+        let distance = 2 * d_rot * WHEEL_SCOPE;
 
-        let cos_v = Self::get_cos(self.gyro.0) as i32;
-        let sin_v = Self::get_sin(self.gyro.0) as i32;
+        let ori = self.gyro.0 - self.gyro.1 as i32;
+        let cos_v = Self::get_cos(ori) as i32;
+        let sin_v = Self::get_sin(ori) as i32;
 
         self.current_position.0 += (distance * cos_v) >> 8;
         self.current_position.1 += (distance * sin_v) >> 8;
+        // println!("{:?}", self.current_position);
     }
 
     fn reset_odometry<M>(&mut self, p: &mut Pipeline<M>) {
@@ -568,9 +571,9 @@ impl Movement {
             o
         };
 
-        println!("{:?}", last_position);
-
         let mut current_position = self.get_coords_mm();
+        println!("Pos: {:?}", current_position);
+
         current_position = (
             round_by_500(current_position.0),
             round_by_500(current_position.1),
@@ -583,28 +586,75 @@ impl Movement {
     }
 
     fn finished_comm_sound() {
-        #[cfg(feature = "hardware")]
-        sound::tone_sequence(
-    &[
-        (392.00, 350, 100), (392.00, 350, 100), (392.00, 350, 100), (311.1, 250, 100),
-        (466.20, 025, 100), (392.00, 350, 100), (311.10, 250, 100), (466.2, 025, 100),
-        (392.00, 700, 100), (587.32, 350, 100), (587.32, 350, 100),
-        (587.32, 350, 100), (622.26, 250, 100), (466.20, 025, 100),
-        (369.99, 350, 100), (311.10, 250, 100), (466.20, 025, 100), (392.00, 700, 100),
-        (784.00, 350, 100), (392.00, 250, 100), (392.00, 025, 100), (784.00, 350, 100),
-        (739.98, 250, 100), (698.46, 025, 100), (659.26, 025, 100),
-        (622.26, 025, 100), (659.26, 050, 400), (415.30, 025, 200), (554.36, 350, 100),
-        (523.25, 250, 100), (493.88, 025, 100), (466.16, 025, 100), (440.00, 025, 100),
-        (466.16, 050, 400), (311.13, 025, 200), (369.99, 350, 100),
-        (311.13, 250, 100), (392.00, 025, 100), (466.16, 350, 100), (392.00, 250, 100),
-        (466.16, 025, 100), (587.32, 700, 100), (784.00, 350, 100), (392.00, 250, 100),
-        (392.00, 025, 100), (784.00, 350, 100), (739.98, 250, 100), (698.46, 025, 100),
-        (659.26, 025, 100), (622.26, 025, 100), (659.26, 050, 400), (415.30, 025, 200),
-        (554.36, 350, 100), (523.25, 250, 100), (493.88, 025, 100),
-        (466.16, 025, 100), (440.00, 025, 100), (466.16, 050, 400), (311.13, 025, 200),
-        (392.00, 350, 100), (311.13, 250, 100), (466.16, 025, 100),
-        (392.00, 300, 150), (311.13, 250, 100), (466.16, 025, 100), (392.00, 700, 0)
-    ]);
+        // #[cfg(feature = "hardware")]
+        // sound::tone_sequence(&[
+        //     (392.00, 350, 100),
+        //     (392.00, 350, 100),
+        //     (392.00, 350, 100),
+        //     (311.1, 250, 100),
+        //     (466.20, 025, 100),
+        //     (392.00, 350, 100),
+        //     (311.10, 250, 100),
+        //     (466.2, 025, 100),
+        //     (392.00, 700, 100),
+        //     (587.32, 350, 100),
+        //     (587.32, 350, 100),
+        //     (587.32, 350, 100),
+        //     (622.26, 250, 100),
+        //     (466.20, 025, 100),
+        //     (369.99, 350, 100),
+        //     (311.10, 250, 100),
+        //     (466.20, 025, 100),
+        //     (392.00, 700, 100),
+        //     (784.00, 350, 100),
+        //     (392.00, 250, 100),
+        //     (392.00, 025, 100),
+        //     (784.00, 350, 100),
+        //     (739.98, 250, 100),
+        //     (698.46, 025, 100),
+        //     (659.26, 025, 100),
+        //     (622.26, 025, 100),
+        //     (659.26, 050, 400),
+        //     (415.30, 025, 200),
+        //     (554.36, 350, 100),
+        //     (523.25, 250, 100),
+        //     (493.88, 025, 100),
+        //     (466.16, 025, 100),
+        //     (440.00, 025, 100),
+        //     (466.16, 050, 400),
+        //     (311.13, 025, 200),
+        //     (369.99, 350, 100),
+        //     (311.13, 250, 100),
+        //     (392.00, 025, 100),
+        //     (466.16, 350, 100),
+        //     (392.00, 250, 100),
+        //     (466.16, 025, 100),
+        //     (587.32, 700, 100),
+        //     (784.00, 350, 100),
+        //     (392.00, 250, 100),
+        //     (392.00, 025, 100),
+        //     (784.00, 350, 100),
+        //     (739.98, 250, 100),
+        //     (698.46, 025, 100),
+        //     (659.26, 025, 100),
+        //     (622.26, 025, 100),
+        //     (659.26, 050, 400),
+        //     (415.30, 025, 200),
+        //     (554.36, 350, 100),
+        //     (523.25, 250, 100),
+        //     (493.88, 025, 100),
+        //     (466.16, 025, 100),
+        //     (440.00, 025, 100),
+        //     (466.16, 050, 400),
+        //     (311.13, 025, 200),
+        //     (392.00, 350, 100),
+        //     (311.13, 250, 100),
+        //     (466.16, 025, 100),
+        //     (392.00, 300, 150),
+        //     (311.13, 250, 100),
+        //     (466.16, 025, 100),
+        //     (392.00, 700, 0),
+        // ]).unwrap();
     }
 
     fn node_swing(&mut self, max_l: i32, max_r: i32) -> bool {

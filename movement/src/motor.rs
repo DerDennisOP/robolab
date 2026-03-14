@@ -86,9 +86,8 @@ impl BotMotor for Motors {
             self.motor_right.set_duty_cycle_sp(speed).unwrap();
         }
     }
-    
+
     fn set_speed_unsafe(&mut self, speed_l: i32, speed_r: i32) {
-        
         self.motor_left.set_duty_cycle_sp(speed_l).unwrap();
 
         self.motor_right.set_duty_cycle_sp(speed_r).unwrap();
@@ -165,8 +164,8 @@ impl BotMotor for MockMotors {
             self.motor_right = speed;
         }
     }
-    
-    fn set_speed_unsafe(&mut self, speed_l: i32, speed_r:i32){
+
+    fn set_speed_unsafe(&mut self, speed_l: i32, speed_r: i32) {
         let speed_l = speed_l.clamp(-100, 100) * MOTOR_BASE_SPEED / 1050;
         self.motor_left = speed_l;
 

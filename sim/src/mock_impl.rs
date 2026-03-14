@@ -32,8 +32,8 @@ const BOT_WHEEL_RADIUS: f32 = 14.;
 const BOT_WHEEL_WIDTH: f32 = 29.;
 const BOT_WHEEL_AXIS: f32 = 95.;
 
-const BOT_WHEEL_RPM_MAX: f32 = 138. * 0.9;
-const BOT_WHEEL_RPM_MAX_OFFSET: f32 = 6. * 0.9;
+const BOT_WHEEL_RPM_MAX: f32 = 138.;
+const BOT_WHEEL_RPM_MAX_OFFSET: f32 = 6.;
 const BOT_WHEEL_CURVATURE: f32 = 0.6;
 const BOT_WHEEL_CUTOFF: f32 = 0.05;
 const BOT_ACCEL_TIME_CONSTANT: f32 = 0.05; // 1.4s till 90% of max speed: -1.4 / ln(1 - 0.9)
@@ -55,6 +55,7 @@ pub(super) struct Mock {
     bot_unresponsive: u64,
     last_laser: Option<(f32, f32)>,
     last_laser_color: Option<(i32, i32, i32)>,
+    last_thinking_position: (f32, f32),
     is_crashed: bool,
 }
 
@@ -86,6 +87,7 @@ impl Mock {
             bot_unresponsive: 0,
             last_laser: None,
             last_laser_color: None,
+            last_thinking_position: (0., 0.),
             is_crashed: false,
         };
 
@@ -122,6 +124,7 @@ impl Mock {
             let dy = (y - py).abs();
 
             if dx <= max_dist && dy <= max_dist {
+                self.last_thinking_position = (x, y);
                 return Some(MEAN_COLORS[&node.1.clone()]);
             }
         }
@@ -206,9 +209,9 @@ impl Mock {
     }
 
     fn rng_normal_accel_factor() -> f32 {
-        let normal = Normal::new(1., 0.01).unwrap();
+        let normal = Normal::new(1., 0.005).unwrap();
         let val: f32 = normal.sample(&mut rng());
-        val.clamp(0.9, 1.1)
+        val.clamp(0.95, 1.05)
     }
 
     // fn rng_normal_distance_factor() -> f32 {
@@ -435,8 +438,8 @@ impl Mock {
 
         let thinking_position = self.bot.m.current_position;
         draw_circle(
-            size_factor * thinking_position.0 as f32 / 10.,
-            size_factor * thinking_position.1 as f32 / 10.,
+            size_factor * (self.last_thinking_position.0 - (thinking_position.1 >> 8) as f32),
+            size_factor * (self.last_thinking_position.1 - (thinking_position.0 >> 8) as f32),
             size_factor * 8.,
             GREEN,
         );

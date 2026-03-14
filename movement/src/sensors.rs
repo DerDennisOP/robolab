@@ -7,6 +7,7 @@ use ev3dev_lang_rust::sensors::{ColorSensor, GyroSensor, UltrasonicSensor};
 #[cfg(feature = "hardware")]
 use ev3dev_lang_rust::Driver;
 
+use std::thread;
 use std::time::Duration;
 
 #[cfg(feature = "hardware")]
@@ -124,16 +125,21 @@ impl BotSensor for Sensors {
             .map_err(|e| println!("Error Farbe: {e}"))
             .unwrap();
 
-        self.gyro
-            .0
-            .set_mode_gyro_cal()
-            .map_err(|e| println!("Error Gyro cal: {e}"))
-            .unwrap();
-        self.gyro
-            .0
-            .set_mode_gyro_ang()
-            .map_err(|e| println!("Error Gyro ang: {e}"))
-            .unwrap();
+        for _ in 0..1 {
+            self.gyro
+                .0
+                .set_mode_gyro_cal()
+                .map_err(|e| println!("Error Gyro cal: {e}"))
+                .unwrap();
+
+            self.gyro
+                .0
+                .set_mode_gyro_ang()
+                .map_err(|e| println!("Error Gyro ang: {e}"))
+                .unwrap();
+
+            thread::sleep(Duration::from_secs(1));
+        }
 
         self.ultra
             .0
@@ -186,6 +192,7 @@ impl BotSensor for Sensors {
             .set_mode_gyro_cal()
             .map_err(|e| println!("Error Gyro cal in cal_ori: {e}"))
             .unwrap();
+
         self.gyro
             .0
             .set_mode_gyro_ang()

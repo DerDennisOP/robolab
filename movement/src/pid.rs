@@ -5,6 +5,7 @@ pub struct Pid {
     error_vec_sum: i32,
     error_vec_last_filtered: i32,
     smooth_deg: i32,
+    pub d_rot: i32,
 }
 
 impl Pid {
@@ -13,14 +14,14 @@ impl Pid {
     }
 
     pub fn follow_line(&mut self, error: i32, dt_us: i32) -> (i32, i32) {
-        let p_term: i32 = (K_P * error) >> 8;
+        let p_term: i32 = (K_P * error) >> 9;
 
         self.error_vec_sum = self
             .error_vec_sum
             .saturating_add(error * dt_us / DT_NOM_US)
             .clamp(-100_000, 100_000);
 
-        let i_term: i32 = (K_I * self.error_vec_sum) >> 20;
+        let i_term: i32 = (K_I * self.error_vec_sum) >> 21;
 
         let filtered = (D_FILTER_ALPHA * error
             + (D_FILTER_DEN - D_FILTER_ALPHA) * self.error_vec_last_filtered)
@@ -57,6 +58,11 @@ impl Pid {
         speed_r = speed_r * BASE_SPEED_OFFSET / BASE_SPEED;
         // println!("{} {}", speed_l, speed_r);
 
-        (speed_l.clamp(-100, 100), speed_r.clamp(-100, 100))
+        speed_l = speed_l.clamp(-100, 100);
+        speed_r = speed_r.clamp(-100, 100);
+
+        self.d_rot = (speed_l + speed_r) / 2;
+
+        (speed_l, speed_r)
     }
 }

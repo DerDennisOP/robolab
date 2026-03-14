@@ -1,6 +1,6 @@
 use crate::sensors::Color;
 
-pub(super) const WHEEL_RADIUS: i32 = 14;
+pub(super) const WHEEL_SCOPE: i32 = 88;
 pub(super) const BASE_SPEED: i32 = 30;
 pub(super) const BASE_SPEED_OFFSET: i32 = (BASE_SPEED as f32 * 0.92).round() as i32;
 
@@ -50,22 +50,26 @@ pub(super) const K_I: i32 = 50;
 #[cfg(not(feature = "hardware"))]
 pub(super) const CURVE_FILTER_ALPHA: i32 = 0;
 
-#[cfg(feature = "hardware")]
-pub(super) const K_P: i32 = 7; // 0,03515625 >> 15
-#[cfg(feature = "hardware")]
-pub(super) const K_I: i32 = 7; // 0,000349 >> 20
-#[cfg(feature = "hardware")]
-pub(super) const K_D: i32 = 15; // 0,03515625 >> 30
+#[cfg(not(feature = "hardware"))]
+pub(super) const CURVE_FACTOR: i32 = 0;
 
-pub(super) const THROTTLE: i32 = 70;
-pub(super) const SENSITIVITY: i32 = 150; //mult von pid
+#[cfg(feature = "hardware")]
+pub(super) const K_P: i32 = 15; // 0,03515625 >> 15
+#[cfg(feature = "hardware")]
+pub(super) const K_I: i32 = 4; // 0,000349 >> 21
+#[cfg(feature = "hardware")]
+pub(super) const K_D: i32 = 9; // 0,03515625 >> 30
+
+pub(super) const THROTTLE: i32 = 80;
+pub(super) const SENSITIVITY: i32 = 195; //mult von pid
 pub(super) const DT_NOM_US: i32 = 10_000;
 
 pub(super) const D_FILTER_ALPHA: i32 = 3; //"runden" von k_p 3
 pub(super) const D_FILTER_DEN: i32 = 8;
 
 #[cfg(feature = "hardware")]
-pub(super) const CURVE_FILTER_ALPHA: i32 = 20; //merken der kurvengeschwindigkeit
+pub(super) const CURVE_FILTER_ALPHA: i32 = 40; // merken der kurvengeschwindigkeit
 
-pub(super) const CURVE_FACTOR: i32 = 100; //brems auf kurvne
-pub(super) const MIN_THROTTLE: i32 = 20;
+#[cfg(feature = "hardware")]
+pub(super) const CURVE_FACTOR: i32 = 18; // 26
+pub(super) const MIN_THROTTLE: i32 = 10; // -30

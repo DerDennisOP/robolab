@@ -46,6 +46,15 @@ type BotMotors = MockMotors;
 #[cfg(not(feature = "hardware"))]
 type BotSensors = MockSensor;
 
+#[derive(Default, Copy, Clone, PartialEq, Debug)]
+enum TurnNodeState {
+    #[default]
+    Init,
+    RotateGyro,
+    FindBlack,
+    FindWhite
+}
+
 #[derive(RlMovement)]
 pub struct Movement {
     pub motors: Box<dyn BotMotor>,
@@ -56,7 +65,7 @@ pub struct Movement {
     motor_rotations: ((i32, i32), (i32, i32)),
     gyro: (i32, Direction),
     correct_pos: (bool, Duration, Option<Instant>),
-    correct_ori: (bool, bool),
+    correct_ori: (bool, TurnNodeState),
     turn_offset: i32,
     reset: bool,
     sensor_tick: u32,
@@ -102,7 +111,7 @@ impl Movement {
             motor_rotations: ((0, 0), (0, 0)),
             gyro: (0, Direction::North),
             correct_pos: (false, Duration::from_secs(0), None),
-            correct_ori: (false, false),
+            correct_ori: Default::default(),
             turn_offset: 0,
             reset: false,
             sensor_tick: 0,
@@ -116,7 +125,7 @@ impl Movement {
         self.sensor.setup();
 
         self.correct_pos = (false, Duration::from_secs(0), None);
-        self.correct_ori = (false, false);
+        self.correct_ori = Default::default();
         self.reset = false;
 
         #[cfg(feature = "hardware")]
@@ -223,33 +232,48 @@ impl Movement {
             return Pipeline::resolve(p);
         }
 
-        let ori_now = (self.gyro.0 - self.gyro.1 as i32).rem_euclid(360);
-        let ori_error = 180 - (p.state.upcomming_direction as i32 - ori_now).rem_euclid(360);
+        let ori_now = (self.gyro.0 - self.gyro.1 as i32).rem_euclid(360) + 180;
+        let ori_error = 180 - (- ori_now - p.state.upcomming_direction as i32).rem_euclid(360);
+        // println!("{:?} -> {:?}: {}", self.gyro.1, p.state.upcomming_direction, ori_error);
 
-        let (max_l, max_r) = Self::to_max(100, 100);
 
-        if ori_error.abs() > 40 {
+        if self.correct_ori.1 == TurnNodeState::Init {
+            self.correct_ori.1 = TurnNodeState::RotateGyro;
+            let (max_l, max_r) = Self::to_max(100, 100);
             let dir = if ori_error > 0 {
-                self.correct_ori.0 = true;
                 1
             } else {
+                self.correct_ori.0 = true;
                 -1
             };
 
             self.motors.set_speed(dir * max_l, MotorSide::Left);
-            self.motors.set_speed((1 - dir) * max_r, MotorSide::Right);
+            self.motors.set_speed(-dir * max_r, MotorSide::Right);
+        }
 
+        if self.correct_ori.1 == TurnNodeState::RotateGyro {
+            if ori_error.abs() > 40 {
+                return Pipeline::resolve(p);
+            }
+
+            self.correct_ori.1 = TurnNodeState::FindBlack;
+        }
+
+
+        if self.correct_ori.1 == TurnNodeState::FindBlack {
+            if self.color.0 == Color::Black {
+                if self.correct_ori.0 {
+                    self.correct_ori.1 = TurnNodeState::FindWhite;
+                    return Pipeline::resolve(p);
+                }
+            } else {
+                return Pipeline::resolve(p);
+            }
+        }
+
+        if self.correct_ori.1 == TurnNodeState::FindWhite && self.color.0 != Color::White {
             return Pipeline::resolve(p);
-        } else {
-            if !self.correct_ori.1 && self.color.0 == Color::Black && self.correct_ori.0 {
-                self.correct_ori.1 = true;
-                return Pipeline::resolve(p);
-            }
-
-            if self.correct_ori.1 && self.color.0 != Color::White {
-                return Pipeline::resolve(p);
-            }
-        };
+        }
 
         self.sensor.calibrate_orientation();
         self.gyro = (0, p.state.upcomming_direction);
@@ -258,7 +282,7 @@ impl Movement {
         self.correct_pos = (false, Duration::from_secs(0), None);
         self.reset = false;
         self.pid.reset();
-        self.correct_ori = (false, false);
+        self.correct_ori = Default::default();
 
         self.motors.set_speed(0, MotorSide::Both);
 

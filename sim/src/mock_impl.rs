@@ -32,8 +32,8 @@ const BOT_WHEEL_RADIUS: f32 = 14.;
 const BOT_WHEEL_WIDTH: f32 = 29.;
 const BOT_WHEEL_AXIS: f32 = 95.;
 
-const BOT_WHEEL_RPM_MAX: f32 = 138.;
-const BOT_WHEEL_RPM_MAX_OFFSET: f32 = 6.;
+const BOT_WHEEL_RPM_MAX: f32 = 138. * 0.9;
+const BOT_WHEEL_RPM_MAX_OFFSET: f32 = 6. * 0.9;
 const BOT_WHEEL_CURVATURE: f32 = 0.6;
 const BOT_WHEEL_CUTOFF: f32 = 0.05;
 const BOT_ACCEL_TIME_CONSTANT: f32 = 0.05; // 1.4s till 90% of max speed: -1.4 / ln(1 - 0.9)
@@ -429,10 +429,18 @@ impl Mock {
             macroquad::color::Color {
                 r: (laser_color.0 as f32 / 400.),
                 g: (laser_color.1 as f32 / 400.),
-                b: (laser_color.1 as f32 / 400.),
+                b: (laser_color.2 as f32 / 400.),
                 a: 1.,
             },
-        )
+        );
+
+        let thinking_position = self.bot.m.current_position;
+        draw_circle(
+            size_factor * thinking_position.0 as f32 / 10.,
+            size_factor * thinking_position.1 as f32 / 10.,
+            size_factor * 8.,
+            GREEN,
+        );
     }
 
     pub fn hit_obstacle(&mut self) -> bool {

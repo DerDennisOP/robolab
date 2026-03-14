@@ -709,11 +709,11 @@ impl Communication {
         loop {
             match self.receive_message(Duration::from_millis(RECV_TIMEOUT)) {
                 Ok(Some(publish)) => {
-                    // println!("MQTT MESSAGE RECEIVED on topic: {}", publish.topic);
+                    //println!("MQTT MESSAGE RECEIVED on topic: {}", publish.topic);
 
                     match self.parse_message(&publish.topic, &publish.payload) {
                         Ok(Some(msg)) => {
-                            // println!("Parsed message: {:?}", msg);
+                            //println!("Parsed message: {:?}", msg);
 
                             if let Some(incoming) = self.parse_incoming(&msg) {
                                 has_received = 0;
@@ -725,12 +725,16 @@ impl Communication {
                         }
 
                         Ok(None) => {
+                            /*
                             if p.state.communication_status.send_path_select.0 {
                                 println!("No answer for PathSelect");
+                                println!()
                                 p.state.communication_status.send_path_select = (false, None);
                                 p.state.communication_status.receive_path_select = true;
                                 break;
                             }
+
+                             */
                         }
 
                         Err(_e) => {
@@ -745,6 +749,12 @@ impl Communication {
 
                 Err(_e) => {
                     // println!("Err");
+                    if p.state.communication_status.send_path_select.0 {
+                        println!("No answer for PathSelect");
+                        p.state.communication_status.send_path_select = (false, None);
+                        p.state.communication_status.receive_path_select = true;
+                        break;
+                    }
                     if has_received == 0 {
                         break;
                     }

@@ -3,7 +3,7 @@ extern crate communication;
 extern crate movement;
 extern crate planet;
 
-use bus::bus::{BusIntent, BusState};
+use bus::bus::{BusIntent, BusState, BotMovementStatus};
 use bus::cmp::*;
 use bus::markers::*;
 use bus::pipeline_impl::Pipeline;
@@ -12,7 +12,7 @@ use movement::movement_impl::Movement;
 use planet::planet_impl::Planet;
 use std::time;
 
-pub const INTERVAL_FREQ: time::Duration = time::Duration::from_millis(15);
+pub const INTERVAL_FREQ: time::Duration = time::Duration::from_millis(20);
 
 pub struct Brain {
     pub state: BusState,
@@ -52,7 +52,7 @@ impl Brain {
         // });
 
         // state.movement_status = BotMovementStatus::ScanningNode;
-        // state.movement_status = BotMovementStatus::PathFollow;
+        state.movement_status = BotMovementStatus::PathFollow;
 
         let planet_name = "Mebi-T20".as_bytes();
         state.init.name[..planet_name.len()].copy_from_slice(planet_name);

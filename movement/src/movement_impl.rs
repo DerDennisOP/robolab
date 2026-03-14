@@ -400,7 +400,16 @@ impl Movement {
             self.gyro = (0, p.state.position.1);
             self.reset = true;
         };
+        /*bestätigenden "swing" einbauen
+        let on_node = self.node_swing(max_l, max_r);
 
+        if !on_node{
+            return Pipeline::resolve(p);
+        }
+        */
+        /*  wieder zentrieren
+        
+        */
         self.motors.set_speed(-max_l, MotorSide::Left);
         self.motors.set_speed(max_r, MotorSide::Right);
 
@@ -600,5 +609,26 @@ impl Movement {
             .unwrap()
             .wait()
             .unwrap();
+    }
+    
+    fn node_swing(&mut self, max_l: i32, max_r: i32) -> bool{
+        let mut on_node: bool = false;
+        
+        if self.gyro.0 >= -5 && !self.reset {
+            self.motors.set_speed(max_l, MotorSide::Left);
+            self.motors.set_speed(-max_r, MotorSide::Right);
+            if self.gyro.0 == -5{
+                self.reset = true;
+            }
+
+        } else if self.gyro.0 <= 5 && self.reset {
+            self.motors.set_speed(-max_l, MotorSide::Left);
+            self.motors.set_speed(max_r, MotorSide::Right);
+            if self.color.0 == Color::Red || self.color.0 == Color::Blue{
+                on_node = true;
+            }
+        }
+
+        on_node
     }
 }

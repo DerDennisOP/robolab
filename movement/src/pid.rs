@@ -25,24 +25,29 @@ impl Pid {
         let filtered = (D_FILTER_ALPHA * error
             + (D_FILTER_DEN - D_FILTER_ALPHA) * self.error_vec_last_filtered)
             / D_FILTER_DEN;
+
         let d_term: i32 =
             ((K_D as i64 * (filtered - self.error_vec_last_filtered) as i64 * DT_NOM_US as i64)
                 / (dt_us as i64 * 51)) as i32;
+
         self.error_vec_last_filtered = filtered;
 
         let mut deg = p_term + i_term + d_term;
-        deg = (deg / SENSITIVITY).clamp(-150, 150);
+        deg = (deg * SENSITIVITY / 100).clamp(-150, 150);
 
         self.smooth_deg = (CURVE_FILTER_ALPHA * deg.abs()
-            + (CURVE_FILTER_DEN - CURVE_FILTER_ALPHA) * self.smooth_deg)
-            / CURVE_FILTER_DEN;
-        let current_throttle = (THROTTLE - self.smooth_deg * CURVE_FACTOR).max(MIN_THROTTLE);
+            + (100 - CURVE_FILTER_ALPHA) * self.smooth_deg)
+            / 100;
+
+
+        let current_throttle = (THROTTLE - self.smooth_deg * CURVE_FACTOR / 8).max(MIN_THROTTLE);
 
         let mut speed_l = current_throttle + deg;
         let mut speed_r = current_throttle - deg;
 
         let hi = speed_l.max(speed_r);
         let lo = speed_l.min(speed_r);
+
         if hi > 100 {
             speed_l -= hi - 100;
             speed_r -= hi - 100;

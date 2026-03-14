@@ -1,7 +1,7 @@
 use crate::sensors::Color;
 
 pub(super) const WHEEL_RADIUS: i32 = 14;
-pub(super) const BASE_SPEED: i32 = 60;
+pub(super) const BASE_SPEED: i32 = 30;
 pub(super) const BASE_SPEED_OFFSET: i32 = (BASE_SPEED as f32 * 0.92).round() as i32;
 
 pub(super) const SIN_LUT: [i16; 360] = [
@@ -35,35 +35,36 @@ pub(super) const MEAN_COLORS: ColorCentroids = [
     (32, 123, 76, Color::Blue),
 ];
 
+pub(super) const TARGET_COLOR: i32 = ((MEAN_COLORS[0].0 + MEAN_COLORS[1].0) + (MEAN_COLORS[0].1 + MEAN_COLORS[1].1) + (MEAN_COLORS[0].2 + MEAN_COLORS[1].2)) / 2;
+
 
 #[cfg(not(feature = "hardware"))]
-pub(super) const K_P: i32 = 30; // 0,03515625 >> 8
+pub(super) const K_P: i32 = 30;
 #[cfg(not(feature = "hardware"))]
-pub(super) const K_D: i32 = 0; // 0,03515625 >> 9
+pub(super) const K_D: i32 = 0;
 #[cfg(not(feature = "hardware"))]
-pub(super) const K_I: i32 = 50; // 0,000349 >> 20
+pub(super) const K_I: i32 = 50;
+
+#[cfg(not(feature = "hardware"))]
+pub(super) const CURVE_FILTER_ALPHA: i32 = 0;
 
 #[cfg(feature = "hardware")]
 pub(super) const K_P: i32 = 15; // 0,03515625 >> 8
 #[cfg(feature = "hardware")]
-pub(super) const K_I: i32 = 1000; // 0,000349 >> 20
+pub(super) const K_I: i32 = 20; // 0,000349 >> 20
 #[cfg(feature = "hardware")]
-pub(super) const K_D: i32 = 10; // 0,03515625 >> 9
+pub(super) const K_D: i32 = 30; // 0,03515625 >> 9
 
 pub(super) const THROTTLE: i32 = 100;
-pub(super) const SENSITIVITY: i32 = 1;
+pub(super) const SENSITIVITY: i32 = 140;
 pub(super) const DT_NOM_US: i32 = 15_000;
 
-// IIR low-pass for the D-term: filtered = (ALPHA * raw + (DEN - ALPHA) * prev) / DEN
-// α = ALPHA/DEN = 3/8 = 0.375  →  ~65ms time-constant at 15ms/tick
 pub(super) const D_FILTER_ALPHA: i32 = 3;
 pub(super) const D_FILTER_DEN: i32 = 8;
 
-// Curve slowdown: throttle is reduced by smooth_deg * CURVE_FACTOR.
-// CURVE_FILTER: IIR smoothing on deg magnitude, α = 1/4 → ~45ms time-constant.
-// CURVE_FACTOR: how aggressively the bot slows on curves (higher = slower).
-// MIN_THROTTLE: floor so the bot never completely stalls mid-line.
-pub(super) const CURVE_FILTER_ALPHA: i32 = 1;
-pub(super) const CURVE_FILTER_DEN: i32 = 16; // α = 1/16 → ~225ms time-constant, ignores PID oscillations
-pub(super) const CURVE_FACTOR: i32 = 2;
+#[cfg(feature = "hardware")]
+pub(super) const CURVE_FILTER_ALPHA: i32 = 13;
+
+
+pub(super) const CURVE_FACTOR: i32 = 50;
 pub(super) const MIN_THROTTLE: i32 = 30;

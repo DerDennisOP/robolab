@@ -160,7 +160,6 @@ impl Movement {
             let color = self.sensor.read_rgb();
             const COLOR_MIN_DIST: i32 = 1000;
             let mut leading_color = (COLOR_MIN_DIST, Color::White);
-            let mut target_color = (0, 0, 0);
 
             for (r, g, b, c) in MEAN_COLORS {
                 let dr = color.0 - r;
@@ -171,12 +170,6 @@ impl Movement {
 
                 if dist_sq < leading_color.0 {
                     leading_color = (dist_sq, c);
-                }
-
-                if c == Color::Black || c == Color::White {
-                    target_color.0 += r >> 1;
-                    target_color.1 += g >> 1;
-                    target_color.2 += b >> 1;
                 }
             }
 
@@ -192,29 +185,27 @@ impl Movement {
                 self.color.0
             };
 
-            let error_color =
-                (color.0 + color.1 + color.2) - (target_color.0 + target_color.1 + target_color.2);
+            let error_color = (color.0 + color.1 + color.2) - TARGET_COLOR;
 
             (out_color, error_color, backtrace_color)
         };
 
-        self.motor_rotations = {
-            let current = self.motors.read_rotations();
-            let last = self.motor_rotations.1;
-            ((current.0 - last.0, current.1 - last.1), current)
-        };
-
         self.sensor_tick = self.sensor_tick.wrapping_add(1);
 
-        if self.sensor_tick.is_multiple_of(10)
+        if self.sensor_tick.is_multiple_of(30)
             || p.state.movement_status == BotMovementStatus::ScanningNode
             || p.state.movement_status == BotMovementStatus::TurnAround
             || p.state.movement_status == BotMovementStatus::PathFollowStart
         {
             self.gyro.0 = self.sensor.read_orientation();
+            self.motor_rotations = {
+                let current = self.motors.read_rotations();
+                let last = self.motor_rotations.1;
+                ((current.0 - last.0, current.1 - last.1), current)
+            };
         }
 
-        if self.sensor_tick.is_multiple_of(10)
+        if self.sensor_tick.is_multiple_of(50)
             && p.state.movement_status == BotMovementStatus::PathFollow
         {
             self.obstacle_distance = self.sensor.read_distance();
@@ -366,7 +357,7 @@ impl Movement {
         if !self.correct_pos.0 {
             if self.color.0 != Color::Red && self.color.0 != Color::Blue {
                 self.correct_pos.0 = true;
-                self.correct_pos.1 = (Instant::now() - self.correct_pos.2.unwrap()) * 2;
+                self.correct_pos.1 = (Instant::now() - self.correct_pos.2.unwrap()) * 3;
             }
 
             return Pipeline::resolve(p);

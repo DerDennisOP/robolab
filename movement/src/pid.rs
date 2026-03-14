@@ -35,10 +35,8 @@ impl Pid {
         let mut deg = p_term + i_term + d_term;
         deg = (deg * SENSITIVITY / 100).clamp(-150, 150);
 
-        self.smooth_deg = (CURVE_FILTER_ALPHA * deg.abs()
-            + (100 - CURVE_FILTER_ALPHA) * self.smooth_deg)
-            / 100;
-
+        self.smooth_deg =
+            (CURVE_FILTER_ALPHA * deg.abs() + (100 - CURVE_FILTER_ALPHA) * self.smooth_deg) / 100;
 
         let current_throttle = (THROTTLE - self.smooth_deg * CURVE_FACTOR / 8).max(MIN_THROTTLE);
 
@@ -59,6 +57,6 @@ impl Pid {
         speed_r = speed_r * BASE_SPEED_OFFSET / BASE_SPEED;
         // println!("{} {}", speed_l, speed_r);
 
-        (speed_l, speed_r)
+        (speed_l.clamp(-100, 100), speed_r.clamp(-100, 100))
     }
 }

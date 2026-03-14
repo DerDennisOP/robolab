@@ -73,7 +73,6 @@ impl Mock {
             ((0., 0.), 0.)
         };
 
-
         let planet_name = map.name.as_bytes();
         bot.state.init.name[..planet_name.len()].copy_from_slice(planet_name);
 

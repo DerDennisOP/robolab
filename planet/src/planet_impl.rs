@@ -561,14 +561,12 @@ impl Planet {
                 Direction::West => start_node.0.3 = BotPossiblePath::Explored,
             }
 
-
             if msg_path.start.0.0 == msg_path.end.0.0
                 && msg_path.start.0.1 == msg_path.end.0.1
                 && msg_path.start.1 == msg_path.end.1
             {
                 continue;
             }
-
 
             let end_node = self.nodes.entry(msg_path.end.0).or_default();
             match msg_path.end.1 {
@@ -598,15 +596,16 @@ impl Planet {
         //PathFollowDone
         if p.state.movement_status == BotMovementStatus::PathFollowDone
             && !p.state.communication_status.receive_message
-            && self.handle_path_follow_done(&mut p) {
-
+            && self.handle_path_follow_done(&mut p)
+        {
             println!();
             return Pipeline::resolve(p);
         }
 
         //MaybeScanningNode
         if p.state.movement_status == BotMovementStatus::MaybeScanningNode
-            && self.handle_maybe_scanning_node(&mut p) {
+            && self.handle_maybe_scanning_node(&mut p)
+        {
             return Pipeline::resolve(p);
         }
 
@@ -620,7 +619,8 @@ impl Planet {
 
             if self.check_target(&mut p)
                 || self.handle_exploration(&mut p, current_node)
-                || self.follow_cached_path(&mut p) {
+                || self.follow_cached_path(&mut p)
+            {
                 return Pipeline::resolve(p);
             }
 

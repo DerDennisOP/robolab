@@ -3,7 +3,7 @@ extern crate communication;
 extern crate movement;
 extern crate planet;
 
-use bus::bus::{BusIntent, BusState, BotMovementStatus};
+use bus::bus::{BotMovementStatus, BusIntent, BusState};
 use bus::cmp::*;
 use bus::markers::*;
 use bus::pipeline_impl::Pipeline;

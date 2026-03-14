@@ -51,7 +51,7 @@ enum TurnNodeState {
     Init,
     RotateGyro,
     FindBlack,
-    FindWhite
+    FindWhite,
 }
 
 #[derive(RlMovement)]
@@ -228,9 +228,8 @@ impl Movement {
         }
 
         let ori_now = (self.gyro.0 - self.gyro.1 as i32).rem_euclid(360) + 180;
-        let ori_error = 180 - (- ori_now - p.state.upcomming_direction as i32).rem_euclid(360);
+        let ori_error = 180 - (-ori_now - p.state.upcomming_direction as i32).rem_euclid(360);
         // println!("{:?} -> {:?}: {}", self.gyro.1, p.state.upcomming_direction, ori_error);
-
 
         if self.correct_ori.1 == TurnNodeState::Init {
             self.correct_ori.1 = TurnNodeState::RotateGyro;
@@ -247,28 +246,29 @@ impl Movement {
         }
 
         if self.correct_ori.1 == TurnNodeState::RotateGyro {
-            if ori_error.abs() > 40 {
+            if ori_error.abs() > 30 {
                 return Pipeline::resolve(p);
             }
 
             self.correct_ori.1 = TurnNodeState::FindBlack;
         }
 
-
         if self.correct_ori.1 == TurnNodeState::FindBlack {
             if self.color.0 == Color::Black {
                 if self.correct_ori.0 {
                     self.correct_ori.1 = TurnNodeState::FindWhite;
                     return Pipeline::resolve(p);
-                }
+                } 
             } else {
                 return Pipeline::resolve(p);
             }
         }
 
-        if self.correct_ori.1 == TurnNodeState::FindWhite && self.color.0 != Color::White {
+        if self.correct_ori.1 == TurnNodeState::FindWhite && self.color.0 != Color::White && self.correct_ori.0{
             return Pipeline::resolve(p);
         }
+
+        self.motors.set_speed(0, MotorSide::Both);
 
         self.sensor.calibrate_orientation();
         self.gyro = (0, p.state.upcomming_direction);
@@ -279,7 +279,7 @@ impl Movement {
         self.pid.reset();
         self.correct_ori = Default::default();
 
-        self.motors.set_speed(0, MotorSide::Both);
+        
 
         p.state.movement_status = BotMovementStatus::PathFollow;
 
@@ -312,8 +312,6 @@ impl Movement {
 
             self.reset_odometry(&mut p);
 
-            self.sensor.calibrate_orientation();
-            self.gyro = (0, p.state.position.1);
 
             p.state.movement_status = BotMovementStatus::PathFollowCenter;
         }
@@ -343,8 +341,7 @@ impl Movement {
 
         let (speed_l, speed_r) = self.pid.follow_line(error, dt_us);
 
-        self.motors.set_speed(speed_l, MotorSide::Left);
-        self.motors.set_speed(speed_r, MotorSide::Right);
+        self.motors.set_speed_unsafe(speed_l, speed_r);
     }
 
     pub fn center_node<M, I1, I2>(&mut self, mut p: Pipeline<M>) -> Pipeline<(MoveCenterNode, M)>
@@ -366,7 +363,7 @@ impl Movement {
         if !self.correct_pos.0 {
             if self.color.0 != Color::Red && self.color.0 != Color::Blue {
                 self.correct_pos.0 = true;
-                self.correct_pos.1 = (Instant::now() - self.correct_pos.2.unwrap()) * 3;
+                self.correct_pos.1 = (Instant::now() - self.correct_pos.2.unwrap()) * 5/2;
             }
 
             return Pipeline::resolve(p);
@@ -408,7 +405,7 @@ impl Movement {
         }
         */
         /*  wieder zentrieren
-        
+
         */
         self.motors.set_speed(-max_l, MotorSide::Left);
         self.motors.set_speed(max_r, MotorSide::Right);
@@ -476,9 +473,10 @@ impl Movement {
         self.correct_pos = (false, Duration::from_secs(0), None);
         self.reset = false;
 
+        //Self::finished_comm_sound();
+
         self.motors.set_speed(0, MotorSide::Both);
         p.state.movement_status = BotMovementStatus::ScanningNodeDone;
-
         Pipeline::resolve(p)
     }
 
@@ -489,8 +487,6 @@ impl Movement {
         if p.state.movement_status != BotMovementStatus::TurnAround {
             return Pipeline::resolve(p);
         }
-
-        //Self::finished_comm_sound();
 
         if !self.reset {
             self.turn_offset = self.gyro.0;
@@ -522,8 +518,8 @@ impl Movement {
         let max_abs = speed_l.abs().max(speed_r.abs());
         let skalar = (100 << 15) / max_abs;
 
-        let out_l = (BASE_SPEED * speed_l * skalar / 100) >> 15;
-        let out_r = (BASE_SPEED_OFFSET * speed_r * skalar / 100) >> 15;
+        let out_l = (BASE_SPEED_OFFSET * speed_l * skalar / 100) >> 15;
+        let out_r = (BASE_SPEED * speed_r * skalar / 100) >> 15;
 
         (out_l.clamp(-100, 100), out_r.clamp(-100, 100))
     }
@@ -588,34 +584,49 @@ impl Movement {
 
     fn finished_comm_sound() {
         #[cfg(feature = "hardware")]
-        sound::set_volume(100);
-        #[cfg(feature = "hardware")]
-        sound::play("/home/robot/confirmation-tone.wav")
-            .unwrap()
-            .wait()
-            .unwrap();
+        sound::tone_sequence(
+    &[
+        (392.00, 350, 100), (392.00, 350, 100), (392.00, 350, 100), (311.1, 250, 100),
+        (466.20, 025, 100), (392.00, 350, 100), (311.10, 250, 100), (466.2, 025, 100),
+        (392.00, 700, 100), (587.32, 350, 100), (587.32, 350, 100),
+        (587.32, 350, 100), (622.26, 250, 100), (466.20, 025, 100),
+        (369.99, 350, 100), (311.10, 250, 100), (466.20, 025, 100), (392.00, 700, 100),
+        (784.00, 350, 100), (392.00, 250, 100), (392.00, 025, 100), (784.00, 350, 100),
+        (739.98, 250, 100), (698.46, 025, 100), (659.26, 025, 100),
+        (622.26, 025, 100), (659.26, 050, 400), (415.30, 025, 200), (554.36, 350, 100),
+        (523.25, 250, 100), (493.88, 025, 100), (466.16, 025, 100), (440.00, 025, 100),
+        (466.16, 050, 400), (311.13, 025, 200), (369.99, 350, 100),
+        (311.13, 250, 100), (392.00, 025, 100), (466.16, 350, 100), (392.00, 250, 100),
+        (466.16, 025, 100), (587.32, 700, 100), (784.00, 350, 100), (392.00, 250, 100),
+        (392.00, 025, 100), (784.00, 350, 100), (739.98, 250, 100), (698.46, 025, 100),
+        (659.26, 025, 100), (622.26, 025, 100), (659.26, 050, 400), (415.30, 025, 200),
+        (554.36, 350, 100), (523.25, 250, 100), (493.88, 025, 100),
+        (466.16, 025, 100), (440.00, 025, 100), (466.16, 050, 400), (311.13, 025, 200),
+        (392.00, 350, 100), (311.13, 250, 100), (466.16, 025, 100),
+        (392.00, 300, 150), (311.13, 250, 100), (466.16, 025, 100), (392.00, 700, 0)
+    ]);
     }
-    
-    fn node_swing(&mut self, max_l: i32, max_r: i32) -> bool{
+
+    fn node_swing(&mut self, max_l: i32, max_r: i32) -> bool {
         let mut on_node: bool = false;
         let grenze = 5;
         //self.reset == true an dieser stelle
 
-        if self.gyro.0 >= -grenze && self.gyro.0 < 0 && self.reset{
+        if self.gyro.0 >= -grenze && self.gyro.0 < 0 && self.reset {
             self.motors.set_speed(max_l, MotorSide::Left);
             self.motors.set_speed(-max_r, MotorSide::Right);
-            if self.gyro.0 == -grenze{
-                if self.color.0 == Color::Red || self.color.0 == Color::Blue{
+            if self.gyro.0 == -grenze {
+                if self.color.0 == Color::Red || self.color.0 == Color::Blue {
                     on_node = true;
                 }
                 self.reset == false;
             }
         }
-        if self.gyro.0 >= -grenze && self.gyro.0 < grenze && !self.reset{
+        if self.gyro.0 >= -grenze && self.gyro.0 < grenze && !self.reset {
             self.motors.set_speed(-max_l, MotorSide::Left);
             self.motors.set_speed(max_r, MotorSide::Right);
-            if self.gyro.0 == grenze{
-                if self.color.0 == Color::Red || self.color.0 == Color::Blue{
+            if self.gyro.0 == grenze {
+                if self.color.0 == Color::Red || self.color.0 == Color::Blue {
                     on_node = true;
                 }
                 self.reset = true;

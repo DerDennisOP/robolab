@@ -13,6 +13,7 @@ pub enum MotorSide {
 pub trait BotMotor {
     fn setup(&mut self);
     fn set_speed(&mut self, speed: i32, side: MotorSide);
+    fn set_speed_unsafe(&mut self, speed_l: i32, speed_r: i32);
     fn get_speed(&mut self) -> (i32, i32);
     fn read_rotations(&mut self) -> (i32, i32);
     fn simulate_rotations(&mut self, rotations: (i32, i32));
@@ -75,11 +76,22 @@ impl BotMotor for Motors {
 
         if side == MotorSide::Left || side == MotorSide::Both {
             self.motor_left.set_duty_cycle_sp(speed).unwrap();
+            self.motor_left.set_duty_cycle_sp(speed).unwrap();
+            self.motor_left.set_duty_cycle_sp(speed).unwrap();
         }
 
         if side == MotorSide::Right || side == MotorSide::Both {
             self.motor_right.set_duty_cycle_sp(speed).unwrap();
+            self.motor_right.set_duty_cycle_sp(speed).unwrap();
+            self.motor_right.set_duty_cycle_sp(speed).unwrap();
         }
+    }
+    
+    fn set_speed_unsafe(&mut self, speed_l: i32, speed_r: i32) {
+        
+        self.motor_left.set_duty_cycle_sp(speed_l).unwrap();
+
+        self.motor_right.set_duty_cycle_sp(speed_r).unwrap();
     }
 
     fn get_speed(&mut self) -> (i32, i32) {
@@ -152,6 +164,14 @@ impl BotMotor for MockMotors {
         if side == MotorSide::Right || side == MotorSide::Both {
             self.motor_right = speed;
         }
+    }
+    
+    fn set_speed_unsafe(&mut self, speed_l: i32, speed_r:i32){
+        let speed_l = speed_l.clamp(-100, 100) * MOTOR_BASE_SPEED / 1050;
+        self.motor_left = speed_l;
+
+        let speed_r = speed_r.clamp(-100, 100) * MOTOR_BASE_SPEED / 1050;
+        self.motor_right = speed_r;
     }
 
     fn get_speed(&mut self) -> (i32, i32) {

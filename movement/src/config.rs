@@ -67,4 +67,3 @@ pub(super) const CURVE_FILTER_ALPHA: i32 = 1;
 pub(super) const CURVE_FILTER_DEN: i32 = 16; // α = 1/16 → ~225ms time-constant, ignores PID oscillations
 pub(super) const CURVE_FACTOR: i32 = 2;
 pub(super) const MIN_THROTTLE: i32 = 30;
-

@@ -214,7 +214,9 @@ impl Movement {
             self.gyro.0 = self.sensor.read_orientation();
         }
 
-        if self.sensor_tick.is_multiple_of(10) && p.state.movement_status == BotMovementStatus::PathFollow {
+        if self.sensor_tick.is_multiple_of(10)
+            && p.state.movement_status == BotMovementStatus::PathFollow
+        {
             self.obstacle_distance = self.sensor.read_distance();
         }
 
@@ -309,8 +311,7 @@ impl Movement {
 
         if self.color.0 == Color::Red || self.color.0 == Color::Blue {
             self.motors.set_speed(0, MotorSide::Both);
-            p.state.position.1 =
-                Self::match_orientation(self.gyro.0 - self.gyro.1 as i32);
+            p.state.position.1 = Self::match_orientation(self.gyro.0 - self.gyro.1 as i32);
 
             self.sensor.calibrate_orientation();
             self.gyro = (0, p.state.position.1);
@@ -595,6 +596,9 @@ impl Movement {
 
     fn finished_comm_sound() {
         #[cfg(feature = "hardware")]
-        sound::play("~/confirmation-tone.wav").unwrap().wait().unwrap();
+        sound::play("~/confirmation-tone.wav")
+            .unwrap()
+            .wait()
+            .unwrap();
     }
 }

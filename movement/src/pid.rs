@@ -25,10 +25,9 @@ impl Pid {
         let filtered = (D_FILTER_ALPHA * error
             + (D_FILTER_DEN - D_FILTER_ALPHA) * self.error_vec_last_filtered)
             / D_FILTER_DEN;
-        let d_term: i32 = ((K_D as i64
-            * (filtered - self.error_vec_last_filtered) as i64
-            * DT_NOM_US as i64)
-            / (dt_us as i64 * 51)) as i32;
+        let d_term: i32 =
+            ((K_D as i64 * (filtered - self.error_vec_last_filtered) as i64 * DT_NOM_US as i64)
+                / (dt_us as i64 * 51)) as i32;
         self.error_vec_last_filtered = filtered;
 
         let mut deg = p_term + i_term + d_term;

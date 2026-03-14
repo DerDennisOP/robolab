@@ -10,6 +10,7 @@ pub const OBSTACLE_SIZE: f32 = 80.;
 
 #[derive(Default, Debug, Clone)]
 pub(super) struct MockMap {
+    pub name: String,
     pub start: Option<(MockMapNodeVec, Direction)>,
     pub gridsize: Node,
     pub nodes: Vec<(MockMapNodeVec, Color)>,
@@ -26,6 +27,8 @@ impl MockMap {
     }
 
     pub fn parse(&mut self, planet_name: &str) {
+        self.name = planet_name.to_string();
+
         let filepath = format!("./data/planets/json/{}.json", planet_name);
         let map_dump = MockMapDump::new(&filepath);
 

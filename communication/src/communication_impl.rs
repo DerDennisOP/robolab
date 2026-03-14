@@ -699,8 +699,11 @@ impl Communication {
             return Pipeline::resolve(p);
         }
 
+        #[cfg(feature = "hardware")]
+        const RECV_TIMEOUT: u64 = 7000;
+
+        #[cfg(not(feature = "hardware"))]
         const RECV_TIMEOUT: u64 = 500;
-        // const RECV_TIMEOUT: u64 = 7000;
 
         let mut has_received = -1;
         loop {

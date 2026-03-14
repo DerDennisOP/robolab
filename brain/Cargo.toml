@@ -21,4 +21,4 @@ tracing.workspace = true
 rstest.workspace = true
 
 [features]
-hardware = [ "movement/hardware" ]
+hardware = [ "movement/hardware", "communication/hardware" ]

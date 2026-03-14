@@ -59,7 +59,7 @@ pub(super) struct Mock {
 }
 
 impl Mock {
-    pub fn new(map: MockMap, bot: Brain) -> Self {
+    pub fn new(map: MockMap, mut bot: Brain) -> Self {
         let bot_position = if let Some(bot_start) = map.start {
             let bot_rotation = match bot_start.1 {
                 Direction::North => 0.,
@@ -72,6 +72,10 @@ impl Mock {
         } else {
             ((0., 0.), 0.)
         };
+
+
+        let planet_name = map.name.as_bytes();
+        bot.state.init.name[..planet_name.len()].copy_from_slice(planet_name);
 
         let mut this = Self {
             map,

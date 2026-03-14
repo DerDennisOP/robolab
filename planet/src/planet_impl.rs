@@ -256,8 +256,6 @@ impl Planet {
         }
     }
 
-    //Update Functions
-
     fn handle_path_follow_done<M, I>(&mut self, p: &mut Pipeline<M>) -> bool
     where
         M: NotIn<MapUpdate> + Contains<CommReceiveMessage, I>,
@@ -555,17 +553,7 @@ impl Planet {
         {
             self.add_path(msg_path.start, msg_path.end, msg_path.weight);
 
-            if self.nodes.contains_key(&msg_path.start.0) {
-                self.nodes.insert(msg_path.start.0, Default::default());
-            }
-
-            let mut start_node: (BotPossiblePaths, bool) =
-                if let Some(node) = self.nodes.get(&p.state.position.0) {
-                    *node
-                } else {
-                    Default::default()
-                };
-
+            let start_node = self.nodes.entry(msg_path.start.0).or_default();
             match msg_path.start.1 {
                 Direction::North => start_node.0.0 = BotPossiblePath::Explored,
                 Direction::East => start_node.0.1 = BotPossiblePath::Explored,
@@ -573,7 +561,6 @@ impl Planet {
                 Direction::West => start_node.0.3 = BotPossiblePath::Explored,
             }
 
-            self.nodes.insert(msg_path.start.0, start_node);
 
             if msg_path.start.0.0 == msg_path.end.0.0
                 && msg_path.start.0.1 == msg_path.end.0.1
@@ -582,25 +569,14 @@ impl Planet {
                 continue;
             }
 
-            if self.nodes.contains_key(&msg_path.end.0) {
-                self.nodes.insert(msg_path.end.0, Default::default());
-            }
 
-            let mut end_node: (BotPossiblePaths, bool) =
-                if let Some(node) = self.nodes.get(&p.state.position.0) {
-                    *node
-                } else {
-                    Default::default()
-                };
-
+            let end_node = self.nodes.entry(msg_path.end.0).or_default();
             match msg_path.end.1 {
                 Direction::North => end_node.0.0 = BotPossiblePath::Explored,
                 Direction::East => end_node.0.1 = BotPossiblePath::Explored,
                 Direction::South => end_node.0.2 = BotPossiblePath::Explored,
                 Direction::West => end_node.0.3 = BotPossiblePath::Explored,
             }
-
-            self.nodes.insert(msg_path.end.0, end_node);
         }
 
         p.state
@@ -622,17 +598,16 @@ impl Planet {
         //PathFollowDone
         if p.state.movement_status == BotMovementStatus::PathFollowDone
             && !p.state.communication_status.receive_message
-        {
-            if self.handle_path_follow_done(&mut p) {
-                return Pipeline::resolve(p);
-            }
+            && self.handle_path_follow_done(&mut p) {
+
+            println!();
+            return Pipeline::resolve(p);
         }
 
         //MaybeScanningNode
-        if p.state.movement_status == BotMovementStatus::MaybeScanningNode {
-            if self.handle_maybe_scanning_node(&mut p) {
-                return Pipeline::resolve(p);
-            }
+        if p.state.movement_status == BotMovementStatus::MaybeScanningNode
+            && self.handle_maybe_scanning_node(&mut p) {
+            return Pipeline::resolve(p);
         }
 
         //ScanningNodeDone
@@ -643,20 +618,13 @@ impl Planet {
 
             let current_node = self.update_node_from_scan(&mut p);
 
-            if self.check_target(&mut p) {
+            if self.check_target(&mut p)
+                || self.handle_exploration(&mut p, current_node)
+                || self.follow_cached_path(&mut p) {
                 return Pipeline::resolve(p);
             }
 
-            if self.handle_exploration(&mut p, current_node) {
-                return Pipeline::resolve(p);
-            }
-
-            if self.follow_cached_path(&mut p) {
-                return Pipeline::resolve(p);
-            }
-
-            println!("{:?}", current_node);
-            println!("{:?}", p.intent.direction);
+            println!("{:?}", self.nodes);
 
             self.send_path_select(&mut p);
 

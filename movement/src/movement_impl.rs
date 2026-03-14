@@ -4,7 +4,6 @@ use bus::bus::{BotMovementStatus, BotPossiblePath, BusPriority};
 use bus::cmp::*;
 use bus::markers::{
     MoveCenterNode, MoveFollowLine, MovePathFollowStart, MoveScanNode, MoveSensors, MoveTurnAround,
-    MoveUpdateOdemetry,
 };
 use bus::pipeline_impl::Pipeline;
 use robolab_bot_base::{RlMovement, movement::BotMovement, planet::Direction};
@@ -198,10 +197,13 @@ impl Movement {
             || p.state.movement_status == BotMovementStatus::PathFollowStart
         {
             self.gyro.0 = self.sensor.read_orientation();
-            self.motor_rotations = {
-                let current = self.motors.read_rotations();
-                let last = self.motor_rotations.1;
-                ((current.0 - last.0, current.1 - last.1), current)
+
+            if p.state.movement_status == BotMovementStatus::PathFollow {
+                self.motor_rotations = {
+                    let current = self.motors.read_rotations();
+                    let last = self.motor_rotations.1;
+                    ((current.0 - last.0, current.1 - last.1), current)
+                };
             };
         }
 
@@ -294,6 +296,10 @@ impl Movement {
 
         self.follow_line_action();
 
+        if self.sensor_tick.is_multiple_of(30) {
+            self.update_odometry();
+        }
+
         if self.obstacle_distance < 50 && !p.state.obstacle_found {
             self.motors.set_speed(0, MotorSide::Both);
             p.state.movement_status = BotMovementStatus::TurnAround;
@@ -304,8 +310,11 @@ impl Movement {
             self.motors.set_speed(0, MotorSide::Both);
             p.state.position.1 = Self::match_orientation(self.gyro.0 - self.gyro.1 as i32);
 
+            self.reset_odometry(&mut p);
+
             self.sensor.calibrate_orientation();
             self.gyro = (0, p.state.position.1);
+
             p.state.movement_status = BotMovementStatus::PathFollowCenter;
         }
 
@@ -535,23 +544,7 @@ impl Movement {
         )
     }
 
-    pub fn update_odometry<M, I1, I2, I3, I4>(
-        &mut self,
-        mut p: Pipeline<M>,
-    ) -> Pipeline<(MoveUpdateOdemetry, M)>
-    where
-        M: NotIn<MoveUpdateOdemetry>
-            + Contains<MoveSensors, I1>
-            + Contains<MoveFollowLine, I2>
-            + Contains<MoveTurnAround, I3>
-            + Contains<MoveScanNode, I4>,
-    {
-        if p.state.movement_status != BotMovementStatus::PathFollow
-            && p.state.movement_status != BotMovementStatus::PathFollowDone
-        {
-            return Pipeline::resolve(p);
-        };
-
+    pub fn update_odometry(&mut self) {
         let d_rot = self.motor_rotations.0.0 + self.motor_rotations.0.1;
         let distance = d_rot * WHEEL_RADIUS / 2;
 
@@ -560,38 +553,37 @@ impl Movement {
 
         self.current_position.0 += (distance * cos_v) >> 8;
         self.current_position.1 += (distance * sin_v) >> 8;
-        // println!("{:?}", self.current_position);
+    }
 
-        if p.state.movement_status == BotMovementStatus::PathFollowDone {
-            let last_position = p.state.position;
-            p.state.last_node.0 = last_position.0;
+    fn reset_odometry<M>(&mut self, p: &mut Pipeline<M>) {
+        let last_position = p.state.position;
+        p.state.last_node.0 = last_position.0;
 
-            let round_by_500 = |v: i32| -> i32 {
-                let mut o = v / 500;
-                if (v % 500).abs() >= 250 {
-                    if v > 0 {
-                        o += 1;
-                    } else {
-                        o -= 1;
-                    }
+        let round_by_500 = |v: i32| -> i32 {
+            let mut o = v / 500;
+            if (v % 500).abs() >= 250 {
+                if v > 0 {
+                    o += 1;
+                } else {
+                    o -= 1;
                 }
+            }
 
-                o
-            };
+            o
+        };
 
-            let mut current_position = self.get_coords_mm();
-            current_position = (
-                round_by_500(current_position.0),
-                round_by_500(current_position.1),
-            );
+        println!("{:?}", last_position);
 
-            p.state.position.0.0 += current_position.0;
-            p.state.position.0.1 += current_position.1;
+        let mut current_position = self.get_coords_mm();
+        current_position = (
+            round_by_500(current_position.0),
+            round_by_500(current_position.1),
+        );
 
-            self.current_position = (0, 0);
-        }
+        p.state.position.0.0 += current_position.0;
+        p.state.position.0.1 += current_position.1;
 
-        Pipeline::resolve(p)
+        self.current_position = (0, 0);
     }
 
     fn finished_comm_sound() {
@@ -601,25 +593,25 @@ impl Movement {
             .wait()
             .unwrap();
     }
-    
-    fn node_swing(&mut self, max_l: i32, max_r: i32) -> bool{
-        let mut on_node: bool = false;
-        
-        if self.gyro.0 >= -5 && !self.reset {
-            self.motors.set_speed(max_l, MotorSide::Left);
-            self.motors.set_speed(-max_r, MotorSide::Right);
-            if self.gyro.0 == -5{
-                self.reset = true;
-            }
 
-        } else if self.gyro.0 <= 5 && self.reset {
-            self.motors.set_speed(-max_l, MotorSide::Left);
-            self.motors.set_speed(max_r, MotorSide::Right);
-            if self.color.0 == Color::Red || self.color.0 == Color::Blue{
-                on_node = true;
-            }
-        }
+    // fn node_swing(&mut self, max_l: i32, max_r: i32) -> bool{
+    //     let mut on_node: bool = false;
 
-        on_node
-    }
+    //     if self.gyro.0 >= -5 && !self.reset {
+    //         self.motors.set_speed(max_l, MotorSide::Left);
+    //         self.motors.set_speed(-max_r, MotorSide::Right);
+    //         if self.gyro.0 == -5{
+    //             self.reset = true;
+    //         }
+
+    //     } else if self.gyro.0 <= 5 && self.reset {
+    //         self.motors.set_speed(-max_l, MotorSide::Left);
+    //         self.motors.set_speed(max_r, MotorSide::Right);
+    //         if self.color.0 == Color::Red || self.color.0 == Color::Blue{
+    //             on_node = true;
+    //         }
+    //     }
+
+    //     on_node
+    // }
 }

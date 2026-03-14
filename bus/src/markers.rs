@@ -11,7 +11,6 @@ pub struct MoveFollowLine;
 pub struct MoveCenterNode;
 pub struct MoveScanNode;
 pub struct MoveTurnAround;
-pub struct MoveUpdateOdemetry;
 
 pub struct MapUpdate;
 

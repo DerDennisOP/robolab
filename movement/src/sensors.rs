@@ -175,9 +175,9 @@ impl BotSensor for Sensors {
     }
 
     fn read_orientation(&mut self) -> i32 {
-        let mut buf = [0u8; 4];
+        let mut buf = [0u8; 2];
         self.gyro.1.read_at(&mut buf, 0).unwrap();
-        i32::from_le_bytes(buf)
+        i16::from_le_bytes(buf) as i32
     }
 
     fn calibrate_orientation(&mut self) {

@@ -40,8 +40,21 @@ pub(super) const K_P: i32 = 15; // 0,03515625 >> 8
 pub(super) const K_I: i32 = 1000; // 0,000349 >> 20
 // pub(super) const K_I: i32 = 350; // 0,000349 >> 20
 pub(super) const K_D: i32 = 10; // 0,03515625 >> 9
-pub(super) const THROTTLE: i32 = 90;
+pub(super) const THROTTLE: i32 = 100;
 pub(super) const SENSITIVITY: i32 = 1;
 pub(super) const DT_NOM_US: i32 = 15_000;
-pub(super) const SPEED_FACTOR: i32 = 3;
+
+// IIR low-pass for the D-term: filtered = (ALPHA * raw + (DEN - ALPHA) * prev) / DEN
+// α = ALPHA/DEN = 3/8 = 0.375  →  ~65ms time-constant at 15ms/tick
+pub(super) const D_FILTER_ALPHA: i32 = 3;
+pub(super) const D_FILTER_DEN: i32 = 8;
+
+// Curve slowdown: throttle is reduced by smooth_deg * CURVE_FACTOR.
+// CURVE_FILTER: IIR smoothing on deg magnitude, α = 1/4 → ~45ms time-constant.
+// CURVE_FACTOR: how aggressively the bot slows on curves (higher = slower).
+// MIN_THROTTLE: floor so the bot never completely stalls mid-line.
+pub(super) const CURVE_FILTER_ALPHA: i32 = 1;
+pub(super) const CURVE_FILTER_DEN: i32 = 16; // α = 1/16 → ~225ms time-constant, ignores PID oscillations
+pub(super) const CURVE_FACTOR: i32 = 2;
+pub(super) const MIN_THROTTLE: i32 = 30;
 

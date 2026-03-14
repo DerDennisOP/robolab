@@ -1,4 +1,5 @@
 use crate::config::*;
+use crate::pid::Pid;
 use bus::bus::{BotMovementStatus, BotPossiblePath, BusPriority};
 use bus::cmp::*;
 use bus::markers::{
@@ -45,21 +46,12 @@ type BotMotors = MockMotors;
 #[cfg(not(feature = "hardware"))]
 type BotSensors = MockSensor;
 
-#[derive(Debug, Clone, Default)]
-struct ErrorVec {
-    last_error: i32,
-    sum: i32,
-}
-
 #[derive(RlMovement)]
 pub struct Movement {
     pub motors: Box<dyn BotMotor>,
     pub sensor: Box<dyn BotSensor>,
     pub current_position: (i32, i32),
-    error_vec: ErrorVec,
-    speed_vec: [i32; 100],
-    speed_sum: i32,
-    speed_index: usize,
+    pid: Pid,
     color: (Color, i32, (Color, i32)),
     motor_rotations: ((i32, i32), (i32, i32)),
     gyro: (i32, Direction),
@@ -105,10 +97,7 @@ impl Movement {
             motors,
             sensor,
             current_position: (0, 0),
-            error_vec: ErrorVec::default(),
-            speed_vec: [0; 100],
-            speed_sum: 0,
-            speed_index: 0,
+            pid: Pid::default(),
             color: (Color::default(), 0, (Color::Black, 0)),
             motor_rotations: ((0, 0), (0, 0)),
             gyro: (0, Direction::North),
@@ -129,6 +118,9 @@ impl Movement {
         self.correct_pos = (false, Duration::from_secs(0), None);
         self.correct_ori = (false, false);
         self.reset = false;
+
+        #[cfg(feature = "hardware")]
+        sound::set_volume(100).unwrap();
     }
 
     pub fn write(&mut self) {
@@ -265,10 +257,7 @@ impl Movement {
 
         self.correct_pos = (false, Duration::from_secs(0), None);
         self.reset = false;
-        self.error_vec = ErrorVec::default();
-        self.speed_sum = 0;
-        self.speed_vec = [0; 100];
-        self.speed_index = 0;
+        self.pid.reset();
         self.correct_ori = (false, false);
 
         self.motors.set_speed(0, MotorSide::Both);
@@ -325,48 +314,12 @@ impl Movement {
 
     pub fn follow_line_action(&mut self) {
         let error = self.color.1;
-
         let dt_us = self.sensor.get_delta_t().as_micros().clamp(1, 20_000) as i32;
 
-        let p_term: i32 = (K_P * error) >> 8;
+        let (speed_l, speed_r) = self.pid.follow_line(error, dt_us);
 
-        self.error_vec.sum = self
-            .error_vec
-            .sum
-            .saturating_add(error * dt_us / DT_NOM_US)
-            .clamp(-100_000, 100_000);
-
-        let i_term: i32 = (K_I * self.error_vec.sum) >> 20;
-
-        let d_term: i32 = ((K_D as i64 * (error - self.error_vec.last_error) as i64 * DT_NOM_US as i64) / (dt_us as i64 * 51)) as i32;
-        self.error_vec.last_error = error;
-
-        let mut deg = p_term + i_term + d_term;
-        deg = (deg / SENSITIVITY).clamp(-150, 150);
-
-        let speed_mean = self.add_speed_factor((deg.abs() * SPEED_FACTOR).clamp(0, 80));
-        let current_throttle = THROTTLE - speed_mean;
-
-        let speed_l = current_throttle + deg;
-        let speed_r = current_throttle - deg;
-
-        // let (max_l, max_r) = Movement::to_max(speed_l, speed_r);
-
-        // self.motors.set_speed(max_l, MotorSide::Left);
-        // self.motors.set_speed(max_r, MotorSide::Right);
-        self.motors.set_speed(speed_l.clamp(-100, 100), MotorSide::Left);
-        self.motors.set_speed(speed_r.clamp(-100, 100), MotorSide::Right);
-    }
-
-    fn add_speed_factor(&mut self, val: i32) -> i32 {
-        self.speed_sum -= self.speed_vec[self.speed_index];
-
-        self.speed_vec[self.speed_index] = val;
-        self.speed_sum += val;
-
-        self.speed_index = (self.speed_index + 1) % 100;
-
-        self.speed_sum / 100
+        self.motors.set_speed(speed_l, MotorSide::Left);
+        self.motors.set_speed(speed_r, MotorSide::Right);
     }
 
     pub fn center_node<M, I1, I2>(&mut self, mut p: Pipeline<M>) -> Pipeline<(MoveCenterNode, M)>
@@ -486,7 +439,7 @@ impl Movement {
             p.intent.direction.west.get()
         );
 
-        self.correct_pos = (false, 0);
+        self.correct_pos = (false, Duration::from_secs(0), None);
         self.reset = false;
 
         self.motors.set_speed(0, MotorSide::Both);
@@ -574,8 +527,6 @@ impl Movement {
             return Pipeline::resolve(p);
         };
 
-        let start_time = Instant::now();
-
         let d_rot = self.motor_rotations.0.0 + self.motor_rotations.0.1;
         let distance = d_rot * WHEEL_RADIUS / 2;
 
@@ -584,6 +535,7 @@ impl Movement {
 
         self.current_position.0 += (distance * cos_v) >> 8;
         self.current_position.1 += (distance * sin_v) >> 8;
+        // println!("{:?}", self.current_position);
 
         if p.state.movement_status == BotMovementStatus::PathFollowDone {
             let last_position = p.state.position;
@@ -619,9 +571,6 @@ impl Movement {
 
     fn finished_comm_sound() {
         #[cfg(feature = "hardware")]
-        sound::set_volume(100).unwrap();
-
-        #[cfg(feature = "hardware")]
-        sound::play("confirmation-tone.wav").unwrap();
+        sound::play("~/confirmation-tone.wav").unwrap().wait().unwrap();
     }
 }

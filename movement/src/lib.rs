@@ -11,6 +11,7 @@ mod tests;
 mod config;
 pub mod motor;
 pub mod movement_impl;
+pub mod pid;
 pub mod sensors;
 
 pub fn create_movement() -> Box<dyn BotMovement> {

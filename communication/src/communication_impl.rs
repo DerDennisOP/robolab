@@ -667,7 +667,9 @@ impl Communication {
                 p.state.init.name[..pname.len()].copy_from_slice(pname);
                 p.state.init.start = ((*start_x, *start_y), *orientation);
                 p.state.position.0 = p.state.init.start.0;
+                println!("START 1: {:?}", p.state.position);
                 p.state.position.1 += p.state.init.start.1;
+                println!("START 2: {:?}", p.state.position);
 
                 if !p.state.communication_status.subscribe_planet {
                     println!("Subscribing to planet {}", name);
@@ -746,6 +748,7 @@ impl Communication {
                     // println!("Err");
                     if p.state.communication_status.send_path_select.0 {
                         println!("No answer for PathSelect");
+                        p.state.play_sound = SoundType::Node;
                         p.state.communication_status.send_path_select = (false, None);
                         p.state.communication_status.receive_path_select = true;
                         break;

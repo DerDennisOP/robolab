@@ -23,9 +23,8 @@ impl Pid {
 
         let sensitivity =
             SENSITIVITY_LOW + (SENSITIVITY_HIGH - SENSITIVITY_LOW) * t / LERP_ERROR_MAX;
-        let (k_p, k_d) = (K_P_HIGH, K_D_HIGH);
 
-        let p_term: i32 = (k_p * error) >> 11;
+        let p_term: i32 = (K_P * error) >> 11;
 
         self.error_vec_sum = self
             .error_vec_sum
@@ -39,7 +38,7 @@ impl Pid {
             / 1000;
 
         let d_term: i32 =
-            ((k_d as i64 * (filtered - self.error_vec_last_filtered) as i64 * DT_NOM_US as i64)
+            ((K_D as i64 * (filtered - self.error_vec_last_filtered) as i64 * DT_NOM_US as i64)
                 / (dt_us as i64 * 510)) as i32;
 
         self.error_vec_last_filtered = filtered;

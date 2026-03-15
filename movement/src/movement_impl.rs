@@ -166,6 +166,7 @@ impl Movement {
             let color = self.sensor.read_rgb();
             const COLOR_MIN_DIST: i32 = 1000;
             let mut leading_color = (COLOR_MIN_DIST, Color::White);
+            // println!("{:?}", color);
 
             for (r, g, b, c) in MEAN_COLORS {
                 let dr = color.0 - r;
@@ -185,7 +186,7 @@ impl Movement {
                 (leading_color.1, 0)
             };
 
-            let out_color = if self.color.2.1 >= 5 {
+            let out_color = if self.color.2.1 >= 3 {
                 leading_color.1
             } else {
                 self.color.0
@@ -359,7 +360,7 @@ impl Movement {
         if !self.correct_pos.0 {
             if self.color.0 != Color::Red && self.color.0 != Color::Blue {
                 self.correct_pos.0 = true;
-                self.correct_pos.1 = self.correct_pos.2.unwrap() * 10 / 4;
+                self.correct_pos.1 = self.correct_pos.2.unwrap() * 8 / 4;
             }
 
             return Pipeline::resolve(p);
@@ -392,6 +393,8 @@ impl Movement {
         if !self.reset {
             self.sensor.calibrate_orientation();
             self.gyro = (0, p.state.position.1);
+            self.motors.set_speed(-max_l, MotorSide::Left);
+            self.motors.set_speed(max_r, MotorSide::Right);
             self.reset = true;
         };
 
@@ -405,7 +408,6 @@ impl Movement {
         /*  wieder zentrieren
          */
 
-        self.motor_lerp(-max_l, max_r, 30);
 
         let ori_raw = self.gyro.0;
         if self.color.0 == Color::Black {
@@ -561,9 +563,10 @@ impl Movement {
     }
 
     fn apply_odometry<M>(&mut self, p: &mut Pipeline<M>) {
+        p.state.position.1 = Direction::match_orientation(self.gyro.0 - self.gyro.1 as i32);
+
         let last_position = p.state.position;
         p.state.last_node.0 = last_position.0;
-        p.state.position.1 = Direction::match_orientation(self.gyro.0 - self.gyro.1 as i32);
 
         let raw = self.get_coords_mm();
 
@@ -666,8 +669,10 @@ impl Movement {
             SoundType::None => [(0.0, 0, 0), (0.0, 0, 0)],
         };
 
+        println!("Playing {:?}", p.state.play_sound);
+
         #[cfg(feature = "hardware")]
-        let _ = sound::tone_sequence(&sound);
+        sound::tone_sequence(&sound).unwrap().wait().unwrap();
 
         p.state.play_sound = SoundType::None;
 

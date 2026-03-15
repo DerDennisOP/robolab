@@ -128,13 +128,7 @@ impl BotSensor for Sensors {
             .unwrap();
 
         for _ in 0..=1 {
-            while !(self.gyro.0.set_mode_gyro_cal().is_ok()
-                || self.gyro.0.set_mode_gyro_ang().is_ok())
-            {
-                let _ = self.gyro.0.set_mode_gyro_cal();
-
-                let _ = self.gyro.0.set_mode_gyro_ang();
-            }
+            self.calibrate_orientation();
             thread::sleep(Duration::from_secs(1));
         }
 
@@ -184,10 +178,13 @@ impl BotSensor for Sensors {
     }
 
     fn calibrate_orientation(&mut self) {
-        while !(self.gyro.0.set_mode_gyro_cal().is_ok() || self.gyro.0.set_mode_gyro_ang().is_ok())
+        let mut gyro_cal = self.gyro.0.set_mode_gyro_cal();
+        let mut gyro_ang = self.gyro.0.set_mode_gyro_ang();
+
+        while !(gyro_cal.is_ok() || gyro_ang.is_ok())
         {
-            let _ = self.gyro.0.set_mode_gyro_cal();
-            let _ = self.gyro.0.set_mode_gyro_ang();
+            gyro_cal = self.gyro.0.set_mode_gyro_cal();
+            gyro_ang = self.gyro.0.set_mode_gyro_ang();
         }
     }
 

@@ -78,14 +78,12 @@ impl BotMotor for Motors {
             self.motor_left.set_duty_cycle_sp(speed).unwrap();
             self.motor_left.set_duty_cycle_sp(speed).unwrap();
             self.motor_left.set_duty_cycle_sp(speed).unwrap();
-            
         }
 
         if side == MotorSide::Right || side == MotorSide::Both {
             self.motor_right.set_duty_cycle_sp(speed).unwrap();
             self.motor_right.set_duty_cycle_sp(speed).unwrap();
             self.motor_right.set_duty_cycle_sp(speed).unwrap();
-            
         }
     }
 

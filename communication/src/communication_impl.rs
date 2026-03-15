@@ -1,6 +1,6 @@
 use crate::easy_client::EasyMqttClient;
 use bus::bus::Direction;
-use bus::bus::{BotMovementStatus, BusPriority, MessagePathReceived, TargetMessageType, SoundType};
+use bus::bus::{BotMovementStatus, BusPriority, MessagePathReceived, SoundType, TargetMessageType};
 use bus::cmp::*;
 use bus::markers::{
     CommPath, CommPathSelect, CommReceiveMessage, CommSendReady, CommTargetMessage, CommTestPlanet,
@@ -324,7 +324,7 @@ impl Communication {
             .unwrap();
 
         p.state.communication_status.send_ready = false;
-        p.state.communication_status.receive_message = true;        
+        p.state.communication_status.receive_message = true;
         p.state.movement_status = BotMovementStatus::ScanningNode;
 
         Pipeline::resolve(p)
@@ -645,7 +645,11 @@ impl Communication {
 
                 p.intent.direction.dominate(BusPriority::High);
 
-                p.intent.direction.set(direction_from_i32(*start_direction), BusPriority::High, true);
+                p.intent.direction.set(
+                    direction_from_i32(*start_direction),
+                    BusPriority::High,
+                    true,
+                );
 
                 p.state.communication_status.send_path_select = (false, None);
                 p.state.communication_status.receive_path_select = true;

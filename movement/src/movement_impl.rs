@@ -1,10 +1,12 @@
 use crate::config::*;
 use crate::pid::Pid;
 use bus::bus::Direction;
-use bus::bus::{BotMovementStatus, BotPossiblePath, BusPriority, DIRECTIONS, DirectionArray, SoundType};
+use bus::bus::{
+    BotMovementStatus, BotPossiblePath, BusPriority, DIRECTIONS, DirectionArray, SoundType,
+};
 use bus::cmp::*;
 use bus::markers::{
-    MoveCenterNode, MoveFollowLine, MovePathFollowStart, MoveScanNode, MoveSensors, MoveTurnAround
+    MoveCenterNode, MoveFollowLine, MovePathFollowStart, MoveScanNode, MoveSensors, MoveTurnAround,
 };
 use bus::pipeline_impl::Pipeline;
 use robolab_bot_base::{RlMovement, movement::BotMovement};
@@ -35,7 +37,6 @@ use std::io;
 extern crate ev3dev_lang_rust;
 #[cfg(feature = "hardware")]
 use ev3dev_lang_rust::sound;
-
 
 #[cfg(feature = "hardware")]
 type BotMotors = Motors;
@@ -252,7 +253,6 @@ impl Movement {
                 return Pipeline::resolve(p);
             }
 
-
             // self.motors.set_speed(dir * max_l, MotorSide::Left);
             // self.motors.set_speed(-dir * max_r, MotorSide::Right);
             self.lerp_ticks = Default::default();
@@ -310,7 +310,7 @@ impl Movement {
         self.update_odometry();
         // println!("self.obstacle_distance: {:?}", self.obstacle_distance); #fehlerhaft
         if self.obstacle_distance < 50 {
-            println!("Obstacle found!");
+            //println!("Obstacle found!");
             self.motors.set_speed(0, MotorSide::Both);
             p.state.movement_status = BotMovementStatus::TurnAround;
             return Pipeline::resolve(p);
@@ -387,14 +387,12 @@ impl Movement {
             return Pipeline::resolve(p);
         }
 
-
-
         let (max_l, max_r) = Self::to_max(100, 100);
 
         if !self.reset {
             p.state.play_sound = SoundType::Node;
             let sound = SoundType::match_sound(&mut p);
-            sound::tone_sequence(&sound);
+            //sound::tone_sequence(&sound);
 
             self.sensor.calibrate_orientation();
             self.gyro = (0, p.state.position.1);
@@ -443,6 +441,7 @@ impl Movement {
 
         self.current_node = Default::default();
 
+        /*
         println!(
             "North: {:?}; East: {:?}; South: {:?}; West: {:?};",
             p.intent.direction.get(Direction::North),
@@ -451,8 +450,12 @@ impl Movement {
             p.intent.direction.get(Direction::West)
         );
 
+         */
+
         self.correct_pos = (false, Duration::from_secs(0), None);
         self.reset = false;
+
+        //Self::play_sound_comm();
 
         self.motors.set_speed(0, MotorSide::Both);
         p.state.movement_status = BotMovementStatus::ScanningNodeDone;
@@ -472,7 +475,7 @@ impl Movement {
             println!("Drehe um!");
             p.state.play_sound = SoundType::Turn;
             let sound = SoundType::match_sound(&mut p);
-            sound::tone_sequence(&sound);
+            //sound::tone_sequence(&sound);
             self.reset = true;
         };
 
@@ -589,7 +592,10 @@ impl Movement {
         let snapped = match (self.prev_node_color, self.last_node_color) {
             (Some(prev), Some(cur)) => {
                 let same_color = prev == cur;
-                (parity_snap(raw.0, same_color), parity_snap(raw.1, same_color))
+                (
+                    parity_snap(raw.0, same_color),
+                    parity_snap(raw.1, same_color),
+                )
             }
             _ => {
                 // First node: no previous color, fall back to nearest 500mm
@@ -606,17 +612,21 @@ impl Movement {
 
         p.state.position.0.0 += snapped.0;
         p.state.position.0.1 += snapped.1;
-        println!("Pos: {:?} {:?}", p.state.position.0, (raw.0 - (snapped.0 * 500), raw.1 - (snapped.1 * 500)));
+        println!(
+            "Pos: {:?} {:?}",
+            p.state.position.0,
+            (raw.0 - (snapped.0 * 500), raw.1 - (snapped.1 * 500))
+        );
 
         self.current_position = (0, 0);
     }
-/*
-    fn play_sound_comm<M>(p: &mut Pipeline<M>) -> Pipeline<(PlaySound, M)> {
-        #[cfg(feature = "hardware")]
-        
-        Pipeline::resolve(p)
-    }
- */
+    /*
+       fn play_sound_comm<M>(p: &mut Pipeline<M>) -> Pipeline<(PlaySound, M)> {
+           #[cfg(feature = "hardware")]
+
+           Pipeline::resolve(p)
+       }
+    */
     /*
     fn node_swing(&mut self, max_l: i32, max_r: i32) -> bool {
         let mut on_node: bool = false;

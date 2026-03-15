@@ -127,19 +127,14 @@ impl BotSensor for Sensors {
             .map_err(|e| println!("Error Farbe: {e}"))
             .unwrap();
 
-        for _ in 0..1 {
-            self.gyro
-                .0
-                .set_mode_gyro_cal()
-                .map_err(|e| println!("Error Gyro cal: {e}"))
-                .unwrap();
+        for _ in 0..=1 {
+            while !(self.gyro.0.set_mode_gyro_cal().is_ok()
+                || self.gyro.0.set_mode_gyro_ang().is_ok())
+            {
+                let _ = self.gyro.0.set_mode_gyro_cal();
 
-            self.gyro
-                .0
-                .set_mode_gyro_ang()
-                .map_err(|e| println!("Error Gyro ang: {e}"))
-                .unwrap();
-
+                let _ = self.gyro.0.set_mode_gyro_ang();
+            }
             thread::sleep(Duration::from_secs(1));
         }
 
@@ -189,17 +184,11 @@ impl BotSensor for Sensors {
     }
 
     fn calibrate_orientation(&mut self) {
-        self.gyro
-            .0
-            .set_mode_gyro_cal()
-            .map_err(|e| println!("Error Gyro cal in cal_ori: {e}"))
-            .unwrap();
-
-        self.gyro
-            .0
-            .set_mode_gyro_ang()
-            .map_err(|e| println!("Error Gyro ang in cal_ori: {e}"))
-            .unwrap();
+        while !(self.gyro.0.set_mode_gyro_cal().is_ok() || self.gyro.0.set_mode_gyro_ang().is_ok())
+        {
+            let _ = self.gyro.0.set_mode_gyro_cal();
+            let _ = self.gyro.0.set_mode_gyro_ang();
+        }
     }
 
     fn simulate_orientation(&mut self, _orientation: i32) {

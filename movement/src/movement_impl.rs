@@ -6,7 +6,8 @@ use bus::bus::{
 };
 use bus::cmp::*;
 use bus::markers::{
-    MoveCenterNode, MoveFollowLine, MovePathFollowStart, MoveScanNode, MoveSensors, MoveTurnAround, PlaySound, CommReceiveMessage
+    CommReceiveMessage, MoveCenterNode, MoveFollowLine, MovePathFollowStart, MoveScanNode,
+    MoveSensors, MoveTurnAround, PlaySound,
 };
 use bus::pipeline_impl::Pipeline;
 use robolab_bot_base::{RlMovement, movement::BotMovement};
@@ -650,18 +651,21 @@ impl Movement {
 
     pub fn play_sound<M, I1, I2, I3>(&self, mut p: Pipeline<M>) -> Pipeline<(PlaySound, M)>
     where
-        M: NotIn<PlaySound> + Contains<MoveScanNode, I1> + Contains<MoveScanNode, I2> + Contains<CommReceiveMessage, I3>,
-    { 
-        if p.state.play_sound == SoundType::None{
+        M: NotIn<PlaySound>
+            + Contains<MoveScanNode, I1>
+            + Contains<MoveScanNode, I2>
+            + Contains<CommReceiveMessage, I3>,
+    {
+        if p.state.play_sound == SoundType::None {
             return Pipeline::resolve(p);
         }
         p.state.play_sound = SoundType::None;
-        
+
         let sound = match p.state.play_sound {
             SoundType::Turn => [(392.00, 350, 100), (392.00, 350, 100)],
             SoundType::Node => [(450.00, 350, 100), (350.00, 350, 100)],
             SoundType::Finished => [(600.00, 350, 100), (600.00, 350, 100)],
-            SoundType::None => [(0.0, 0, 0), (0.0, 0, 0)], 
+            SoundType::None => [(0.0, 0, 0), (0.0, 0, 0)],
         };
 
         let _ = sound::tone_sequence(&sound);

@@ -21,7 +21,8 @@ impl Pid {
         // let k_p = K_P_LOW + (K_P_HIGH - K_P_LOW) * t / LERP_ERROR_MAX;
         // let k_d = K_D_LOW + (K_D_HIGH - K_D_LOW) * t / LERP_ERROR_MAX;
 
-        let sensitivity = SENSITIVITY_LOW + (SENSITIVITY_HIGH - SENSITIVITY_LOW) * t / LERP_ERROR_MAX;
+        let sensitivity =
+            SENSITIVITY_LOW + (SENSITIVITY_HIGH - SENSITIVITY_LOW) * t / LERP_ERROR_MAX;
         let (k_p, k_d) = (K_P_HIGH, K_D_HIGH);
 
         let p_term: i32 = (k_p * error) >> 11;

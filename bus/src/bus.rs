@@ -171,7 +171,7 @@ pub enum TargetMessageType {
     ExplorationCompleted,
 }
 
- #[derive(PartialEq, Default, Clone, Copy, Debug)]
+#[derive(PartialEq, Default, Clone, Copy, Debug)]
 pub enum SoundType {
     Node,
     Turn,

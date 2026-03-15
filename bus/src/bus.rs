@@ -171,6 +171,18 @@ pub enum TargetMessageType {
     ExplorationCompleted,
 }
 
+ #[derive(Default, Clone, Copy, Debug)]
+pub enum SoundType {
+    Node,
+    Turn,
+    Finished,
+    #[default] None,
+}
+
+
+
+
+
 #[derive(Default, Clone, Copy, Debug)]
 pub struct BotCommunicationStatuses {
     pub send_ready: bool,
@@ -200,6 +212,7 @@ pub struct BusState {
     pub obstacle_found: bool,
     pub upcomming_direction: Direction,
     pub target: (Option<(i32, i32)>, bool),
+    pub play_sound: SoundType,
 }
 
 impl Default for BusState {
@@ -215,6 +228,7 @@ impl Default for BusState {
             obstacle_found: false,
             upcomming_direction: Direction::North,
             target: (None, false),
+            play_sound: SoundType::None,
         }
     }
 }
@@ -344,5 +358,17 @@ pub struct BusIntent {
 impl BusIntent {
     pub fn new() -> Self {
         Self::default()
+    }
+}
+
+use crate::pipeline_impl::Pipeline;
+impl SoundType{
+    pub fn match_sound<M>(p: &mut Pipeline<M>) -> [(f32, i32, i32); 2] {
+        match p.state.play_sound {
+            SoundType::Turn => [(392.00, 350, 100) , (392.00, 350, 100)],
+            SoundType::Node => [(392.00, 350, 100) , (392.00, 350, 100)],
+            SoundType::Finished => [(392.00, 350, 100) , (392.00, 350, 100)],
+            SoundType::None => [(0.0, 0, 0) , (0.0, 0, 0)],
+        }
     }
 }

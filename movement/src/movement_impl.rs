@@ -1,10 +1,10 @@
 use crate::config::*;
 use crate::pid::Pid;
 use bus::bus::Direction;
-use bus::bus::{BotMovementStatus, BotPossiblePath, BusPriority, DIRECTIONS, DirectionArray};
+use bus::bus::{BotMovementStatus, BotPossiblePath, BusPriority, DIRECTIONS, DirectionArray, SoundType};
 use bus::cmp::*;
 use bus::markers::{
-    MoveCenterNode, MoveFollowLine, MovePathFollowStart, MoveScanNode, MoveSensors, MoveTurnAround,
+    MoveCenterNode, MoveFollowLine, MovePathFollowStart, MoveScanNode, MoveSensors, MoveTurnAround
 };
 use bus::pipeline_impl::Pipeline;
 use robolab_bot_base::{RlMovement, movement::BotMovement};
@@ -450,7 +450,7 @@ impl Movement {
         self.correct_pos = (false, Duration::from_secs(0), None);
         self.reset = false;
 
-        //Self::finished_comm_sound();
+        //Self::play_sound_comm();
 
         self.motors.set_speed(0, MotorSide::Both);
         p.state.movement_status = BotMovementStatus::ScanningNodeDone;
@@ -483,6 +483,10 @@ impl Movement {
             p.state.obstacle_found = true;
             p.state.movement_status = BotMovementStatus::TurnAroundDone;
         };
+
+        p.state.play_sound = SoundType::Turn;
+        let sound = SoundType::match_sound(&mut p);
+        sound::tone_sequence(&sound);
 
         Pipeline::resolve(p)
     }
@@ -604,79 +608,13 @@ impl Movement {
 
         self.current_position = (0, 0);
     }
-
-    fn finished_comm_sound() {
-        // #[cfg(feature = "hardware")]
-        // sound::tone_sequence(&[
-        //     (392.00, 350, 100),
-        //     (392.00, 350, 100),
-        //     (392.00, 350, 100),
-        //     (311.1, 250, 100),
-        //     (466.20, 025, 100),
-        //     (392.00, 350, 100),
-        //     (311.10, 250, 100),
-        //     (466.2, 025, 100),
-        //     (392.00, 700, 100),
-        //     (587.32, 350, 100),
-        //     (587.32, 350, 100),
-        //     (587.32, 350, 100),
-        //     (622.26, 250, 100),
-        //     (466.20, 025, 100),
-        //     (369.99, 350, 100),
-        //     (311.10, 250, 100),
-        //     (466.20, 025, 100),
-        //     (392.00, 700, 100),
-        //     (784.00, 350, 100),
-        //     (392.00, 250, 100),
-        //     (392.00, 025, 100),
-        //     (784.00, 350, 100),
-        //     (739.98, 250, 100),
-        //     (698.46, 025, 100),
-        //     (659.26, 025, 100),
-        //     (622.26, 025, 100),
-        //     (659.26, 050, 400),
-        //     (415.30, 025, 200),
-        //     (554.36, 350, 100),
-        //     (523.25, 250, 100),
-        //     (493.88, 025, 100),
-        //     (466.16, 025, 100),
-        //     (440.00, 025, 100),
-        //     (466.16, 050, 400),
-        //     (311.13, 025, 200),
-        //     (369.99, 350, 100),
-        //     (311.13, 250, 100),
-        //     (392.00, 025, 100),
-        //     (466.16, 350, 100),
-        //     (392.00, 250, 100),
-        //     (466.16, 025, 100),
-        //     (587.32, 700, 100),
-        //     (784.00, 350, 100),
-        //     (392.00, 250, 100),
-        //     (392.00, 025, 100),
-        //     (784.00, 350, 100),
-        //     (739.98, 250, 100),
-        //     (698.46, 025, 100),
-        //     (659.26, 025, 100),
-        //     (622.26, 025, 100),
-        //     (659.26, 050, 400),
-        //     (415.30, 025, 200),
-        //     (554.36, 350, 100),
-        //     (523.25, 250, 100),
-        //     (493.88, 025, 100),
-        //     (466.16, 025, 100),
-        //     (440.00, 025, 100),
-        //     (466.16, 050, 400),
-        //     (311.13, 025, 200),
-        //     (392.00, 350, 100),
-        //     (311.13, 250, 100),
-        //     (466.16, 025, 100),
-        //     (392.00, 300, 150),
-        //     (311.13, 250, 100),
-        //     (466.16, 025, 100),
-        //     (392.00, 700, 0),
-        // ]).unwrap();
+/*
+    fn play_sound_comm<M>(p: &mut Pipeline<M>) -> Pipeline<(PlaySound, M)> {
+        #[cfg(feature = "hardware")]
+        
+        Pipeline::resolve(p)
     }
-
+ */
     /*
     fn node_swing(&mut self, max_l: i32, max_r: i32) -> bool {
         let mut on_node: bool = false;

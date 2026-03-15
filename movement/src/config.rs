@@ -42,7 +42,7 @@ pub(super) const TARGET_COLOR: i32 = ((MEAN_COLORS[0].0 + MEAN_COLORS[1].0)
     / 2;
 
 #[cfg(not(feature = "hardware"))]
-pub(super) const K_P: i32 = 40;
+pub(super) const K_P: i32 = 160;
 #[cfg(not(feature = "hardware"))]
 pub(super) const K_D: i32 = 0;
 #[cfg(not(feature = "hardware"))]
@@ -64,33 +64,29 @@ pub(super) const CURVE_FILTER_ALPHA: i32 = 0;
 pub(super) const CURVE_FACTOR: i32 = 0;
 
 #[cfg(feature = "hardware")]
-pub(super) const K_P: i32 = 15; // 0,03515625 >> 15
-#[cfg(feature = "hardware")]
 pub(super) const K_I: i32 = 4; // 0,000349 >> 21
-#[cfg(feature = "hardware")]
-pub(super) const K_D: i32 = 9; // 0,03515625 >> 30
 
 #[cfg(feature = "hardware")]
-pub(super) const K_P_LOW: i32 = K_P;
+pub(super) const K_P_LOW: i32 = 60;
 #[cfg(feature = "hardware")]
-pub(super) const K_P_HIGH: i32 = K_P;
+pub(super) const K_P_HIGH: i32 = 30;
 #[cfg(feature = "hardware")]
-pub(super) const K_D_LOW: i32 = K_D;
+pub(super) const K_D_LOW: i32 = 10;
 #[cfg(feature = "hardware")]
-pub(super) const K_D_HIGH: i32 = K_D;
+pub(super) const K_D_HIGH: i32 = 40;
 
-pub(super) const LERP_ERROR_MAX: i32 = 256;
+pub(super) const LERP_ERROR_MAX: i32 = 150;
 
-pub(super) const THROTTLE: i32 = 80;
-pub(super) const SENSITIVITY: i32 = 195; //mult von pid
+pub(super) const THROTTLE: i32 = 50;
+pub(super) const SENSITIVITY: i32 = 190; //mult von pid
 pub(super) const DT_NOM_US: i32 = 10_000;
 
 pub(super) const D_FILTER_ALPHA: i32 = 3; //"runden" von k_p 3
 pub(super) const D_FILTER_DEN: i32 = 8;
 
 #[cfg(feature = "hardware")]
-pub(super) const CURVE_FILTER_ALPHA: i32 = 40; // merken der kurvengeschwindigkeit
+pub(super) const CURVE_FILTER_ALPHA: i32 = 240; // anti merken der kurvengeschwindigkeit
 
 #[cfg(feature = "hardware")]
-pub(super) const CURVE_FACTOR: i32 = 18; // 26
-pub(super) const MIN_THROTTLE: i32 = 10; // -30
+pub(super) const CURVE_FACTOR: i32 = 200; // 26
+pub(super) const MIN_THROTTLE: i32 = 20; // -30

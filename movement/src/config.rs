@@ -59,6 +59,8 @@ pub(super) const K_D_HIGH: i32 = K_D;
 
 #[cfg(not(feature = "hardware"))]
 pub(super) const CURVE_FILTER_ALPHA: i32 = 0;
+#[cfg(not(feature = "hardware"))]
+pub(super) const CURVE_FILTER_BETA: i32 = 0;
 
 #[cfg(not(feature = "hardware"))]
 pub(super) const CURVE_FACTOR: i32 = 0;
@@ -71,22 +73,24 @@ pub(super) const K_P_LOW: i32 = 60;
 #[cfg(feature = "hardware")]
 pub(super) const K_P_HIGH: i32 = 30;
 #[cfg(feature = "hardware")]
-pub(super) const K_D_LOW: i32 = 10;
+pub(super) const K_D_LOW: i32 = 9;
 #[cfg(feature = "hardware")]
-pub(super) const K_D_HIGH: i32 = 40;
+pub(super) const K_D_HIGH: i32 = 35;
 
-pub(super) const LERP_ERROR_MAX: i32 = 150;
+pub(super) const LERP_ERROR_MAX: i32 = 800;
 
 pub(super) const THROTTLE: i32 = 50;
-pub(super) const SENSITIVITY: i32 = 190; //mult von pid
+pub(super) const SENSITIVITY: i32 = 300; //mult von pid
 pub(super) const DT_NOM_US: i32 = 10_000;
 
 pub(super) const D_FILTER_ALPHA: i32 = 3; //"runden" von k_p 3
 pub(super) const D_FILTER_DEN: i32 = 8;
 
 #[cfg(feature = "hardware")]
-pub(super) const CURVE_FILTER_ALPHA: i32 = 240; // anti merken der kurvengeschwindigkeit
+pub(super) const CURVE_FILTER_ALPHA: i32 = 80; // % anti merken der kurvengeschwindigkeit
+#[cfg(feature = "hardware")]
+pub(super) const CURVE_FILTER_BETA: i32 = 2; // % anti merken der kurvengeschwindigkeit
 
 #[cfg(feature = "hardware")]
-pub(super) const CURVE_FACTOR: i32 = 200; // 26
+pub(super) const CURVE_FACTOR: i32 = 10; // 26
 pub(super) const MIN_THROTTLE: i32 = 20; // -30

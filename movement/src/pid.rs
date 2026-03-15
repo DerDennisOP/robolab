@@ -14,12 +14,14 @@ impl Pid {
     }
 
     pub fn follow_line(&mut self, error: i32, dt_us: i32) -> (i32, i32) {
-        let t = (self.smooth_deg.abs() * CURVE_FACTOR / 8).min(LERP_ERROR_MAX);
+        let t = (self.smooth_deg.abs() * 50).min(LERP_ERROR_MAX);
         // println!("{}", t);
 
-        let k_p = K_P_LOW + (K_P_HIGH - K_P_LOW) * t / LERP_ERROR_MAX;
-        let k_d = K_D_LOW + (K_D_HIGH - K_D_LOW) * t / LERP_ERROR_MAX;
-        // let (k_p, k_d) = (K_P_HIGH, K_D_HIGH);
+        // let k_p = K_P_LOW + (K_P_HIGH - K_P_LOW) * t / LERP_ERROR_MAX;
+        // let k_d = K_D_LOW + (K_D_HIGH - K_D_LOW) * t / LERP_ERROR_MAX;
+
+        let sens = SENSITIVITY + (180 - SENSITIVITY) * t / LERP_ERROR_MAX;
+        let (k_p, k_d) = (K_P_HIGH, K_D_HIGH);
 
         let p_term: i32 = (k_p * error) >> 11;
 
@@ -41,10 +43,14 @@ impl Pid {
         self.error_vec_last_filtered = filtered;
 
         let mut deg = p_term + i_term + d_term;
-        deg = (deg * SENSITIVITY / 100).clamp(-150, 150);
+        // deg = (deg * SENSITIVITY / 100).clamp(-150, 150);
+        deg = (deg * sens / 100).clamp(-150, 150);
 
-        self.smooth_deg =
-            (CURVE_FILTER_ALPHA * deg + (100 - CURVE_FILTER_ALPHA) * self.smooth_deg) / 100;
+        self.smooth_deg = if deg > self.smooth_deg {
+            (CURVE_FILTER_ALPHA * deg + (100 - CURVE_FILTER_ALPHA) * self.smooth_deg) / 100
+        } else {
+            (CURVE_FILTER_BETA * deg + (100 - CURVE_FILTER_BETA) * self.smooth_deg) / 100
+        };
 
         let current_throttle = (THROTTLE - self.smooth_deg * CURVE_FACTOR / 8).max(MIN_THROTTLE);
         // let current_throttle = 70;

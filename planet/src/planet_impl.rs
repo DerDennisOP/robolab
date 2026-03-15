@@ -560,18 +560,6 @@ impl Planet {
                 println!("Idle / waiting for new targets");
             }
 
-            println!(
-                "DEBUG: target={:?}, cache_path={:?}, next_direction={:?}",
-                p.state.target.0,
-                self.cache_path.is_some(),
-                self.next_direction
-            );
-
-            /*
-            if self.check_target(&mut p) || self.handle_exploration(&mut p, current_node)
-                || self.follow_cached_path(&mut p)
-
-             */
             if self.follow_cached_path(&mut p)
                 || self.check_target(&mut p)
                 || self.handle_exploration(&mut p, current_node)

@@ -31,7 +31,7 @@ fn setup_mock() -> Mock {
     let mut map = MockMap::new();
     // map.parse("Mebi-T20", None);
     // map.parse("Fassaden", None);
-    map.parse("Fassaden-T", None);
+    map.parse("Fassaden", None);
 
     let bot = Brain::new();
     Mock::new(map, bot)

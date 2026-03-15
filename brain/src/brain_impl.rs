@@ -91,6 +91,7 @@ impl Brain {
             .then(|p| self.m.center_node(p))
             .then(|p| self.m.scan_nodes(p))
             .then(|p| self.m.turn_around(p))
+            .then(|p| self.m.play_sound(p))
             .then(|p| self.execute(p));
 
         self.state = pipe.state;

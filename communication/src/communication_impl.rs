@@ -653,6 +653,7 @@ impl Communication {
 
                 p.state.communication_status.send_path_select = (false, None);
                 p.state.communication_status.receive_path_select = true;
+                p.state.play_sound = SoundType::Node;
             }
 
             IncomingMessage::Planet {

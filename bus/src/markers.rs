@@ -12,6 +12,8 @@ pub struct MoveCenterNode;
 pub struct MoveScanNode;
 pub struct MoveTurnAround;
 
+pub struct PlaySound;
+
 pub struct MapUpdate;
 
 pub struct BrainExecute;

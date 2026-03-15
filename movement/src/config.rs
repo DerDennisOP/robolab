@@ -1,9 +1,14 @@
 use crate::sensors::Color;
 
 pub(super) const WHEEL_RADIUS: i32 = 14; // mm
+<<<<<<< HEAD
 pub(super) const WHEEL_SCOPE: i32 =
     (2.0 * std::f32::consts::PI * WHEEL_RADIUS as f32 * 16.0) as i32; // circumference * 16, for odometry fixed-point
 pub(super) const BASE_SPEED: i32 = 80;
+=======
+pub(super) const WHEEL_SCOPE: i32 = (2.0 * std::f32::consts::PI * WHEEL_RADIUS as f32 * 16.0) as i32; // circumference * 16, for odometry fixed-point
+pub(super) const BASE_SPEED: i32 = 60;
+>>>>>>> 7bfcc03 (new pid finish)
 pub(super) const BASE_SPEED_OFFSET: i32 = (BASE_SPEED as f32 * 0.92).round() as i32;
 
 pub(super) const SIN_LUT: [i16; 360] = [
@@ -64,6 +69,11 @@ pub(super) const CURVE_FILTER_ALPHA: i32 = 0;
 pub(super) const CURVE_FILTER_BETA: i32 = 0;
 
 #[cfg(not(feature = "hardware"))]
+pub(super) const SENSITIVITY_HIGH: i32 = 100; //mult von pid
+#[cfg(not(feature = "hardware"))]
+pub(super) const SENSITIVITY_LOW: i32 = 100; //mult von pid
+
+#[cfg(not(feature = "hardware"))]
 pub(super) const CURVE_FACTOR: i32 = 0;
 
 #[cfg(feature = "hardware")]
@@ -72,26 +82,28 @@ pub(super) const K_I: i32 = 4; // 0,000349 >> 21
 #[cfg(feature = "hardware")]
 pub(super) const K_P_LOW: i32 = 60;
 #[cfg(feature = "hardware")]
-pub(super) const K_P_HIGH: i32 = 30;
+pub(super) const K_P_HIGH: i32 = 60;
 #[cfg(feature = "hardware")]
 pub(super) const K_D_LOW: i32 = 9;
 #[cfg(feature = "hardware")]
-pub(super) const K_D_HIGH: i32 = 35;
+pub(super) const K_D_HIGH: i32 = 9;
 
 pub(super) const LERP_ERROR_MAX: i32 = 800;
 
-pub(super) const THROTTLE: i32 = 50;
-pub(super) const SENSITIVITY: i32 = 300; //mult von pid
+pub(super) const THROTTLE: i32 = 70;
+#[cfg(feature = "hardware")]
+pub(super) const SENSITIVITY_HIGH: i32 = 90; //mult von pid
+#[cfg(feature = "hardware")]
+pub(super) const SENSITIVITY_LOW: i32 = 200; //mult von pid
 pub(super) const DT_NOM_US: i32 = 10_000;
 
-pub(super) const D_FILTER_ALPHA: i32 = 3; //"runden" von k_p 3
-pub(super) const D_FILTER_DEN: i32 = 8;
+pub(super) const D_FILTER_ALPHA: i32 = 1000; //"runden" von k_p 3
 
 #[cfg(feature = "hardware")]
-pub(super) const CURVE_FILTER_ALPHA: i32 = 80; // % anti merken der kurvengeschwindigkeit
+pub(super) const CURVE_FILTER_ALPHA: i32 = 900; // % anti merken der kurvengeschwindigkeit
 #[cfg(feature = "hardware")]
-pub(super) const CURVE_FILTER_BETA: i32 = 2; // % anti merken der kurvengeschwindigkeit
+pub(super) const CURVE_FILTER_BETA: i32 = 300; // % anti merken der kurvengeschwindigkeit
 
 #[cfg(feature = "hardware")]
-pub(super) const CURVE_FACTOR: i32 = 10; // 26
-pub(super) const MIN_THROTTLE: i32 = 20; // -30
+pub(super) const CURVE_FACTOR: i32 = 40; // 26
+pub(super) const MIN_THROTTLE: i32 = -30; // -30

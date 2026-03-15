@@ -349,9 +349,9 @@ impl Movement {
         let dt = self.sensor.get_delta_t();
 
         if self.correct_pos.2.is_none() {
-            // self.motors.set_speed(max_l, MotorSide::Left);
-            // self.motors.set_speed(max_r, MotorSide::Right);
-            self.motor_lerp(max_l, max_r, 10);
+            self.motors.set_speed(max_l, MotorSide::Left);
+            self.motors.set_speed(max_r, MotorSide::Right);
+            // self.motor_lerp(max_l, max_r, 10);
             self.correct_pos.2 = Some(Duration::ZERO);
         }
 
@@ -360,7 +360,7 @@ impl Movement {
         if !self.correct_pos.0 {
             if self.color.0 != Color::Red && self.color.0 != Color::Blue {
                 self.correct_pos.0 = true;
-                self.correct_pos.1 = self.correct_pos.2.unwrap() * 5 / 2;
+                self.correct_pos.1 = self.correct_pos.2.unwrap() * 3 / 2;
             }
 
             return Pipeline::resolve(p);
@@ -392,7 +392,6 @@ impl Movement {
         if !self.reset {
             p.state.play_sound = SoundType::Node;
             let sound = SoundType::match_sound(&mut p);
-            //sound::tone_sequence(&sound);
 
             self.sensor.calibrate_orientation();
             self.gyro = (0, p.state.position.1);
@@ -475,7 +474,6 @@ impl Movement {
             println!("Drehe um!");
             p.state.play_sound = SoundType::Turn;
             let sound = SoundType::match_sound(&mut p);
-            //sound::tone_sequence(&sound);
             self.reset = true;
         };
 
@@ -573,8 +571,6 @@ impl Movement {
 
         let raw = self.get_coords_mm();
 
-        // Snap a mm value to the nearest grid unit (500mm), corrected for parity.
-        // same_color=true means even number of steps, false means odd.
         let parity_snap = |v: i32, same_color: bool| -> i32 {
             let units = (v.abs() + 250) / 500;
             let units = if (units % 2 == 0) == same_color {
@@ -582,11 +578,11 @@ impl Movement {
             } else {
                 let alt_lo = units.saturating_sub(1);
                 let alt_hi = units + 1;
-                let d_lo = (alt_lo as i32 * 500 - v.abs()).abs();
-                let d_hi = (alt_hi as i32 * 500 - v.abs()).abs();
+                let d_lo = (alt_lo * 500 - v.abs()).abs();
+                let d_hi = (alt_hi * 500 - v.abs()).abs();
                 if d_lo <= d_hi { alt_lo } else { alt_hi }
             };
-            units as i32 * v.signum()
+            units * v.signum()
         };
 
         let snapped = match (self.prev_node_color, self.last_node_color) {
@@ -598,7 +594,6 @@ impl Movement {
                 )
             }
             _ => {
-                // First node: no previous color, fall back to nearest 500mm
                 let round_by_500 = |v: i32| -> i32 {
                     let mut o = v / 500;
                     if (v % 500).abs() >= 250 {

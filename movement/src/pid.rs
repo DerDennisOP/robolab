@@ -5,6 +5,7 @@ pub struct Pid {
     error_vec_sum: i32,
     error_vec_last_filtered: i32,
     smooth_deg: i32,
+    last_deg: i32,
     pub d_rot: i32,
 }
 
@@ -20,7 +21,7 @@ impl Pid {
         // let k_p = K_P_LOW + (K_P_HIGH - K_P_LOW) * t / LERP_ERROR_MAX;
         // let k_d = K_D_LOW + (K_D_HIGH - K_D_LOW) * t / LERP_ERROR_MAX;
 
-        let sens = SENSITIVITY + (180 - SENSITIVITY) * t / LERP_ERROR_MAX;
+        let sensitivity = SENSITIVITY_LOW + (SENSITIVITY_HIGH - SENSITIVITY_LOW) * t / LERP_ERROR_MAX;
         let (k_p, k_d) = (K_P_HIGH, K_D_HIGH);
 
         let p_term: i32 = (k_p * error) >> 11;
@@ -33,8 +34,8 @@ impl Pid {
         let i_term: i32 = (K_I * self.error_vec_sum) >> 21;
 
         let filtered = (D_FILTER_ALPHA * error
-            + (D_FILTER_DEN - D_FILTER_ALPHA) * self.error_vec_last_filtered)
-            / D_FILTER_DEN;
+            + (1000 - D_FILTER_ALPHA) * self.error_vec_last_filtered)
+            / 1000;
 
         let d_term: i32 =
             ((k_d as i64 * (filtered - self.error_vec_last_filtered) as i64 * DT_NOM_US as i64)
@@ -42,21 +43,27 @@ impl Pid {
 
         self.error_vec_last_filtered = filtered;
 
-        let mut deg = p_term + i_term + d_term;
+        let deg = p_term + i_term + d_term;
         // deg = (deg * SENSITIVITY / 100).clamp(-150, 150);
-        deg = (deg * sens / 100).clamp(-150, 150);
+        let deg_scaled = (deg * sensitivity / 100).clamp(-200, 200);
 
-        self.smooth_deg = if deg > self.smooth_deg {
-            (CURVE_FILTER_ALPHA * deg + (100 - CURVE_FILTER_ALPHA) * self.smooth_deg) / 100
+        let deg_abs = deg.abs();
+
+        self.smooth_deg = if deg_abs > self.smooth_deg {
+            (CURVE_FILTER_ALPHA * deg_abs + (1000 - CURVE_FILTER_ALPHA) * self.smooth_deg) / 1000
         } else {
-            (CURVE_FILTER_BETA * deg + (100 - CURVE_FILTER_BETA) * self.smooth_deg) / 100
+            (CURVE_FILTER_BETA * deg_abs + (1000 - CURVE_FILTER_BETA) * self.smooth_deg) / 1000
         };
+
+        self.last_deg = self.smooth_deg;
 
         let current_throttle = (THROTTLE - self.smooth_deg * CURVE_FACTOR / 8).max(MIN_THROTTLE);
         // let current_throttle = 70;
 
-        let mut speed_l = current_throttle + deg;
-        let mut speed_r = current_throttle - deg;
+        // println!("{:?} {:?} {:?}", deg, self.smooth_deg, current_throttle);
+
+        let mut speed_l = current_throttle + deg_scaled;
+        let mut speed_r = current_throttle - deg_scaled;
 
         let hi = speed_l.max(speed_r);
         let lo = speed_l.min(speed_r);

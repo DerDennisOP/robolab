@@ -1,6 +1,6 @@
 use crate::easy_client::EasyMqttClient;
 use bus::bus::Direction;
-use bus::bus::{BotMovementStatus, BusPriority, MessagePathReceived, TargetMessageType};
+use bus::bus::{BotMovementStatus, BusPriority, MessagePathReceived, TargetMessageType, SoundType};
 use bus::cmp::*;
 use bus::markers::{
     CommPath, CommPathSelect, CommReceiveMessage, CommSendReady, CommTargetMessage, CommTestPlanet,
@@ -673,6 +673,12 @@ impl Communication {
 
             IncomingMessage::Done { message } => {
                 println!("Done: {}", message);
+
+                /*hierhin
+                p.state.play_sound = SoundType::Finished;
+                let sound = SoundType::match_sound(&mut p);
+                sound::tone_sequence(&sound);*/
+
                 p.state.communication_status.receive_done = true;
             }
         }

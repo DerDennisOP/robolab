@@ -12,11 +12,6 @@ use robolab_bot_base::{RlMovement, movement::BotMovement};
 #[allow(unused_imports)]
 use tracing::{debug, error, info, trace, warn};
 
-#[cfg(feature = "hardware")]
-extern crate ev3dev_lang_rust;
-#[cfg(feature = "hardware")]
-use ev3dev_lang_rust::sound;
-
 #[allow(unused_imports)]
 use crate::motor::{BotMotor, MockMotors, MotorSide};
 
@@ -35,6 +30,12 @@ use std::fs::File;
 use std::io::Write;
 
 use std::io;
+
+#[cfg(feature = "hardware")]
+extern crate ev3dev_lang_rust;
+#[cfg(feature = "hardware")]
+use ev3dev_lang_rust::sound;
+
 
 #[cfg(feature = "hardware")]
 type BotMotors = Motors;
@@ -133,9 +134,6 @@ impl Movement {
         self.correct_pos = (false, Duration::from_secs(0), None);
         self.correct_ori = Default::default();
         self.reset = false;
-
-        #[cfg(feature = "hardware")]
-        sound::set_volume(100).unwrap();
     }
 
     pub fn write(&mut self) {
@@ -310,8 +308,8 @@ impl Movement {
         self.follow_line_action();
 
         self.update_odometry();
-
-        if self.obstacle_distance < 20 {
+        // println!("self.obstacle_distance: {:?}", self.obstacle_distance); #fehlerhaft
+        if self.obstacle_distance < 50 {
             println!("Obstacle found!");
             self.motors.set_speed(0, MotorSide::Both);
             p.state.movement_status = BotMovementStatus::TurnAround;
@@ -389,9 +387,15 @@ impl Movement {
             return Pipeline::resolve(p);
         }
 
+
+
         let (max_l, max_r) = Self::to_max(100, 100);
 
         if !self.reset {
+            p.state.play_sound = SoundType::Node;
+            let sound = SoundType::match_sound(&mut p);
+            sound::tone_sequence(&sound);
+
             self.sensor.calibrate_orientation();
             self.gyro = (0, p.state.position.1);
             self.reset = true;
@@ -467,6 +471,7 @@ impl Movement {
 
         if !self.reset {
             self.turn_offset = self.gyro.0;
+            println!("Drehe um!");
             self.reset = true;
         };
 
@@ -486,7 +491,6 @@ impl Movement {
 
         p.state.play_sound = SoundType::Turn;
         let sound = SoundType::match_sound(&mut p);
-        sound::tone_sequence(&sound);
 
         Pipeline::resolve(p)
     }

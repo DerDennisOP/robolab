@@ -665,12 +665,16 @@ impl Communication {
                 // println!("Planet: {} {} {} {:?}", name, start_x, start_y, orientation);
                 let pname = name.as_bytes();
                 p.state.init.name[..pname.len()].copy_from_slice(pname);
+
                 p.state.init.start = ((*start_x, *start_y), *orientation);
                 p.state.position.0 = p.state.init.start.0;
+                /*
                 println!("START 1: {:?}", p.state.position);
                 // p.state.position.1 += p.state.init.start.1;
                 p.state.position.1 = p.state.init.start.1.reverse();
                 println!("START 2: {:?}", p.state.position);
+
+                 */
 
                 if !p.state.communication_status.subscribe_planet {
                     println!("Subscribing to planet {}", name);

@@ -311,7 +311,7 @@ impl Movement {
 
         self.update_odometry();
         if self.obstacle_distance < 50 {
-            println!("Obstacle found!");
+            //println!("Obstacle found!");
             self.motors.set_speed(0, MotorSide::Both);
             p.state.movement_status = BotMovementStatus::TurnAround;
             return Pipeline::resolve(p);
@@ -370,7 +370,6 @@ impl Movement {
             return Pipeline::resolve(p);
         }
 
-
         self.motors.set_speed(0, MotorSide::Both);
         self.correct_pos = (false, Duration::from_secs(0), None);
         p.state.movement_status = BotMovementStatus::PathFollowDone;
@@ -408,7 +407,6 @@ impl Movement {
         /*  wieder zentrieren
          */
 
-
         let ori_raw = self.gyro.0;
         if self.color.0 == Color::Black {
             let dir = Direction::match_orientation(ori_raw - self.gyro.1 as i32);
@@ -426,7 +424,7 @@ impl Movement {
         }
 
         if self.current_node.iter().all(|v| !v) {
-            println!("Failed to scan Node!");
+            //println!("Failed to scan Node!");
             self.reset = true;
             return Pipeline::resolve(p);
         }
@@ -470,7 +468,7 @@ impl Movement {
 
         if !self.reset {
             self.turn_offset = self.gyro.0;
-            println!("Drehe um!");
+            //println!("Drehe um!");
             p.state.play_sound = SoundType::Turn;
             self.reset = true;
         };
@@ -606,11 +604,14 @@ impl Movement {
 
         p.state.position.0.0 += snapped.0;
         p.state.position.0.1 += snapped.1;
+        /*
         println!(
             "Pos: {:?} {:?}",
             p.state.position.0,
             (raw.0 - (snapped.0 * 500), raw.1 - (snapped.1 * 500))
         );
+
+         */
 
         self.current_position = (0, 0);
     }

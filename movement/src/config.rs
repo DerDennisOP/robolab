@@ -1,8 +1,7 @@
 use crate::sensors::Color;
 
 pub(super) const WHEEL_DIAMETER: i32 = 56; // mm
-pub(super) const WHEEL_SCOPE: i32 =
-    (std::f32::consts::PI * WHEEL_DIAMETER as f32 * 16.0) as i32; // circumference * 16, for odometry fixed-point
+pub(super) const WHEEL_SCOPE: i32 = (std::f32::consts::PI * WHEEL_DIAMETER as f32 * 16.0) as i32; // circumference * 16, for odometry fixed-point
 pub(super) const BASE_SPEED: i32 = 40;
 pub(super) const BASE_SPEED_OFFSET: i32 = (BASE_SPEED as f32 * 0.92).round() as i32;
 

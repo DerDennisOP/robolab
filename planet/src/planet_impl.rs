@@ -331,7 +331,7 @@ impl Planet {
                 if let Some((last_node, last_dir)) = path.last() {
                     let target = self.paths[last_node][last_dir].0;
 
-                    println!("SETTING TARGET -> {:?}", target);
+                    //println!("SETTING TARGET -> {:?}", target);
 
                     p.state.target.0 = Some(target);
                 }
@@ -354,10 +354,13 @@ impl Planet {
 
     fn check_target<M>(&mut self, p: &mut Pipeline<M>) -> bool {
         if let Some(target) = p.state.target.0 {
+            /*
             println!(
                 "CHECK TARGET -> current: {:?}, target: {:?}",
                 p.state.position.0, target
             );
+
+             */
 
             if p.state.target.1 && p.state.position.0 == target {
                 p.state.communication_status.send_target_message =
@@ -373,7 +376,7 @@ impl Planet {
             if self.cache_path.is_none() {
                 if let Some(path) = self.shortest_path(p.state.position.0, target) {
                     if !path.is_empty() {
-                        println!("PATH TO TARGET FOUND");
+                        //println!("PATH TO TARGET FOUND");
                         self.next_direction = Some(path[0].1);
                         p.intent.direction.set(path[0].1, BusPriority::High, true);
                         self.cache_path = Some(path);
@@ -381,7 +384,7 @@ impl Planet {
                         return true;
                     }
                 } else {
-                    println!("NO PATH TO TARGET YET");
+                    //println!("NO PATH TO TARGET YET");
                 }
             }
         }
@@ -552,6 +555,7 @@ impl Planet {
 
             let current_node = self.update_node_from_scan(&mut p);
 
+            /*
             if let Some(path) = &self.cache_path {
                 println!("FOLLOWING cached path, next step: {:?}", path.last());
             } else if let Some(target) = p.state.target.0 {
@@ -560,14 +564,40 @@ impl Planet {
                 println!("Idle / waiting for new targets");
             }
 
-            if self.follow_cached_path(&mut p)
-                || self.check_target(&mut p)
+             */
+
+            if self.check_target(&mut p)
+                || self.follow_cached_path(&mut p)
                 || self.handle_exploration(&mut p, current_node)
             {
                 return Pipeline::resolve(p);
             }
 
-            //println!("{:?}", self.nodes);
+            println!("{:?}", self.nodes);
+
+            let node_data = self.nodes.get(&p.state.position.0).unwrap();
+
+            // Finde die erste Unexplored-Richtung
+            let chosen_unexplored = DIRECTIONS
+                .iter()
+                .copied()
+                .find(|&dir| node_data.0[dir] == BotPossiblePath::Unexplored);
+
+            if let Some(dir) = chosen_unexplored {
+                // Nur lokale unexplored aktivieren
+                for d in DIRECTIONS {
+                    p.intent.direction.set(d, BusPriority::Medium, d == dir);
+                }
+
+                let decided_dir = p.intent.direction.decide(p.state.position.1);
+                println!(
+                    "DEBUG: decided direction before send_path_select: {:?}",
+                    decided_dir
+                );
+
+                self.send_path_select(&mut p);
+                return Pipeline::resolve(p);
+            }
 
             self.send_path_select(&mut p);
 

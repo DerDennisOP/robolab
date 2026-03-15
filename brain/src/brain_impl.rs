@@ -103,16 +103,17 @@ impl Brain {
         p: Pipeline<M>,
     ) -> Pipeline<(BrainExecute, M)>
     where
-        M: NotIn<BrainExecute> + Contains<CommSendReady, I1>
-                               + Contains<CommPath, I2>
-                               + Contains<CommPathSelect, I3>
-                               + Contains<MoveFollowLine, I4>
-                               + Contains<MoveScanNode, I5>
-                               + Contains<MoveTurnAround, I6>
-                               + Contains<MoveTurnAround, I7>
-                               + Contains<MovePathFollowStart, I8>
-                               + Contains<PlaySound, I9>
-                               + Contains<MapUpdate, I10>,
+        M: NotIn<BrainExecute>
+            + Contains<CommSendReady, I1>
+            + Contains<CommPath, I2>
+            + Contains<CommPathSelect, I3>
+            + Contains<MoveFollowLine, I4>
+            + Contains<MoveScanNode, I5>
+            + Contains<MoveTurnAround, I6>
+            + Contains<MoveTurnAround, I7>
+            + Contains<MovePathFollowStart, I8>
+            + Contains<PlaySound, I9>
+            + Contains<MapUpdate, I10>,
     {
         Pipeline::resolve(p)
     }

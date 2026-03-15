@@ -53,7 +53,7 @@ impl Brain {
 
         // state.movement_status = BotMovementStatus::ScanningNode;
 
-        let planet_name = "Mebi-T20".as_bytes();
+        let planet_name = "Fassaden".as_bytes();
         state.init.name[..planet_name.len()].copy_from_slice(planet_name);
 
         Self {

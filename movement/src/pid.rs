@@ -14,7 +14,11 @@ impl Pid {
     }
 
     pub fn follow_line(&mut self, error: i32, dt_us: i32) -> (i32, i32) {
-        let p_term: i32 = (K_P * error) >> 9;
+        let t = error.abs().min(LERP_ERROR_MAX);
+        let k_p = K_P_LOW + (K_P_HIGH - K_P_LOW) * t / LERP_ERROR_MAX;
+        let k_d = K_D_LOW + (K_D_HIGH - K_D_LOW) * t / LERP_ERROR_MAX;
+
+        let p_term: i32 = (k_p * error) >> 9;
 
         self.error_vec_sum = self
             .error_vec_sum
@@ -28,7 +32,7 @@ impl Pid {
             / D_FILTER_DEN;
 
         let d_term: i32 =
-            ((K_D as i64 * (filtered - self.error_vec_last_filtered) as i64 * DT_NOM_US as i64)
+            ((k_d as i64 * (filtered - self.error_vec_last_filtered) as i64 * DT_NOM_US as i64)
                 / (dt_us as i64 * 51)) as i32;
 
         self.error_vec_last_filtered = filtered;

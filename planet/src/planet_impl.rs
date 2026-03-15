@@ -530,6 +530,8 @@ impl Planet {
                 return Pipeline::resolve(p);
             }
 
+            println!("{:?}", self.nodes);
+
             self.send_path_select(&mut p);
 
             return Pipeline::resolve(p);

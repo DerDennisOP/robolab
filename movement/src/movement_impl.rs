@@ -72,6 +72,8 @@ pub struct Movement {
     obstacle_distance: i32,
     current_node: DirectionArray<bool>,
     last_node_color: Option<Color>,
+    prev_node_color: Option<Color>,
+    lerp_ticks: ((i32, i32), i32),
 }
 
 impl Default for Movement {
@@ -119,6 +121,8 @@ impl Movement {
             obstacle_distance: 2550,
             current_node: Default::default(),
             last_node_color: None,
+            prev_node_color: None,
+            lerp_ticks: Default::default(),
         }
     }
 
@@ -236,28 +240,24 @@ impl Movement {
 
         if self.correct_ori.1 == TurnNodeState::Init {
             self.correct_ori.1 = TurnNodeState::RotateGyro;
-            let (max_l, max_r) = Self::to_max(100, 100);
-            let dir = if ori_error > 0 {
-                1
-            } else {
+            if ori_error < 0 {
                 self.correct_ori.0 = true;
-                -1
-            };
-
-            self.motors.set_speed(dir * max_l, MotorSide::Left);
-            self.motors.set_speed(-dir * max_r, MotorSide::Right);
+            }
         }
+
+        let dir = if !self.correct_ori.0 { 1 } else { -1 };
 
         if self.correct_ori.1 == TurnNodeState::RotateGyro {
             if ori_error.abs() > 30 {
+                let (max_l, max_r) = Self::to_max(100, 100);
+                self.motor_lerp(dir * max_l, -dir * max_r, 30);
                 return Pipeline::resolve(p);
             }
 
-            let dir = if !self.correct_ori.0 { 1 } else { -1 };
 
-            let (max_l, max_r) = Self::motor_corrected(30, 30);
-            self.motors.set_speed(dir * max_l, MotorSide::Left);
-            self.motors.set_speed(-dir * max_r, MotorSide::Right);
+            // self.motors.set_speed(dir * max_l, MotorSide::Left);
+            // self.motors.set_speed(-dir * max_r, MotorSide::Right);
+            self.lerp_ticks = Default::default();
             self.correct_ori.1 = TurnNodeState::FindBlack;
         }
 
@@ -268,6 +268,8 @@ impl Movement {
                     return Pipeline::resolve(p);
                 }
             } else {
+                let (max_l, max_r) = Self::motor_corrected(20, 20);
+                self.motor_lerp(dir * max_l, -dir * max_r, 10);
                 return Pipeline::resolve(p);
             }
         }
@@ -288,7 +290,9 @@ impl Movement {
         self.correct_pos = (false, Duration::from_secs(0), None);
         self.reset = false;
         self.pid.reset();
+        self.lerp_ticks = Default::default();
         self.correct_ori = Default::default();
+        self.motor_rotations.1 = self.motors.read_rotations();
 
         p.state.movement_status = BotMovementStatus::PathFollow;
 
@@ -305,9 +309,7 @@ impl Movement {
 
         self.follow_line_action();
 
-        if self.sensor_tick.is_multiple_of(30) {
-            self.update_odometry();
-        }
+        self.update_odometry();
 
         if self.obstacle_distance < 20 {
             println!("Obstacle found!");
@@ -320,9 +322,7 @@ impl Movement {
             self.motors.set_speed(0, MotorSide::Both);
 
             self.last_node_color = Some(self.color.0);
-            p.state.position.1 = Direction::match_orientation(self.gyro.0 - self.gyro.1 as i32);
-
-            self.reset_odometry(&mut p);
+            self.apply_odometry(&mut p);
 
             p.state.movement_status = BotMovementStatus::PathFollowCenter;
         }
@@ -351,8 +351,9 @@ impl Movement {
         let dt = self.sensor.get_delta_t();
 
         if self.correct_pos.2.is_none() {
-            self.motors.set_speed(max_l, MotorSide::Left);
-            self.motors.set_speed(max_r, MotorSide::Right);
+            // self.motors.set_speed(max_l, MotorSide::Left);
+            // self.motors.set_speed(max_r, MotorSide::Right);
+            self.motor_lerp(max_l, max_r, 10);
             self.correct_pos.2 = Some(Duration::ZERO);
         }
 
@@ -406,8 +407,7 @@ impl Movement {
         /*  wieder zentrieren
          */
 
-        self.motors.set_speed(-max_l, MotorSide::Left);
-        self.motors.set_speed(max_r, MotorSide::Right);
+        self.motor_lerp(-max_l, max_r, 30);
 
         let ori_raw = self.gyro.0;
         if self.color.0 == Color::Black {
@@ -507,6 +507,29 @@ impl Movement {
         (out_l.clamp(-100, 100), out_r.clamp(-100, 100))
     }
 
+    fn motor_lerp(&mut self, speed_l: i32, speed_r: i32, ticks: i32) {
+        if self.lerp_ticks.1 == 0 {
+            let current_speed = self.motors.get_speed();
+            if current_speed.0 == speed_l && current_speed.1 == speed_r {
+                return;
+            }
+            self.lerp_ticks = (current_speed, ticks);
+        }
+
+        let remaining = self.lerp_ticks.1;
+        let dspeed_l = (self.lerp_ticks.0.0 - speed_l) / remaining;
+        let dspeed_r = (self.lerp_ticks.0.1 - speed_r) / remaining;
+
+        let out_l = self.lerp_ticks.0.0 - dspeed_l;
+        let out_r = self.lerp_ticks.0.1 - dspeed_r;
+
+        self.lerp_ticks.0 = (out_l, out_r);
+        self.lerp_ticks.1 -= 1;
+
+        self.motors.set_speed(out_l, MotorSide::Left);
+        self.motors.set_speed(out_r, MotorSide::Right);
+    }
+
     fn get_sin(deg: i32) -> i16 {
         let index = deg.rem_euclid(360);
         SIN_LUT[index as usize]
@@ -522,7 +545,7 @@ impl Movement {
 
     pub fn update_odometry(&mut self) {
         let d_rot = self.motor_rotations.0.0 + self.motor_rotations.0.1;
-        let distance = 2 * d_rot * WHEEL_SCOPE;
+        let distance = d_rot * WHEEL_SCOPE / 28;
 
         let ori = self.gyro.0 - self.gyro.1 as i32;
         // println!("{}", ori.rem_euclid(360));
@@ -534,30 +557,50 @@ impl Movement {
         // println!("{:?}", self.current_position);
     }
 
-    fn reset_odometry<M>(&mut self, p: &mut Pipeline<M>) {
-        //TODO: Mean to self.last_node_color
-
+    fn apply_odometry<M>(&mut self, p: &mut Pipeline<M>) {
         let last_position = p.state.position;
         p.state.last_node.0 = last_position.0;
+        p.state.position.1 = Direction::match_orientation(self.gyro.0 - self.gyro.1 as i32);
 
-        let round_by_500 = |v: i32| -> i32 {
-            let mut o = v / 500;
-            if (v % 500).abs() >= 250 {
-                o += v.signum();
-            }
-            o
+        let raw = self.get_coords_mm();
+
+        // Snap a mm value to the nearest grid unit (500mm), corrected for parity.
+        // same_color=true means even number of steps, false means odd.
+        let parity_snap = |v: i32, same_color: bool| -> i32 {
+            let units = (v.abs() + 250) / 500;
+            let units = if (units % 2 == 0) == same_color {
+                units
+            } else {
+                let alt_lo = units.saturating_sub(1);
+                let alt_hi = units + 1;
+                let d_lo = (alt_lo as i32 * 500 - v.abs()).abs();
+                let d_hi = (alt_hi as i32 * 500 - v.abs()).abs();
+                if d_lo <= d_hi { alt_lo } else { alt_hi }
+            };
+            units as i32 * v.signum()
         };
 
-        let mut current_position = self.get_coords_mm();
-        println!("Pos: {:?}", current_position);
+        let snapped = match (self.prev_node_color, self.last_node_color) {
+            (Some(prev), Some(cur)) => {
+                let same_color = prev == cur;
+                (parity_snap(raw.0, same_color), parity_snap(raw.1, same_color))
+            }
+            _ => {
+                // First node: no previous color, fall back to nearest 500mm
+                let round_by_500 = |v: i32| -> i32 {
+                    let mut o = v / 500;
+                    if (v % 500).abs() >= 250 {
+                        o += v.signum();
+                    }
+                    o
+                };
+                (round_by_500(raw.0), round_by_500(raw.1))
+            }
+        };
 
-        current_position = (
-            round_by_500(current_position.0),
-            round_by_500(current_position.1),
-        );
-
-        p.state.position.0.0 += current_position.0;
-        p.state.position.0.1 += current_position.1;
+        p.state.position.0.0 += snapped.0;
+        p.state.position.0.1 += snapped.1;
+        println!("Pos: {:?} {:?}", p.state.position.0, (raw.0 - (snapped.0 * 500), raw.1 - (snapped.1 * 500)));
 
         self.current_position = (0, 0);
     }

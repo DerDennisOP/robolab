@@ -1,6 +1,7 @@
 use crate::sensors::Color;
 
-pub(super) const WHEEL_SCOPE: i32 = 88;
+pub(super) const WHEEL_RADIUS: i32 = 14; // mm
+pub(super) const WHEEL_SCOPE: i32 = (2.0 * std::f32::consts::PI * WHEEL_RADIUS as f32 * 16.0) as i32; // circumference * 16, for odometry fixed-point
 pub(super) const BASE_SPEED: i32 = 80;
 pub(super) const BASE_SPEED_OFFSET: i32 = (BASE_SPEED as f32 * 0.92).round() as i32;
 
@@ -48,6 +49,15 @@ pub(super) const K_D: i32 = 0;
 pub(super) const K_I: i32 = 50;
 
 #[cfg(not(feature = "hardware"))]
+pub(super) const K_P_LOW: i32 = K_P;
+#[cfg(not(feature = "hardware"))]
+pub(super) const K_P_HIGH: i32 = K_P;
+#[cfg(not(feature = "hardware"))]
+pub(super) const K_D_LOW: i32 = K_D;
+#[cfg(not(feature = "hardware"))]
+pub(super) const K_D_HIGH: i32 = K_D;
+
+#[cfg(not(feature = "hardware"))]
 pub(super) const CURVE_FILTER_ALPHA: i32 = 0;
 
 #[cfg(not(feature = "hardware"))]
@@ -59,6 +69,17 @@ pub(super) const K_P: i32 = 15; // 0,03515625 >> 15
 pub(super) const K_I: i32 = 4; // 0,000349 >> 21
 #[cfg(feature = "hardware")]
 pub(super) const K_D: i32 = 9; // 0,03515625 >> 30
+
+#[cfg(feature = "hardware")]
+pub(super) const K_P_LOW: i32 = K_P;
+#[cfg(feature = "hardware")]
+pub(super) const K_P_HIGH: i32 = K_P;
+#[cfg(feature = "hardware")]
+pub(super) const K_D_LOW: i32 = K_D;
+#[cfg(feature = "hardware")]
+pub(super) const K_D_HIGH: i32 = K_D;
+
+pub(super) const LERP_ERROR_MAX: i32 = 256;
 
 pub(super) const THROTTLE: i32 = 80;
 pub(super) const SENSITIVITY: i32 = 195; //mult von pid

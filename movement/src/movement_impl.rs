@@ -660,8 +660,6 @@ impl Movement {
             return Pipeline::resolve(p);
         }
 
-        p.state.play_sound = SoundType::None;
-
         let sound = match p.state.play_sound {
             SoundType::Turn => [(392.00, 350, 100), (392.00, 350, 100)],
             SoundType::Node => [(450.00, 350, 100), (350.00, 350, 100)],
@@ -671,6 +669,8 @@ impl Movement {
 
         #[cfg(feature = "hardware")]
         let _ = sound::tone_sequence(&sound);
+
+        p.state.play_sound = SoundType::None;
 
         Pipeline::resolve(p)
     }

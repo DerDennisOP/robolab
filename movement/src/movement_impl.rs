@@ -309,9 +309,8 @@ impl Movement {
         self.follow_line_action();
 
         self.update_odometry();
-        // println!("self.obstacle_distance: {:?}", self.obstacle_distance); #fehlerhaft
         if self.obstacle_distance < 50 {
-            //println!("Obstacle found!");
+            println!("Obstacle found!");
             self.motors.set_speed(0, MotorSide::Both);
             p.state.movement_status = BotMovementStatus::TurnAround;
             return Pipeline::resolve(p);
@@ -346,13 +345,12 @@ impl Movement {
             return Pipeline::resolve(p);
         }
 
-        let (max_l, max_r) = Self::to_max(100, 100);
         let dt = self.sensor.get_delta_t();
 
         if self.correct_pos.2.is_none() {
+            let (max_l, max_r) = Self::to_max(100, 100);
             self.motors.set_speed(max_l, MotorSide::Left);
             self.motors.set_speed(max_r, MotorSide::Right);
-            // self.motor_lerp(max_l, max_r, 10);
             self.correct_pos.2 = Some(Duration::ZERO);
         }
 
@@ -361,7 +359,7 @@ impl Movement {
         if !self.correct_pos.0 {
             if self.color.0 != Color::Red && self.color.0 != Color::Blue {
                 self.correct_pos.0 = true;
-                self.correct_pos.1 = self.correct_pos.2.unwrap() * 3 / 2;
+                self.correct_pos.1 = self.correct_pos.2.unwrap() * 10 / 4;
             }
 
             return Pipeline::resolve(p);
@@ -371,8 +369,9 @@ impl Movement {
             return Pipeline::resolve(p);
         }
 
-        self.correct_pos = (false, Duration::from_secs(0), None);
+
         self.motors.set_speed(0, MotorSide::Both);
+        self.correct_pos = (false, Duration::from_secs(0), None);
         p.state.movement_status = BotMovementStatus::PathFollowDone;
 
         Pipeline::resolve(p)

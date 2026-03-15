@@ -324,7 +324,7 @@ impl Communication {
             .unwrap();
 
         p.state.communication_status.send_ready = false;
-        p.state.communication_status.receive_message = true;
+        p.state.communication_status.receive_message = true;        
         p.state.movement_status = BotMovementStatus::ScanningNode;
 
         Pipeline::resolve(p)
@@ -673,12 +673,7 @@ impl Communication {
 
             IncomingMessage::Done { message } => {
                 println!("Done: {}", message);
-
-                /*hierhin
                 p.state.play_sound = SoundType::Finished;
-                let sound = SoundType::match_sound(&mut p);
-                sound::tone_sequence(&sound);*/
-
                 p.state.communication_status.receive_done = true;
             }
         }

@@ -75,15 +75,17 @@ impl BotMotor for Motors {
         let speed = speed.clamp(-100, 100);
 
         if side == MotorSide::Left || side == MotorSide::Both {
-            while self.motor_left.get_duty_cycle_sp().unwrap() != speed {
-                self.motor_left.set_duty_cycle_sp(speed).unwrap();
-            }
+            self.motor_left.set_duty_cycle_sp(speed).unwrap();
+            self.motor_left.set_duty_cycle_sp(speed).unwrap();
+            self.motor_left.set_duty_cycle_sp(speed).unwrap();
+            
         }
 
         if side == MotorSide::Right || side == MotorSide::Both {
-            while self.motor_right.get_duty_cycle_sp().unwrap() != speed {
-                self.motor_right.set_duty_cycle_sp(speed).unwrap();
-            }
+            self.motor_right.set_duty_cycle_sp(speed).unwrap();
+            self.motor_right.set_duty_cycle_sp(speed).unwrap();
+            self.motor_right.set_duty_cycle_sp(speed).unwrap();
+            
         }
     }
 

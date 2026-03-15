@@ -454,8 +454,6 @@ impl Movement {
         self.correct_pos = (false, Duration::from_secs(0), None);
         self.reset = false;
 
-        //Self::play_sound_comm();
-
         self.motors.set_speed(0, MotorSide::Both);
         p.state.movement_status = BotMovementStatus::ScanningNodeDone;
         Pipeline::resolve(p)
@@ -472,6 +470,9 @@ impl Movement {
         if !self.reset {
             self.turn_offset = self.gyro.0;
             println!("Drehe um!");
+            p.state.play_sound = SoundType::Turn;
+            let sound = SoundType::match_sound(&mut p);
+            sound::tone_sequence(&sound);
             self.reset = true;
         };
 
@@ -488,9 +489,6 @@ impl Movement {
             p.state.obstacle_found = true;
             p.state.movement_status = BotMovementStatus::TurnAroundDone;
         };
-
-        p.state.play_sound = SoundType::Turn;
-        let sound = SoundType::match_sound(&mut p);
 
         Pipeline::resolve(p)
     }

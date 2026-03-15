@@ -7,7 +7,9 @@ use ev3dev_lang_rust::sensors::{ColorSensor, GyroSensor, UltrasonicSensor};
 #[cfg(feature = "hardware")]
 use ev3dev_lang_rust::Driver;
 
+#[cfg(feature = "hardware")]
 use std::thread;
+
 use std::time::Duration;
 
 #[cfg(feature = "hardware")]
@@ -241,6 +243,8 @@ impl BotSensor for MockSensor {
         if self.active {
             panic!("Sensor should not be active");
         }
+
+        self.calibrate_orientation();
 
         self.active = true;
     }

@@ -83,7 +83,7 @@ test-planet:
 # mock the bot in a simulation
 [group('house-keeping')]
 test-mock:
-    cargo-zigbuild nextest run --package sim
+    cargo-zigbuild nextest run --package sim -j 1
 
 # test with mock
 [group('house-keeping')]

@@ -3,7 +3,7 @@ extern crate communication;
 extern crate movement;
 extern crate planet;
 
-use bus::bus::{BotMovementStatus, BusIntent, BusState};
+use bus::bus::{BusIntent, BusState};
 use bus::cmp::*;
 use bus::markers::*;
 use bus::pipeline_impl::Pipeline;
@@ -52,7 +52,6 @@ impl Brain {
         // });
 
         // state.movement_status = BotMovementStatus::ScanningNode;
-        state.movement_status = BotMovementStatus::PathFollow;
 
         let planet_name = "Mebi-T20".as_bytes();
         state.init.name[..planet_name.len()].copy_from_slice(planet_name);

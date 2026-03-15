@@ -9,7 +9,7 @@ fn setup_mock(planet_name: &str) -> Mock {
     let mut map = MockMap::new();
     let planet_path = format!("../data/planets/json/{}.json", planet_name);
 
-    map.parse(&planet_path);
+    map.parse(planet_name, Some(planet_path.as_str()));
 
     let bot = Brain::new();
     Mock::new(map, bot)

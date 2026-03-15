@@ -1,7 +1,8 @@
 use crate::mockmap_parser::{MockMapDump, MockMapNodeVec, MockMapPolyline};
+use bus::bus::Direction;
 use macroquad::prelude::*;
 use movement::sensors::Color;
-use robolab_bot_base::planet::{Direction, Node};
+use robolab_bot_base::planet::Node;
 
 pub const PATH_WIDTH: f32 = 12.5;
 pub const GRID_SPACE: f32 = 500.;
@@ -26,10 +27,15 @@ impl MockMap {
         }
     }
 
-    pub fn parse(&mut self, planet_name: &str) {
+    pub fn parse(&mut self, planet_name: &str, planet_path: Option<&str>) {
         self.name = planet_name.to_string();
 
-        let filepath = format!("./data/planets/json/{}.json", planet_name);
+        let filepath = if let Some(path) = planet_path {
+            path.to_string()
+        } else {
+            format!("./data/planets/json/{}.json", planet_name)
+        };
+
         let map_dump = MockMapDump::new(&filepath);
 
         let start = map_dump.get_start();
@@ -165,7 +171,12 @@ impl MockMap {
             0.,
             size_factor * GRID_SPACE * self.gridsize.0 as f32,
             size_factor * GRID_SPACE * self.gridsize.1 as f32,
-            LIGHTGRAY,
+            macroquad::color::Color {
+                r: 0.08,
+                g: 0.08,
+                b: 0.08,
+                a: 1.,
+            },
         );
 
         for i in 0..self.gridsize.0 {
@@ -173,7 +184,7 @@ impl MockMap {
                 draw_circle(
                     size_factor * GRID_SPACE * i as f32,
                     size_factor * GRID_SPACE * j as f32,
-                    size_factor * 7.5,
+                    size_factor * 5.0,
                     WHITE,
                 )
             }
@@ -185,7 +196,7 @@ impl MockMap {
                 .map(|v| (size_factor * v.0, size_factor * v.1))
                 .collect();
 
-            Self::draw_polyline(points, size_factor * PATH_WIDTH, BLACK);
+            Self::draw_polyline(points, size_factor * PATH_WIDTH / 1.5, YELLOW);
         }
 
         for node in self.nodes.iter() {

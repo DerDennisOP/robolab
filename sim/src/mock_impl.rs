@@ -2,11 +2,11 @@ use crate::mockmap_impl::{MockMap, NODE_SIZE, OBSTACLE_SIZE, PATH_WIDTH};
 use crate::mockmap_parser::MockMapNodeVec;
 use ::rand::rng;
 use brain::brain_impl::{Brain, INTERVAL_FREQ};
+use bus::bus::Direction;
 use lazy_static::lazy_static;
 use macroquad::prelude::*;
 use movement::sensors::Color;
 use rand_distr::{Distribution, Normal};
-use robolab_bot_base::planet::Direction;
 use std::collections::HashMap;
 use std::f32::consts::PI;
 use std::time;
@@ -261,7 +261,7 @@ impl Mock {
             }
         }
 
-        (closest_dist * 100.).round() as i32
+        closest_dist.round() as i32
     }
 
     fn get_mock_dt(&self) -> f32 {
@@ -276,8 +276,8 @@ impl Mock {
     fn mock_sensors(&mut self) {
         let laser_rgb = self.get_laser_color();
 
-        let mut orientation = -(self.bot_position.1 / PI * 180.).round() as i32;
-        orientation -= (self.get_mock_dt() * 30.).round() as i32;
+        let mut orientation = -(self.bot_position.1 * 180. / PI).round() as i32;
+        orientation -= (self.get_mock_dt() * 20.).round() as i32;
 
         let distance = self.simulate_ray_length();
 
@@ -420,7 +420,7 @@ impl Mock {
             size_factor * 50.,
             size_factor * 120.,
             size_factor * 100.,
-            BLACK,
+            LIGHTGRAY,
         );
 
         let laser_color = self.get_laser_color();
@@ -455,7 +455,7 @@ impl Mock {
             let dy = y - py;
 
             let distance_squared = dx.powi(2) + dy.powi(2);
-            let radius_squared = OBSTACLE_SIZE * OBSTACLE_SIZE;
+            let radius_squared = (OBSTACLE_SIZE / 4.).powi(2);
 
             distance_squared <= radius_squared
         })

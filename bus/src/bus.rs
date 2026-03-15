@@ -1,4 +1,88 @@
-use robolab_bot_base::planet::Direction;
+#[derive(Clone, Copy, Debug, Hash, PartialEq, Eq)]
+pub enum Direction {
+    North = 0,
+    East = 90,
+    South = 180,
+    West = 270,
+}
+
+impl Direction {
+    pub fn index(self) -> usize {
+        match self {
+            Direction::North => 0,
+            Direction::East => 1,
+            Direction::South => 2,
+            Direction::West => 3,
+        }
+    }
+
+    pub fn match_orientation(orientation: i32) -> Direction {
+        let ori = orientation.rem_euclid(360);
+
+        match ori {
+            _ if ori > 315 || ori <= 45 => Ok(Direction::North),
+            _ if ori > 45 && ori <= 135 => Ok(Direction::West),
+            _ if ori > 135 && ori <= 225 => Ok(Direction::South),
+            _ if ori > 225 && ori <= 315 => Ok(Direction::East),
+            _ => Err("Broken Values from Gyro"),
+        }
+        .map_err(|e| eprintln!("{}", e))
+        .unwrap()
+    }
+
+    pub fn rotate(self, other: Direction) -> Direction {
+        match (self as i32 + other as i32).rem_euclid(360) {
+            0 => Direction::North,
+            90 => Direction::East,
+            180 => Direction::South,
+            _ => Direction::West,
+        }
+    }
+
+    pub fn reverse(self) -> Direction {
+        match self {
+            Direction::North => Direction::South,
+            Direction::East => Direction::West,
+            Direction::South => Direction::North,
+            Direction::West => Direction::East,
+        }
+    }
+}
+
+impl std::ops::Add for Direction {
+    type Output = Direction;
+    fn add(self, other: Direction) -> Direction {
+        self.rotate(other)
+    }
+}
+
+impl std::ops::AddAssign for Direction {
+    fn add_assign(&mut self, other: Direction) {
+        *self = self.rotate(other);
+    }
+}
+
+impl From<robolab_bot_base::planet::Direction> for Direction {
+    fn from(d: robolab_bot_base::planet::Direction) -> Self {
+        match d {
+            robolab_bot_base::planet::Direction::North => Direction::North,
+            robolab_bot_base::planet::Direction::East => Direction::East,
+            robolab_bot_base::planet::Direction::South => Direction::South,
+            robolab_bot_base::planet::Direction::West => Direction::West,
+        }
+    }
+}
+
+impl From<Direction> for robolab_bot_base::planet::Direction {
+    fn from(d: Direction) -> Self {
+        match d {
+            Direction::North => robolab_bot_base::planet::Direction::North,
+            Direction::East => robolab_bot_base::planet::Direction::East,
+            Direction::South => robolab_bot_base::planet::Direction::South,
+            Direction::West => robolab_bot_base::planet::Direction::West,
+        }
+    }
+}
 
 type NodeDirection = ((i32, i32), Direction);
 
@@ -35,12 +119,7 @@ pub enum BotPossiblePath {
     Unexplored,
 }
 
-pub type BotPossiblePaths = (
-    BotPossiblePath,
-    BotPossiblePath,
-    BotPossiblePath,
-    BotPossiblePath,
-);
+pub type BotPossiblePaths = DirectionArray<BotPossiblePath>;
 
 #[derive(Copy, Clone, Debug)]
 pub struct MessagePlanet {
@@ -176,69 +255,84 @@ impl<T: Clone + Copy + Default> Intent<T> {
     }
 }
 
-#[derive(Clone, Copy, Default, Debug)]
-pub struct DirectionIntent {
-    pub north: Intent<bool>,
-    pub east: Intent<bool>,
-    pub south: Intent<bool>,
-    pub west: Intent<bool>,
+pub const DIRECTIONS: [Direction; 4] = [
+    Direction::North,
+    Direction::East,
+    Direction::South,
+    Direction::West,
+];
+
+#[derive(Clone, Copy, Debug)]
+pub struct DirectionArray<T>([T; 4]);
+
+impl<T: Default + Copy> Default for DirectionArray<T> {
+    fn default() -> Self {
+        Self([T::default(); 4])
+    }
 }
+
+impl<T> std::ops::Index<Direction> for DirectionArray<T> {
+    type Output = T;
+    fn index(&self, dir: Direction) -> &T {
+        &self.0[dir.index()]
+    }
+}
+
+impl<T> std::ops::IndexMut<Direction> for DirectionArray<T> {
+    fn index_mut(&mut self, dir: Direction) -> &mut T {
+        &mut self.0[dir.index()]
+    }
+}
+
+impl<T> std::ops::Deref for DirectionArray<T> {
+    type Target = [T; 4];
+    fn deref(&self) -> &[T; 4] {
+        &self.0
+    }
+}
+
+#[derive(Clone, Copy, Default, Debug)]
+pub struct DirectionIntent([Intent<bool>; 4]);
 
 impl DirectionIntent {
     pub fn new() -> Self {
         Self::default()
     }
 
+    pub fn set(&mut self, dir: Direction, priority: BusPriority, value: bool) {
+        self.0[dir.index()].set(priority, value);
+    }
+
+    pub fn get(&self, dir: Direction) -> bool {
+        self.0[dir.index()].get()
+    }
+
     pub fn dominate(&mut self, priority: BusPriority) {
-        self.north.set(priority, false);
-        self.east.set(priority, false);
-        self.south.set(priority, false);
-        self.west.set(priority, false);
+        for intent in &mut self.0 {
+            intent.set(priority, false);
+        }
     }
 
     pub fn decide(&mut self, current_direction: Direction) -> Direction {
-        let mut best_direction = (Direction::North, BusPriority::None);
+        let mut best = (Direction::North, BusPriority::None);
 
-        if self.north.get()
-            && (self.north.get_priority() > best_direction.1
-                || (self.north.get_priority() == best_direction.1
-                    && current_direction == Direction::North))
-        {
-            best_direction = (Direction::North, self.north.get_priority());
+        for dir in DIRECTIONS {
+            let intent = &self.0[dir.index()];
+            if intent.get()
+                && (intent.get_priority() > best.1
+                    || (intent.get_priority() == best.1 && current_direction == dir))
+            {
+                best = (dir, intent.get_priority());
+            }
         }
 
-        if self.east.get()
-            && (self.east.get_priority() > best_direction.1
-                || (self.east.get_priority() == best_direction.1
-                    && current_direction == Direction::East))
-        {
-            best_direction = (Direction::East, self.east.get_priority());
-        }
-
-        if self.south.get()
-            && (self.south.get_priority() > best_direction.1
-                || (self.south.get_priority() == best_direction.1
-                    && current_direction == Direction::South))
-        {
-            best_direction = (Direction::South, self.south.get_priority());
-        }
-
-        if self.west.get()
-            && (self.west.get_priority() > best_direction.1
-                || (self.west.get_priority() == best_direction.1
-                    && current_direction == Direction::West))
-        {
-            best_direction = (Direction::West, self.west.get_priority());
-        }
-
-        best_direction.0
+        best.0
     }
 
     pub fn reset(&mut self) {
-        self.north.reset();
-        self.east.reset();
-        self.south.reset();
-        self.west.reset();
+        for intent in &mut self.0 {
+            intent.reset();
+        }
     }
 }
 

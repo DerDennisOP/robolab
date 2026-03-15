@@ -1,4 +1,5 @@
 use crate::easy_client::EasyMqttClient;
+use bus::bus::Direction;
 use bus::bus::{BotMovementStatus, BusPriority, MessagePathReceived, TargetMessageType};
 use bus::cmp::*;
 use bus::markers::{
@@ -6,7 +7,6 @@ use bus::markers::{
     MapUpdate,
 };
 use bus::pipeline_impl::Pipeline;
-use robolab_bot_base::planet::Direction;
 use robolab_bot_base::{RlCommunication, communication::BotCommunication};
 use rumqttc as mqtt;
 use rumqttc::{Event, Incoming, Outgoing, Publish, QoS};
@@ -295,7 +295,7 @@ impl Communication {
         &mut self,
         planet_name: &str,
     ) -> Result<(), Box<dyn core::error::Error>> {
-        let topic = format!("planet/{}/{}", planet_name, "002");
+        let topic = format!("planet/{}/002", planet_name);
         // println!("Topic: {}", topic);
 
         self.client.subscribe(&topic, QoS::ExactlyOnce)?;
@@ -344,18 +344,15 @@ impl Communication {
             return Pipeline::resolve(p);
         }
 
-        let msg = p
+        let payload = serde_json::json!({ "message": "Done" });
+
+        let message_type = match p
             .state
             .communication_status
             .send_target_message
             .as_ref()
-            .unwrap();
-
-        let payload = serde_json::json!({
-            "message": "Done"
-        });
-
-        let message_type = match msg {
+            .unwrap()
+        {
             TargetMessageType::TargetReached => MessageType::TargetReached,
             TargetMessageType::ExplorationCompleted => MessageType::ExplorationCompleted,
         };
@@ -446,9 +443,10 @@ impl Communication {
 
         let send_data = p.state.communication_status.send_path.unwrap();
 
-        let path_status = match send_data.is_blocked {
-            true => "blocked",
-            false => "free",
+        let path_status = if send_data.is_blocked {
+            "blocked"
+        } else {
+            "free"
         };
 
         let payload = serde_json::json!({
@@ -480,7 +478,6 @@ impl Communication {
             .publish(&topic, QoS::ExactlyOnce, false, payload)
             .unwrap();
 
-        p.state.communication_status.send_path = None;
         p.state.communication_status.receive_message = true;
         Pipeline::resolve(p)
     }
@@ -573,7 +570,6 @@ impl Communication {
 
     pub fn handle_incoming_message<M>(&mut self, msg: &IncomingMessage, p: &mut Pipeline<M>) {
         match msg {
-            //state
             IncomingMessage::Path {
                 start_x,
                 start_y,
@@ -588,6 +584,8 @@ impl Communication {
                     "Path: {} {} {} {} {} {} {} {}",
                     start_x, start_y, start_direction, end_x, end_y, end_direction, status, weight
                 );
+
+                p.state.communication_status.send_path = None;
                 p.state.communication_status.receive_path = Some(MessagePathReceived {
                     start: ((*start_x, *start_y), direction_from_i32(*start_direction)),
                     end: ((*end_x, *end_y), direction_from_i32(*end_direction)),
@@ -596,7 +594,7 @@ impl Communication {
 
                 p.state.movement_status = BotMovementStatus::MaybeScanningNode;
             }
-            //state
+
             IncomingMessage::PathUnveiled {
                 start_x,
                 start_y,
@@ -642,25 +640,17 @@ impl Communication {
                 p.state.target = (Some((*x, *y)), true);
             }
 
-            //intent
             IncomingMessage::PathSelect { start_direction } => {
                 println!("Path select: {}", start_direction);
 
                 p.intent.direction.dominate(BusPriority::High);
 
-                match start_direction {
-                    0 => p.intent.direction.north.set(BusPriority::High, true),
-                    90 => p.intent.direction.east.set(BusPriority::High, true),
-                    180 => p.intent.direction.south.set(BusPriority::High, true),
-                    270 => p.intent.direction.west.set(BusPriority::High, true),
-                    _ => println!("[Warning] should not happen."),
-                }
+                p.intent.direction.set(direction_from_i32(*start_direction), BusPriority::High, true);
 
                 p.state.communication_status.send_path_select = (false, None);
                 p.state.communication_status.receive_path_select = true;
             }
 
-            //state
             IncomingMessage::Planet {
                 name,
                 start_x,
@@ -671,9 +661,9 @@ impl Communication {
                 let pname = name.as_bytes();
                 p.state.init.name[..pname.len()].copy_from_slice(pname);
                 p.state.init.start = ((*start_x, *start_y), *orientation);
-                p.state.position = p.state.init.start;
+                p.state.position.0 = p.state.init.start.0;
+                p.state.position.1 += p.state.init.start.1;
 
-                //subscribe to Planet
                 if !p.state.communication_status.subscribe_planet {
                     println!("Subscribing to planet {}", name);
                     let _ = self.subscribe_planet(name);
@@ -681,7 +671,6 @@ impl Communication {
                 }
             }
 
-            //state + intent
             IncomingMessage::Done { message } => {
                 println!("Done: {}", message);
                 p.state.communication_status.receive_done = true;
@@ -705,7 +694,7 @@ impl Communication {
         #[cfg(not(feature = "hardware"))]
         const RECV_TIMEOUT: u64 = 500;
 
-        let mut has_received = -1;
+        let mut has_received = false;
         loop {
             match self.receive_message(Duration::from_millis(RECV_TIMEOUT)) {
                 Ok(Some(publish)) => {
@@ -716,7 +705,7 @@ impl Communication {
                             //println!("Parsed message: {:?}", msg);
 
                             if let Some(incoming) = self.parse_incoming(&msg) {
-                                has_received = 0;
+                                has_received = true;
                                 // println!("IncomingMessage created: {:?}", incoming);
                                 self.handle_incoming_message(&incoming, &mut p);
                             } else {
@@ -755,7 +744,8 @@ impl Communication {
                         p.state.communication_status.receive_path_select = true;
                         break;
                     }
-                    if has_received == 0 {
+
+                    if has_received {
                         break;
                     }
                 }

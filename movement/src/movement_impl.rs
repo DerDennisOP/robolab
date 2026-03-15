@@ -1,12 +1,13 @@
 use crate::config::*;
 use crate::pid::Pid;
-use bus::bus::{BotMovementStatus, BotPossiblePath, BusPriority};
+use bus::bus::Direction;
+use bus::bus::{BotMovementStatus, BotPossiblePath, BusPriority, DIRECTIONS, DirectionArray};
 use bus::cmp::*;
 use bus::markers::{
     MoveCenterNode, MoveFollowLine, MovePathFollowStart, MoveScanNode, MoveSensors, MoveTurnAround,
 };
 use bus::pipeline_impl::Pipeline;
-use robolab_bot_base::{RlMovement, movement::BotMovement, planet::Direction};
+use robolab_bot_base::{RlMovement, movement::BotMovement};
 
 #[allow(unused_imports)]
 use tracing::{debug, error, info, trace, warn};
@@ -28,7 +29,7 @@ use crate::sensors::{BotSensor, Color, MockSensor};
 #[cfg(feature = "hardware")]
 use crate::sensors::Sensors;
 
-use std::{thread, time::Duration, time::Instant};
+use std::{thread, time::Duration};
 
 use std::fs::File;
 use std::io::Write;
@@ -63,13 +64,14 @@ pub struct Movement {
     color: (Color, i32, (Color, i32)),
     motor_rotations: ((i32, i32), (i32, i32)),
     gyro: (i32, Direction),
-    correct_pos: (bool, Duration, Option<Instant>),
+    correct_pos: (bool, Duration, Option<Duration>),
     correct_ori: (bool, TurnNodeState),
     turn_offset: i32,
     reset: bool,
     sensor_tick: u32,
     obstacle_distance: i32,
-    current_node: (bool, bool, bool, bool),
+    current_node: DirectionArray<bool>,
+    last_node_color: Option<Color>,
 }
 
 impl Default for Movement {
@@ -116,6 +118,7 @@ impl Movement {
             sensor_tick: 0,
             obstacle_distance: 2550,
             current_node: Default::default(),
+            last_node_color: None,
         }
     }
 
@@ -207,7 +210,7 @@ impl Movement {
             };
         }
 
-        if self.sensor_tick.is_multiple_of(50)
+        if (self.sensor_tick.is_multiple_of(50) || self.obstacle_distance < 200)
             && p.state.movement_status == BotMovementStatus::PathFollow
         {
             self.obstacle_distance = self.sensor.read_distance();
@@ -250,6 +253,11 @@ impl Movement {
                 return Pipeline::resolve(p);
             }
 
+            let dir = if !self.correct_ori.0 { 1 } else { -1 };
+
+            let (max_l, max_r) = Self::motor_corrected(30, 30);
+            self.motors.set_speed(dir * max_l, MotorSide::Left);
+            self.motors.set_speed(-dir * max_r, MotorSide::Right);
             self.correct_ori.1 = TurnNodeState::FindBlack;
         }
 
@@ -301,7 +309,8 @@ impl Movement {
             self.update_odometry();
         }
 
-        if self.obstacle_distance < 50 && !p.state.obstacle_found {
+        if self.obstacle_distance < 20 {
+            println!("Obstacle found!");
             self.motors.set_speed(0, MotorSide::Both);
             p.state.movement_status = BotMovementStatus::TurnAround;
             return Pipeline::resolve(p);
@@ -309,7 +318,9 @@ impl Movement {
 
         if self.color.0 == Color::Red || self.color.0 == Color::Blue {
             self.motors.set_speed(0, MotorSide::Both);
-            p.state.position.1 = Self::match_orientation(self.gyro.0 - self.gyro.1 as i32);
+
+            self.last_node_color = Some(self.color.0);
+            p.state.position.1 = Direction::match_orientation(self.gyro.0 - self.gyro.1 as i32);
 
             self.reset_odometry(&mut p);
 
@@ -317,22 +328,6 @@ impl Movement {
         }
 
         Pipeline::resolve(p)
-    }
-
-    fn match_orientation(orientation: i32) -> Direction {
-        // let ori = (orientation - self.gyro.1 as i32) % 360;
-        // let ori = if ori < 0 { 360 + ori } else { ori };
-        let ori = orientation.rem_euclid(360);
-
-        match ori {
-            _ if ori > 315 || ori <= 45 => Ok(Direction::North),
-            _ if ori > 45 && ori <= 135 => Ok(Direction::West),
-            _ if ori > 135 && ori <= 225 => Ok(Direction::South),
-            _ if ori > 225 && ori <= 315 => Ok(Direction::East),
-            _ => Err("Broken Values from Gyro"),
-        }
-        .map_err(|e| eprintln!("{}", e))
-        .unwrap()
     }
 
     pub fn follow_line_action(&mut self) {
@@ -353,23 +348,26 @@ impl Movement {
         }
 
         let (max_l, max_r) = Self::to_max(100, 100);
+        let dt = self.sensor.get_delta_t();
 
         if self.correct_pos.2.is_none() {
             self.motors.set_speed(max_l, MotorSide::Left);
             self.motors.set_speed(max_r, MotorSide::Right);
-            self.correct_pos.2 = Some(Instant::now());
+            self.correct_pos.2 = Some(Duration::ZERO);
         }
+
+        *self.correct_pos.2.as_mut().unwrap() += dt;
 
         if !self.correct_pos.0 {
             if self.color.0 != Color::Red && self.color.0 != Color::Blue {
                 self.correct_pos.0 = true;
-                self.correct_pos.1 = (Instant::now() - self.correct_pos.2.unwrap()) * 5 / 2;
+                self.correct_pos.1 = self.correct_pos.2.unwrap() * 5 / 2;
             }
 
             return Pipeline::resolve(p);
         }
 
-        if Instant::now() < self.correct_pos.2.unwrap() + self.correct_pos.1 {
+        if self.correct_pos.2.unwrap() < self.correct_pos.1 {
             return Pipeline::resolve(p);
         }
 
@@ -413,62 +411,40 @@ impl Movement {
 
         let ori_raw = self.gyro.0;
         if self.color.0 == Color::Black {
-            match Self::match_orientation(ori_raw) {
-                Direction::North => self.current_node.0 = true,
-                Direction::East => self.current_node.1 = true,
-                Direction::South => self.current_node.2 = true,
-                Direction::West => self.current_node.3 = true,
-            }
+            let dir = Direction::match_orientation(ori_raw - self.gyro.1 as i32);
+            self.current_node[dir] = true;
         }
 
         if ori_raw <= 360 {
             return Pipeline::resolve(p);
         }
 
-        if !self.current_node.0 {
-            p.state.current_node.0 = BotPossiblePath::NoPath;
+        for dir in DIRECTIONS {
+            if !self.current_node[dir] {
+                p.state.current_node[dir] = BotPossiblePath::NoPath;
+            }
         }
 
-        if !self.current_node.1 {
-            p.state.current_node.1 = BotPossiblePath::NoPath;
+        if self.current_node.iter().all(|v| !v) {
+            println!("Failed to scan Node!");
+            self.reset = true;
+            return Pipeline::resolve(p);
         }
 
-        if !self.current_node.2 {
-            p.state.current_node.2 = BotPossiblePath::NoPath;
+        for dir in DIRECTIONS {
+            p.intent
+                .direction
+                .set(dir, BusPriority::Low, self.current_node[dir]);
         }
-
-        if !self.current_node.3 {
-            p.state.current_node.3 = BotPossiblePath::NoPath;
-        }
-
-        p.intent
-            .direction
-            .north
-            .set(BusPriority::Low, self.current_node.0);
-
-        p.intent
-            .direction
-            .east
-            .set(BusPriority::Low, self.current_node.1);
-
-        p.intent
-            .direction
-            .south
-            .set(BusPriority::Low, self.current_node.2);
-
-        p.intent
-            .direction
-            .west
-            .set(BusPriority::Low, self.current_node.3);
 
         self.current_node = Default::default();
 
         println!(
             "North: {:?}; East: {:?}; South: {:?}; West: {:?};",
-            p.intent.direction.north.get(),
-            p.intent.direction.east.get(),
-            p.intent.direction.south.get(),
-            p.intent.direction.west.get()
+            p.intent.direction.get(Direction::North),
+            p.intent.direction.get(Direction::East),
+            p.intent.direction.get(Direction::South),
+            p.intent.direction.get(Direction::West)
         );
 
         self.correct_pos = (false, Duration::from_secs(0), None);
@@ -511,6 +487,12 @@ impl Movement {
         Pipeline::resolve(p)
     }
 
+    fn motor_corrected(speed_l: i32, speed_r: i32) -> (i32, i32) {
+        let out_l = speed_l;
+        let out_r = BASE_SPEED_OFFSET * speed_r / BASE_SPEED;
+        (out_l.clamp(-100, 100), out_r.clamp(-100, 100))
+    }
+
     fn to_max(speed_l: i32, speed_r: i32) -> (i32, i32) {
         if speed_l == 0 && speed_r == 0 {
             return (0, 0);
@@ -519,8 +501,8 @@ impl Movement {
         let max_abs = speed_l.abs().max(speed_r.abs());
         let skalar = (100 << 15) / max_abs;
 
-        let out_l = (BASE_SPEED_OFFSET * speed_l * skalar / 100) >> 15;
-        let out_r = (BASE_SPEED * speed_r * skalar / 100) >> 15;
+        let out_l = (BASE_SPEED * speed_l * skalar / 100) >> 15;
+        let out_r = (BASE_SPEED_OFFSET * speed_r * skalar / 100) >> 15;
 
         (out_l.clamp(-100, 100), out_r.clamp(-100, 100))
     }
@@ -535,10 +517,7 @@ impl Movement {
     }
 
     fn get_coords_mm(&self) -> (i32, i32) {
-        (
-            (self.current_position.0 >> 8),
-            (self.current_position.1 >> 8),
-        )
+        (self.current_position.0 >> 8, self.current_position.1 >> 8)
     }
 
     pub fn update_odometry(&mut self) {
@@ -546,6 +525,7 @@ impl Movement {
         let distance = 2 * d_rot * WHEEL_SCOPE;
 
         let ori = self.gyro.0 - self.gyro.1 as i32;
+        // println!("{}", ori.rem_euclid(360));
         let cos_v = Self::get_cos(ori) as i32;
         let sin_v = Self::get_sin(ori) as i32;
 
@@ -555,19 +535,16 @@ impl Movement {
     }
 
     fn reset_odometry<M>(&mut self, p: &mut Pipeline<M>) {
+        //TODO: Mean to self.last_node_color
+
         let last_position = p.state.position;
         p.state.last_node.0 = last_position.0;
 
         let round_by_500 = |v: i32| -> i32 {
             let mut o = v / 500;
             if (v % 500).abs() >= 250 {
-                if v > 0 {
-                    o += 1;
-                } else {
-                    o -= 1;
-                }
+                o += v.signum();
             }
-
             o
         };
 
@@ -657,6 +634,7 @@ impl Movement {
         // ]).unwrap();
     }
 
+    /*
     fn node_swing(&mut self, max_l: i32, max_r: i32) -> bool {
         let mut on_node: bool = false;
         let grenze = 5;
@@ -684,4 +662,5 @@ impl Movement {
         }
         on_node
     }
+    */
 }

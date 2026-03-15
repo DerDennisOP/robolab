@@ -1,7 +1,7 @@
 use crate::sensors::Color;
 
 pub(super) const WHEEL_SCOPE: i32 = 88;
-pub(super) const BASE_SPEED: i32 = 30;
+pub(super) const BASE_SPEED: i32 = 80;
 pub(super) const BASE_SPEED_OFFSET: i32 = (BASE_SPEED as f32 * 0.92).round() as i32;
 
 pub(super) const SIN_LUT: [i16; 360] = [
@@ -41,7 +41,7 @@ pub(super) const TARGET_COLOR: i32 = ((MEAN_COLORS[0].0 + MEAN_COLORS[1].0)
     / 2;
 
 #[cfg(not(feature = "hardware"))]
-pub(super) const K_P: i32 = 30;
+pub(super) const K_P: i32 = 40;
 #[cfg(not(feature = "hardware"))]
 pub(super) const K_D: i32 = 0;
 #[cfg(not(feature = "hardware"))]

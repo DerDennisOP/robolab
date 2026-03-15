@@ -29,9 +29,9 @@ fn window_conf() -> Conf {
 
 fn setup_mock() -> Mock {
     let mut map = MockMap::new();
-    map.parse("Mebi-T20");
-    // map.parse("Leinad");
-    // map.parse("Boseman");
+    // map.parse("Mebi-T20", None);
+    // map.parse("Fassaden", None);
+    map.parse("ExMeNowtor", None);
 
     let bot = Brain::new();
     Mock::new(map, bot)
@@ -50,7 +50,12 @@ pub async fn main() {
             sim_start_t = time::Instant::now() - SKIP_TIME;
         }
 
-        clear_background(LIGHTGRAY);
+        clear_background(Color {
+            r: 0.08,
+            g: 0.08,
+            b: 0.08,
+            a: 1.,
+        });
 
         while (sim_start_t + (mock.get_simualtion_time() / SIMULATION_FACTOR))
             < time::Instant::now()

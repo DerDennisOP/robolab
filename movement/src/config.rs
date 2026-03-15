@@ -3,7 +3,7 @@ use crate::sensors::Color;
 pub(super) const WHEEL_RADIUS: i32 = 14; // mm
 pub(super) const WHEEL_SCOPE: i32 =
     (2.0 * std::f32::consts::PI * WHEEL_RADIUS as f32 * 16.0) as i32; // circumference * 16, for odometry fixed-point
-pub(super) const BASE_SPEED: i32 = 80;
+pub(super) const BASE_SPEED: i32 = 60;
 pub(super) const BASE_SPEED_OFFSET: i32 = (BASE_SPEED as f32 * 0.92).round() as i32;
 
 pub(super) const SIN_LUT: [i16; 360] = [

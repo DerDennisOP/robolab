@@ -659,6 +659,7 @@ impl Movement {
         if p.state.play_sound == SoundType::None {
             return Pipeline::resolve(p);
         }
+
         p.state.play_sound = SoundType::None;
 
         let sound = match p.state.play_sound {
@@ -668,6 +669,7 @@ impl Movement {
             SoundType::None => [(0.0, 0, 0), (0.0, 0, 0)],
         };
 
+        #[cfg(feature = "hardware")]
         let _ = sound::tone_sequence(&sound);
 
         Pipeline::resolve(p)

@@ -40,7 +40,7 @@ const BOT_ACCEL_TIME_CONSTANT: f32 = 0.05; // 1.4s till 90% of max speed: -1.4 /
 const BOT_DEACEEL_TIME_CONSTANT: f32 = 0.05;
 
 pub(super) const SIMULATION_STEP_DURATION: time::Duration = time::Duration::from_millis(1);
-pub(super) const SIMULATION_FACTOR: u32 = 3;
+pub(super) const SIMULATION_FACTOR: u32 = 4;
 const SIMULATION_TIMEOUT: f32 = 1800.;
 
 pub(super) type BotPosition = ((f32, f32), f32);

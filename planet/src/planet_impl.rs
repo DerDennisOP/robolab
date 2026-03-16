@@ -107,6 +107,8 @@ fn reconstruct_path(
         current_node = prev_node;
     }
 
+    //path.reverse();
+
     path
 }
 
@@ -209,7 +211,7 @@ impl Planet {
                     || DIRECTIONS
                         .iter()
                         .any(|&d| paths.0[d] == BotPossiblePath::Unexplored);
-                (!paths.1 ||has_unexplored) && node != start
+                (!paths.1 || has_unexplored) && node != start
             })
             .map(|(&node, _)| node)
             .collect();
@@ -364,15 +366,14 @@ impl Planet {
             if self.cache_path.is_none() {
                 if let Some(path) = self.shortest_path(p.state.position.0, target) {
                     if !path.is_empty() {
-                        //println!("PATH TO TARGET FOUND");
-                        self.next_direction = Some(path[0].1);
-                        p.intent.direction.set(path[0].1, BusPriority::High, true);
+                        println!("PATH TO TARGET FOUND");
                         self.cache_path = Some(path);
+                        p.state.target.1 = true;
 
-                        return true;
+                        return false;
                     }
                 } else {
-                    //println!("NO PATH TO TARGET YET");
+                    println!("NO PATH TO TARGET YET");
                 }
             }
         }
@@ -385,6 +386,11 @@ impl Planet {
         p: &mut Pipeline<M>,
         current_node: (BotPossiblePaths, bool),
     ) -> bool {
+        //wenn Target existiert keine Exploration
+        if self.next_direction.is_some() && p.state.target.1 {
+            return false;
+        }
+
         let is_explored = current_node.1
             && DIRECTIONS
                 .iter()
@@ -416,6 +422,7 @@ impl Planet {
                 return true;
             }
         }
+
         let has_unexplored = self.nodes.iter().any(|v| {
             !v.1.1
                 || DIRECTIONS
@@ -447,6 +454,11 @@ impl Planet {
                 p.intent
                     .direction
                     .set(next_direction.1, BusPriority::Medium, true);
+
+                println!(
+                    "PATH decide: {:?}",
+                    p.intent.direction.decide(p.state.position.1)
+                );
             } else {
                 self.cache_path = None;
                 self.next_direction = None;
@@ -470,6 +482,13 @@ impl Planet {
     }
 
     fn send_path_select<M>(&mut self, p: &mut Pipeline<M>) {
+        let decided_dir = p.intent.direction.decide(p.state.position.1);
+
+        println!(
+            "PATH_SELECT DEBUG -> position: {:?}, orientation: {:?}, next_direction: {:?}, decided: {:?}",
+            p.state.position.0, p.state.position.1, self.next_direction, decided_dir
+        );
+
         p.state.communication_status.send_path_select.1 = Some(MessagePathSelect {
             start: (
                 p.state.position.0,
@@ -582,8 +601,6 @@ impl Planet {
                 return Pipeline::resolve(p);
             }
 
-            println!("{:?}", self.nodes);
-
             let node_data = self.nodes.get(&p.state.position.0).unwrap();
 
             // Finde die erste Unexplored-Richtung
@@ -595,7 +612,7 @@ impl Planet {
             if let Some(dir) = chosen_unexplored {
                 // Nur lokale unexplored aktivieren
                 for d in DIRECTIONS {
-                    p.intent.direction.set(d, BusPriority::Medium, d == dir);
+                    p.intent.direction.set(d, BusPriority::Low, d == dir);
                 }
 
                 self.send_path_select(&mut p);

@@ -14,7 +14,12 @@ impl Pid {
         *self = Self::default();
     }
 
-    pub fn follow_line(&mut self, error: i32, dt_us: i32, throttle: (i32, i32, i32, i32)) -> (i32, i32) {
+    pub fn follow_line(
+        &mut self,
+        error: i32,
+        dt_us: i32,
+        throttle: (i32, i32, i32, i32),
+    ) -> (i32, i32) {
         let t = (self.smooth_deg.abs() * 50).min(LERP_ERROR_MAX);
 
         // let k_p = K_P_LOW + (K_P_HIGH - K_P_LOW) * t / LERP_ERROR_MAX;
@@ -30,7 +35,7 @@ impl Pid {
             .saturating_add(error * dt_us / DT_NOM_US)
             .clamp(-100_000, 100_000);
 
-        let i_term: i32 = ((K_I * self.error_vec_sum)) >> 21;
+        let i_term: i32 = ((K_I * self.error_vec_sum) * (11 / 12)) >> 22;
 
         let filtered = (D_FILTER_ALPHA * error
             + (1000 - D_FILTER_ALPHA) * self.error_vec_last_filtered)

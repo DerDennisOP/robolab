@@ -399,6 +399,11 @@ impl Movement {
                 return Pipeline::resolve(p);
             }
 
+            if self.correct_pos.2.unwrap() < self.correct_pos.1 {
+                return Pipeline::resolve(p);
+            }
+
+
             self.motors.set_speed(0, MotorSide::Both);
 
             self.sensor.calibrate_orientation();

@@ -182,13 +182,11 @@ impl BotSensor for Sensors {
         let mut gyro_ang = self.gyro.0.set_mode_gyro_ang();
         thread::sleep(Duration::from_millis(500));
 
-
         while !(gyro_cal.is_ok() || gyro_ang.is_ok()) {
             gyro_cal = self.gyro.0.set_mode_gyro_cal();
             gyro_ang = self.gyro.0.set_mode_gyro_ang();
             thread::sleep(Duration::from_millis(500));
         }
-
     }
 
     fn simulate_orientation(&mut self, _orientation: i32) {

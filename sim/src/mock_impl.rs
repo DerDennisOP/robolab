@@ -296,7 +296,7 @@ impl Mock {
 
     fn calculate_next_position(&mut self) {
         let dt = SIMULATION_STEP_DURATION.as_secs_f32();
-        let battery_factor = self.mock_battery() as f32 / 8000.;
+        let battery_factor = self.mock_battery() as f32 / 8_000_000.;
         let speed_curve = |x: f32| -> f32 {
             let mut neg = false;
 

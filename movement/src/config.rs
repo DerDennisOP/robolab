@@ -72,9 +72,9 @@ pub(super) const SENSITIVITY_HIGH: i32 = 190; //mult von pid
 pub(super) const SENSITIVITY_LOW: i32 = 190; //mult von pid
                                              //
 #[cfg(not(feature = "hardware"))]
-pub(super) const THROTTLE_FULL: i32 = 70;
+pub(super) const THROTTLE_FULL: i32 = 80;
 #[cfg(not(feature = "hardware"))]
-pub(super) const THROTTLE_LOW: i32 = 70;
+pub(super) const THROTTLE_LOW: i32 = 80;
 
 #[cfg(not(feature = "hardware"))]
 pub(super) const CURVE_FACTOR: i32 = 0;

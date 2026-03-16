@@ -158,6 +158,10 @@ impl Movement {
         }
     }
 
+    fn distance_per_tick(){
+        
+    }
+
     pub fn read_sensors<M>(&mut self, p: Pipeline<M>) -> Pipeline<(MoveSensors, M)>
     where
         M: NotIn<MoveSensors>,
@@ -395,16 +399,6 @@ impl Movement {
             self.reset = true;
         };
 
-        /*bestätigenden "swing" einbauen
-        let on_node = self.node_swing(max_l, max_r);
-
-        if !on_node{
-            return Pipeline::resolve(p);
-        }
-        */
-        /*  wieder zentrieren
-         */
-
         self.motor_lerp(-max_l, max_r, 30);
 
         let ori_raw = self.gyro.0;
@@ -611,42 +605,6 @@ impl Movement {
 
         self.current_position = (0, 0);
     }
-    /*
-       fn play_sound_comm<M>(p: &mut Pipeline<M>) -> Pipeline<(PlaySound, M)> {
-           #[cfg(feature = "hardware")]
-
-           Pipeline::resolve(p)
-       }
-    */
-    /*
-    fn node_swing(&mut self, max_l: i32, max_r: i32) -> bool {
-        let mut on_node: bool = false;
-        let grenze = 5;
-        //self.reset == true an dieser stelle
-
-        if self.gyro.0 >= -grenze && self.gyro.0 < 0 && self.reset {
-            self.motors.set_speed(max_l, MotorSide::Left);
-            self.motors.set_speed(-max_r, MotorSide::Right);
-            if self.gyro.0 == -grenze {
-                if self.color.0 == Color::Red || self.color.0 == Color::Blue {
-                    on_node = true;
-                }
-                self.reset == false;
-            }
-        }
-        if self.gyro.0 >= -grenze && self.gyro.0 < grenze && !self.reset {
-            self.motors.set_speed(-max_l, MotorSide::Left);
-            self.motors.set_speed(max_r, MotorSide::Right);
-            if self.gyro.0 == grenze {
-                if self.color.0 == Color::Red || self.color.0 == Color::Blue {
-                    on_node = true;
-                }
-                self.reset = true;
-            }
-        }
-        on_node
-    }
-    */
 
     pub fn play_sound<M, I1, I2, I3>(&self, mut p: Pipeline<M>) -> Pipeline<(PlaySound, M)>
     where

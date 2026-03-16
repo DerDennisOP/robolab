@@ -1,8 +1,7 @@
 use crate::sensors::Color;
 
-pub(super) const WHEEL_RADIUS: i32 = 14; // mm
-pub(super) const WHEEL_SCOPE: i32 =
-    (2.0 * std::f32::consts::PI * WHEEL_RADIUS as f32 * 16.0) as i32; // circumference * 16, for odometry fixed-point
+pub(super) const WHEEL_DIAMETER: i32 = 56; // mm
+pub(super) const WHEEL_SCOPE: i32 = (std::f32::consts::PI * WHEEL_DIAMETER as f32 * 16.0) as i32; // circumference * 16, for odometry fixed-point
 pub(super) const BASE_SPEED: i32 = 40;
 pub(super) const BASE_SPEED_OFFSET: i32 = (BASE_SPEED as f32 * 0.92).round() as i32;
 
@@ -33,7 +32,7 @@ pub(super) type ColorCentroids = [(i32, i32, i32, Color); 4];
 pub(super) const MEAN_COLORS: ColorCentroids = [
     (24, 49, 12, Color::Black),
     (223, 335, 173, Color::White),
-    (156, 50, 19, Color::Red),
+    (116, 50, 19, Color::Red),
     (32, 123, 76, Color::Blue),
 ];
 
@@ -47,49 +46,35 @@ pub(super) const K_P: i32 = 160;
 #[cfg(not(feature = "hardware"))]
 pub(super) const K_D: i32 = 0;
 #[cfg(not(feature = "hardware"))]
-pub(super) const K_I: i32 = 50;
+pub(super) const K_I: i32 = 10;
 
 #[cfg(not(feature = "hardware"))]
-pub(super) const K_P_LOW: i32 = K_P;
+pub(super) const CURVE_FILTER_ALPHA: i32 = 1000;
 #[cfg(not(feature = "hardware"))]
-pub(super) const K_P_HIGH: i32 = K_P;
-#[cfg(not(feature = "hardware"))]
-pub(super) const K_D_LOW: i32 = K_D;
-#[cfg(not(feature = "hardware"))]
-pub(super) const K_D_HIGH: i32 = K_D;
+pub(super) const CURVE_FILTER_BETA: i32 = 1000;
 
 #[cfg(not(feature = "hardware"))]
-pub(super) const CURVE_FILTER_ALPHA: i32 = 0;
+pub(super) const SENSITIVITY_HIGH: i32 = 190; //mult von pid
 #[cfg(not(feature = "hardware"))]
-pub(super) const CURVE_FILTER_BETA: i32 = 0;
-
-#[cfg(not(feature = "hardware"))]
-pub(super) const SENSITIVITY_HIGH: i32 = 200; //mult von pid
-#[cfg(not(feature = "hardware"))]
-pub(super) const SENSITIVITY_LOW: i32 = 200; //mult von pid
+pub(super) const SENSITIVITY_LOW: i32 = 190; //mult von pid
 
 #[cfg(not(feature = "hardware"))]
 pub(super) const CURVE_FACTOR: i32 = 0;
 
 #[cfg(feature = "hardware")]
 pub(super) const K_I: i32 = 4; // 0,000349 >> 21
-
 #[cfg(feature = "hardware")]
-pub(super) const K_P_LOW: i32 = 60;
+pub(super) const K_P: i32 = 60;
 #[cfg(feature = "hardware")]
-pub(super) const K_P_HIGH: i32 = 60;
-#[cfg(feature = "hardware")]
-pub(super) const K_D_LOW: i32 = 9;
-#[cfg(feature = "hardware")]
-pub(super) const K_D_HIGH: i32 = 9;
+pub(super) const K_D: i32 = 9;
 
 pub(super) const LERP_ERROR_MAX: i32 = 800;
 
 pub(super) const THROTTLE: i32 = 80;
 #[cfg(feature = "hardware")]
-pub(super) const SENSITIVITY_HIGH: i32 = 90; //mult von pid
+pub(super) const SENSITIVITY_HIGH: i32 = 70; //mult von pid
 #[cfg(feature = "hardware")]
-pub(super) const SENSITIVITY_LOW: i32 = 200; //mult von pid
+pub(super) const SENSITIVITY_LOW: i32 = 230; //mult von pid
 pub(super) const DT_NOM_US: i32 = 10_000;
 
 pub(super) const D_FILTER_ALPHA: i32 = 1000; //"runden" von k_p 3
@@ -100,5 +85,5 @@ pub(super) const CURVE_FILTER_ALPHA: i32 = 900; // % anti merken der kurvengesch
 pub(super) const CURVE_FILTER_BETA: i32 = 300; // % anti merken der kurvengeschwindigkeit
 
 #[cfg(feature = "hardware")]
-pub(super) const CURVE_FACTOR: i32 = 40; // 26
-pub(super) const MIN_THROTTLE: i32 = -30; // -30
+pub(super) const CURVE_FACTOR: i32 = 55; // 26
+pub(super) const MIN_THROTTLE: i32 = -40; // -30

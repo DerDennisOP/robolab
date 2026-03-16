@@ -12,7 +12,7 @@ use movement::movement_impl::Movement;
 use planet::planet_impl::Planet;
 use std::time;
 
-pub const INTERVAL_FREQ: time::Duration = time::Duration::from_millis(15);
+pub const INTERVAL_FREQ: time::Duration = time::Duration::from_millis(30);
 
 pub struct Brain {
     pub state: BusState,
@@ -53,7 +53,7 @@ impl Brain {
 
         // state.movement_status = BotMovementStatus::ScanningNode;
 
-        let planet_name = "Fassaden".as_bytes();
+        let planet_name = "Chadwick".as_bytes();
         state.init.name[..planet_name.len()].copy_from_slice(planet_name);
 
         Self {
@@ -98,20 +98,22 @@ impl Brain {
         self.intent = pipe.intent;
     }
 
-    fn execute<M /*I1, I2, I3, I4, I5, I6, I7, I8*/>(
+    fn execute<M, I1, I2, I3, I4, I5, I6, I7, I8, I9, I10>(
         &mut self,
         p: Pipeline<M>,
     ) -> Pipeline<(BrainExecute, M)>
     where
-        M: NotIn<BrainExecute>, /*+ Contains<CommSendReady, I1>
-                                + Contains<CommPath, I2>
-                                + Contains<CommPathSelect, I3>
-                                + Contains<MoveFollowLine, I4>
-                                + Contains<MoveScanNode, I5>
-                                + Contains<MoveTurnAround, I6>
-                                + Contains<MoveTurnAround, I7>
-                                + Contains<MovePathFollowStart, I8>
-                                */
+        M: NotIn<BrainExecute>
+            + Contains<CommSendReady, I1>
+            + Contains<CommPath, I2>
+            + Contains<CommPathSelect, I3>
+            + Contains<MoveFollowLine, I4>
+            + Contains<MoveScanNode, I5>
+            + Contains<MoveTurnAround, I6>
+            + Contains<MoveTurnAround, I7>
+            + Contains<MovePathFollowStart, I8>
+            + Contains<PlaySound, I9>
+            + Contains<MapUpdate, I10>,
     {
         Pipeline::resolve(p)
     }

@@ -67,6 +67,7 @@ pub struct Movement {
     color: (Color, i32, (Color, i32)),
     motor_rotations: ((i32, i32), (i32, i32), (i32, i32)),
     gyro: (i32, Direction),
+    gyro_init: bool,
     correct_pos: (bool, Duration, Option<Duration>, bool),
     correct_ori: (bool, TurnNodeState),
     turn_offset: i32,
@@ -78,7 +79,7 @@ pub struct Movement {
     prev_node_color: Option<Color>,
     lerp_ticks: ((i32, i32), i32),
     count: i32,
-    throttle: (i32, i32, i32),
+    throttle: (i32, i32, i32, i32),
 }
 
 impl Default for Movement {
@@ -118,6 +119,7 @@ impl Movement {
             color: (Color::default(), 0, (Color::Black, 0)),
             motor_rotations: ((0, 0), (0, 0), (0, 0)),
             gyro: (0, Direction::North),
+            gyro_init: false,
             correct_pos: (false, Duration::from_secs(0), None, false),
             correct_ori: Default::default(),
             turn_offset: 0,
@@ -178,6 +180,7 @@ impl Movement {
         self.throttle.0 = (m_bat * THROTTLE_FULL + (100 - m_bat) * THROTTLE_LOW) / 100;
         self.throttle.1 = (m_bat * BASE_SPEED_FULL + (100 - m_bat) * BASE_SPEED_LOW) / 100;
         self.throttle.2 = (m_bat * BASE_SPEED_OFFSET_FULL + (100 - m_bat) * BASE_SPEED_OFFSET_LOW) / 100;
+        self.throttle.3 = (m_bat * CURVE_FACTOR_FULL + (100 - m_bat) * CURVE_FACTOR_LOW) / 100;
         println!("{:?}", self.throttle);
     }
 
@@ -272,7 +275,6 @@ impl Movement {
         //     "{} {} {:?} -> {:?}: {}",
         //     ori_now.rem_euclid(360), ori_error, self.gyro, p.state.upcomming_direction, ori_error
         // );
-
 
 
         if self.correct_ori.1 == TurnNodeState::Init {
@@ -381,10 +383,8 @@ impl Movement {
         }
 
         let (max_l, max_r) = self.to_max(100, 100);
-        
+
         if !self.correct_pos.3 {
-            println!("Ich bin hier 2");
-            
             let dt = self.sensor.get_delta_t();
 
             if self.correct_pos.2.is_none() {
@@ -416,15 +416,14 @@ impl Movement {
 
             self.motors.set_speed(-max_l, MotorSide::Left);
             self.motors.set_speed(max_r, MotorSide::Right);
-            
 
             self.correct_pos.3 = true;
             return Pipeline::resolve(p);
-        } else if self.gyro.0 < 5 {
+        } else if self.gyro.0 < 8 {
             return Pipeline::resolve(p);
         }
+
         self.motors.set_speed(0, MotorSide::Both);
-        println!("Ich bin hier");
         self.correct_pos = (false, Duration::from_secs(0), None, false);
         p.state.movement_status = BotMovementStatus::PathFollowDone;
 
@@ -441,6 +440,11 @@ impl Movement {
             return Pipeline::resolve(p);
         }
 
+        if !self.gyro_init {
+            self.gyro.1 = p.state.init.start.1;
+            self.gyro_init = true;
+        }
+
         let (max_l, max_r) = self.to_max(100, 100);
 
         if !self.reset {
@@ -453,7 +457,7 @@ impl Movement {
 
         let ori_raw = self.gyro.0;
         if self.color.0 == Color::Black {
-            let dir = Direction::match_orientation(self.gyro.1 as i32 - ori_raw);
+            let dir = Direction::match_orientation(ori_raw - self.gyro.1 as i32);
             self.current_node[dir] = true;
         }
         if ori_raw <= 375 {

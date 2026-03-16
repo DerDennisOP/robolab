@@ -135,7 +135,7 @@ impl Planet {
         add_path_directional(target, start, weight);
 
         self.nodes.entry(start.0).or_default().0[start.1] = BotPossiblePath::Explored;
-        self.nodes.entry(target.0).or_default().0[start.1] = BotPossiblePath::Explored;
+        self.nodes.entry(target.0).or_default().0[target.1] = BotPossiblePath::Explored;
     }
 
     pub fn get_paths(&self) -> HashMap<Node, OutgoingPaths> {

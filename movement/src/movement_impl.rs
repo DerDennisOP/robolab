@@ -77,6 +77,7 @@ pub struct Movement {
     last_node_color: Option<Color>,
     prev_node_color: Option<Color>,
     lerp_ticks: ((i32, i32), i32),
+    count: i32,
 }
 
 impl Default for Movement {
@@ -126,6 +127,7 @@ impl Movement {
             last_node_color: None,
             prev_node_color: None,
             lerp_ticks: Default::default(),
+            count: 0,
         }
     }
 
@@ -156,10 +158,6 @@ impl Movement {
 
             thread::sleep(Duration::from_millis(200));
         }
-    }
-
-    fn distance_per_tick(){
-        
     }
 
     pub fn read_sensors<M>(&mut self, p: Pipeline<M>) -> Pipeline<(MoveSensors, M)>
@@ -464,14 +462,19 @@ impl Movement {
 
         if !self.reset {
             self.turn_offset = self.gyro.0;
-            //println!("Drehe um!");
             p.state.play_sound = SoundType::Turn;
+            self.count = 10;
             self.reset = true;
         };
 
-        let ori = self.gyro.0;
-
         let (max_l, max_r) = Self::to_max(100, 100);
+
+        if self.count > 0 {
+            self.motors.set_speed(-max_l, MotorSide::Left);
+            self.motors.set_speed(-max_r, MotorSide::Right);
+            self.count -= 1;
+        }
+        let ori = self.gyro.0;
 
         if ori <= 90 || self.color.0 != Color::Black {
             self.motors.set_speed(-max_l, MotorSide::Left);
@@ -623,7 +626,7 @@ impl Movement {
             return Pipeline::resolve(p);
         }
 
-        let sound = match p.state.play_sound {
+        let _sound = match p.state.play_sound {
             SoundType::Turn => [(392.00, 350, 100), (392.00, 350, 100)],
             SoundType::Node => [(450.00, 350, 100), (350.00, 350, 100)],
             SoundType::Finished => [(600.00, 350, 100), (600.00, 350, 100)],

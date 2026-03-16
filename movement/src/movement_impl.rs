@@ -332,14 +332,14 @@ impl Movement {
             return Pipeline::resolve(p);
         }
 
-        if !p.state.obstacle_found {
+        if true{
             self.motors.set_speed(0, MotorSide::Both);
 
             self.sensor.calibrate_orientation();
             self.gyro = (0, p.state.upcomming_direction);
             p.state.last_node.1 = p.state.upcomming_direction;
             
-            if self.obstacle_distance < 300 {
+            if false {
                 println!("obstacle found!");
                 p.state.obstacle_found = true;
                 p.state.play_sound = SoundType::Turn;
@@ -353,19 +353,7 @@ impl Movement {
             }
         }
 
-        if self.gyro.0 < 180 {
-            let (max_l, max_r) = self.to_max(100, 100);
-            self.motors.set_speed(-max_l, MotorSide::Left);
-            self.motors.set_speed(max_r, MotorSide::Right);
-            return Pipeline::resolve(p);
-        }
 
-        self.reset = false;
-        self.pid.reset();
-        self.lerp_ticks = Default::default();
-        self.correct_ori = Default::default();
-        self.motor_rotations.1 = self.motors.read_rotations();
-        p.state.movement_status = BotMovementStatus::PathFollowDone;
 
         Pipeline::resolve(p)
     }

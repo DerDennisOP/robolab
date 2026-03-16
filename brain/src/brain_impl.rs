@@ -56,7 +56,7 @@ impl Brain {
         // state.movement_status = BotMovementStatus::ScanningNode;
 
         if !state.init.exam {
-            let planet_name = "Extarminator-P-33r".as_bytes();
+            let planet_name = "Wirth".as_bytes();
             state.init.name[..planet_name.len()].copy_from_slice(planet_name);
         }
 

@@ -68,7 +68,7 @@ pub struct Movement {
     motor_rotations: ((i32, i32), (i32, i32), (i32, i32)),
     gyro: (i32, Direction),
     gyro_init: bool,
-    correct_pos: (bool, Duration, Option<Duration>, bool),
+    correct_pos: (bool, Duration, bool),
     correct_ori: (bool, TurnNodeState),
     turn_offset: i32,
     reset: bool,
@@ -120,7 +120,7 @@ impl Movement {
             motor_rotations: ((0, 0), (0, 0), (0, 0)),
             gyro: (0, Direction::North),
             gyro_init: false,
-            correct_pos: (false, Duration::from_secs(0), None, false),
+            correct_pos: Default::default(),
             correct_ori: Default::default(),
             turn_offset: 0,
             reset: false,
@@ -382,49 +382,40 @@ impl Movement {
             return Pipeline::resolve(p);
         }
 
-        let (max_l, max_r) = self.to_max(100, 100);
-
-        if !self.correct_pos.3 {
+        if !self.correct_pos.2 {
             let dt = self.sensor.get_delta_t();
 
-            if self.correct_pos.2.is_none() {
+            if !self.correct_pos.0 {
+                let (max_l, max_r) = self.to_max(100, 100);
                 self.motors.set_speed(max_l, MotorSide::Left);
                 self.motors.set_speed(max_r, MotorSide::Right);
-                self.correct_pos.2 = Some(Duration::ZERO);
+                self.correct_pos.1 = Duration::ZERO;
+                self.correct_pos.0 = true;
             }
 
-            *self.correct_pos.2.as_mut().unwrap() += dt;
+            self.correct_pos.1 += dt;
 
-            if !self.correct_pos.0 {
-                if self.color.0 != Color::Red && self.color.0 != Color::Blue {
-                    self.correct_pos.0 = true;
-                    self.correct_pos.1 = self.correct_pos.2.unwrap() * 8 / 4;
-                }
-
+            if self.correct_pos.1 < Duration::from_millis(600) {
                 return Pipeline::resolve(p);
             }
-
-            if self.correct_pos.2.unwrap() < self.correct_pos.1 {
-                return Pipeline::resolve(p);
-            }
-
 
             self.motors.set_speed(0, MotorSide::Both);
 
             self.sensor.calibrate_orientation();
             self.gyro = (0, p.state.position.1);
 
+            let (max_l, max_r) = self.to_max(100, 100);
             self.motors.set_speed(-max_l, MotorSide::Left);
             self.motors.set_speed(max_r, MotorSide::Right);
 
-            self.correct_pos.3 = true;
+            self.correct_pos.2 = true;
             return Pipeline::resolve(p);
         } else if self.gyro.0 < 8 {
             return Pipeline::resolve(p);
         }
 
         self.motors.set_speed(0, MotorSide::Both);
-        self.correct_pos = (false, Duration::from_secs(0), None, false);
+        self.correct_pos = Default::default();
         p.state.movement_status = BotMovementStatus::PathFollowDone;
 
         Pipeline::resolve(p)
@@ -514,7 +505,7 @@ impl Movement {
             println!("Drehe um!");
             self.turn_offset = self.gyro.0;
             p.state.play_sound = SoundType::Turn;
-            self.count = 3;
+            self.count = 2;
             self.reset = true;
         };
 

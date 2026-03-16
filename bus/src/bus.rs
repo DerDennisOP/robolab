@@ -125,6 +125,7 @@ pub type BotPossiblePaths = DirectionArray<BotPossiblePath>;
 pub struct MessagePlanet {
     pub name: [u8; 32],
     pub start: NodeDirection,
+    pub exam: bool,
 }
 
 impl Default for MessagePlanet {
@@ -132,6 +133,7 @@ impl Default for MessagePlanet {
         Self {
             name: [0; 32],
             start: ((0, 0), Direction::North),
+            exam: false,
         }
     }
 }

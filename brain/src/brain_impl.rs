@@ -54,9 +54,11 @@ impl Brain {
         // });
 
         // state.movement_status = BotMovementStatus::ScanningNode;
-
-        let planet_name = "Mebi-T20".as_bytes();
-        state.init.name[..planet_name.len()].copy_from_slice(planet_name);
+        if !state.init.exam{
+            let planet_name = "Chadwick".as_bytes();
+            state.init.name[..planet_name.len()].copy_from_slice(planet_name);
+        }
+        
 
         Self {
             state,

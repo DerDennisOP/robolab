@@ -18,7 +18,7 @@ lazy_static! {
         let mut m = HashMap::new();
         m.insert(Color::Black, (24, 49, 12));
         m.insert(Color::White, (223, 335, 173));
-        m.insert(Color::Red, (116, 50, 19));
+        m.insert(Color::Red, (156, 50, 19));
         m.insert(Color::Blue, (32, 123, 76));
         m
     };

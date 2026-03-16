@@ -237,7 +237,7 @@ impl Planet {
     {
         if !p.state.has_send_ready {
             p.state.communication_status.send_ready = true;
-            p.state.communication_status.send_test_planet = true;
+            p.state.communication_status.send_test_planet = !p.state.init.exam;
             return true;
         }
 

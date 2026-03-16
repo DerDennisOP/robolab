@@ -261,7 +261,7 @@ impl Communication {
     where
         M: NotIn<CommTestPlanet> + Contains<MapUpdate, I2>,
     {
-        if !p.state.communication_status.send_test_planet {
+        if !p.state.communication_status.send_test_planet || p.state.init.exam{
             return Pipeline::resolve(p);
         }
 

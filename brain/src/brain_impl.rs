@@ -54,6 +54,7 @@ impl Brain {
         // });
 
         // state.movement_status = BotMovementStatus::ScanningNode;
+
         if !state.init.exam{
             let planet_name = "Chadwick".as_bytes();
             state.init.name[..planet_name.len()].copy_from_slice(planet_name);

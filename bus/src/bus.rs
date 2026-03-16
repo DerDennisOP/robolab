@@ -193,7 +193,7 @@ pub struct BotCommunicationStatuses {
 
     pub receive_path: Option<MessagePathReceived>,
     pub receive_path_select: bool,
-    pub receive_path_unveiled: [Option<MessagePathReceived>; 16],
+    pub receive_path_unveiled: [Option<MessagePathReceived>; 32],
     pub receive_done: bool,
 
     pub subscribe_planet: bool,

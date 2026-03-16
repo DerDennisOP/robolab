@@ -42,6 +42,7 @@ pub struct Planet {
     nodes: HashMap<Node, (BotPossiblePaths, bool)>,
     cache_path: Option<ShortestPath>,
     next_direction: Option<Direction>,
+    current_target: Node,
 }
 
 impl BotPlanet for Planet {
@@ -107,8 +108,6 @@ fn reconstruct_path(
         current_node = prev_node;
     }
 
-    //path.reverse();
-
     path
 }
 
@@ -131,10 +130,15 @@ impl Planet {
                     .insert(from.1, (to.0, to.1, w));
             };
 
-        add_path_directional(start, target, weight);
-        add_path_directional(target, start, weight);
 
+        add_path_directional(start, target, weight);
         self.nodes.entry(start.0).or_default().0[start.1] = BotPossiblePath::Explored;
+
+        if start == target {
+            return;
+        }
+
+        add_path_directional(target, start, weight);
         self.nodes.entry(target.0).or_default().0[target.1] = BotPossiblePath::Explored;
     }
 
@@ -228,7 +232,7 @@ impl Planet {
     {
         if !p.state.has_send_ready {
             p.state.communication_status.send_ready = true;
-            //p.state.communication_status.send_test_planet = !p.state.init.exam;
+            p.state.communication_status.send_test_planet = !p.state.init.exam;
             return true;
         }
 
@@ -312,16 +316,16 @@ impl Planet {
                 && let Some(next_direction) = self.next_direction
                 && p.state.upcomming_direction != next_direction
             {
-                if let Some((last_node, last_dir)) = path.last() {
-                    let target = self.paths[last_node][last_dir].0;
+                if let Some((first_node, first_dir)) = path.first() {
+                    let target = self.paths[first_node][first_dir].0;
 
-                    //println!("SETTING TARGET -> {:?}", target);
+                    // println!("SETTING TARGET -> {:?}", target);
 
                     p.state.target.0 = Some(target);
                 }
 
                 self.cache_path = None;
-                self.next_direction = None;
+                // self.next_direction = None;
             }
 
             p.intent.direction.reset();
@@ -356,7 +360,8 @@ impl Planet {
 
                 return true;
             }
-            if self.cache_path.is_none() {
+
+            if self.cache_path.as_ref().map_or(true, |p| p.is_empty()) {
                 if let Some(path) = self.shortest_path(p.state.position.0, target) {
                     if !path.is_empty() {
                         println!("PATH TO TARGET FOUND");
@@ -367,6 +372,9 @@ impl Planet {
                     }
                 } else {
                     println!("NO PATH TO TARGET YET");
+                    if p.state.target.1 {
+                        self.next_direction = None;
+                    }
                 }
             }
         }
@@ -379,7 +387,7 @@ impl Planet {
         p: &mut Pipeline<M>,
         current_node: (BotPossiblePaths, bool),
     ) -> bool {
-        if self.next_direction.is_some() && p.state.target.1 {
+        if self.next_direction.is_some() {
             println!("Going to Target!");
             return false;
         }
@@ -396,10 +404,8 @@ impl Planet {
                     path
                 );
 
-                if let Some((last_node, last_dir)) = path.last() {
-                    if let Some((target_node, _, _)) = self.paths[last_node].get(last_dir) {
-                        println!("GLOBAL EXPLORATION TARGET -> {:?}", target_node);
-                    }
+                if let Some((last_node, last_dir)) = path.last() && let Some((target_node, _, _)) = self.paths[last_node].get(last_dir) {
+                    println!("GLOBAL EXPLORATION TARGET -> {:?}", target_node);
                 }
 
                 p.state.target.1 = false;
@@ -435,6 +441,8 @@ impl Planet {
 
     fn follow_cached_path<M>(&mut self, p: &mut Pipeline<M>) -> bool {
         if let Some(path) = self.cache_path.as_mut() {
+            // println!(
+            //     "FOLLOWING PATH -> path: {:?}", path);
             if let Some(next_direction) = path.pop() {
                 println!(
                     "FOLLOWING PATH -> next step: {:?}, remaining path: {:?}",
@@ -448,13 +456,6 @@ impl Planet {
                     .direction
                     .set(next_direction.1, BusPriority::Medium, true);
 
-                /*
-                println!(
-                    "PATH decide: {:?}",
-                    p.intent.direction.decide(p.state.position.1)
-                );
-
-                 */
             } else {
                 self.cache_path = None;
                 self.next_direction = None;
@@ -467,7 +468,7 @@ impl Planet {
                         p.state.target.0 = None;
                         return true;
                     } else if let Some(new_path) = self.shortest_path(p.state.position.0, target) {
-                        self.cache_path = Some(new_path.into_iter().rev().collect());
+                        self.cache_path = Some(new_path);
                         return true;
                     }
                 }
@@ -528,16 +529,17 @@ impl Planet {
             .flatten()
         {
             self.add_path(msg_path.start, msg_path.end, msg_path.weight);
+            self.cache_path = None;
 
-            self.nodes.entry(msg_path.start.0).or_default().0[msg_path.start.1] =
-                BotPossiblePath::Explored;
-
-            if msg_path.start == msg_path.end {
-                continue;
+            let start_node = self.nodes.get_mut(&msg_path.start.0).unwrap();
+            if start_node.0.iter().all(|v| *v == BotPossiblePath::Explored) {
+                start_node.1 = true;
             }
 
-            self.nodes.entry(msg_path.end.0).or_default().0[msg_path.end.1] =
-                BotPossiblePath::Explored;
+            let end_node = self.nodes.get_mut(&msg_path.end.0).unwrap();
+            if end_node.0.iter().all(|v| *v == BotPossiblePath::Explored) {
+                end_node.1 = true;
+            }
         }
 
         p.state
@@ -554,8 +556,6 @@ impl Planet {
             return Pipeline::resolve(p);
         }
 
-        self.handle_new_paths(&mut p);
-
         //PathFollowDone
         if p.state.movement_status == BotMovementStatus::PathFollowDone
             && !p.state.communication_status.receive_message
@@ -568,8 +568,11 @@ impl Planet {
         if p.state.movement_status == BotMovementStatus::MaybeScanningNode
             && self.handle_maybe_scanning_node(&mut p)
         {
+            self.handle_new_paths(&mut p);
             return Pipeline::resolve(p);
         }
+
+        self.handle_new_paths(&mut p);
 
         //ScanningNodeDone
         if p.state.movement_status == BotMovementStatus::ScanningNodeDone {
@@ -578,17 +581,6 @@ impl Planet {
             }
 
             let current_node = self.update_node_from_scan(&mut p);
-
-            /*
-            if let Some(path) = &self.cache_path {
-                println!("FOLLOWING cached path, next step: {:?}", path.last());
-            } else if let Some(target) = p.state.target.0 {
-                println!("SEARCHING path to target {:?}", target);
-            } else {
-                println!("Idle / waiting for new targets");
-            }
-
-             */
 
             if self.check_target(&mut p)
                 || self.follow_cached_path(&mut p)

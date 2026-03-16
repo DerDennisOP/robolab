@@ -699,7 +699,7 @@ impl Communication {
         }
 
         #[cfg(feature = "hardware")]
-        const RECV_TIMEOUT: u64 = 7000;
+        const RECV_TIMEOUT: u64 = 4000;
 
         #[cfg(not(feature = "hardware"))]
         const RECV_TIMEOUT: u64 = 500;

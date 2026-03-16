@@ -345,13 +345,10 @@ impl Planet {
 
     fn check_target<M>(&mut self, p: &mut Pipeline<M>) -> bool {
         if let Some(target) = p.state.target.0 {
-
             println!(
                 "CHECK TARGET -> current: {:?}, target: {:?}",
                 p.state.position.0, target
             );
-
-
 
             if p.state.target.1 && p.state.position.0 == target {
                 p.state.communication_status.send_target_message =
@@ -393,10 +390,8 @@ impl Planet {
                 .iter()
                 .all(|&d| current_node.0[d] != BotPossiblePath::Unexplored);
 
-
         if is_explored {
             if let Some(path) = self.get_shortest_path_to_unexplored(p.state.position.0) {
-
                 println!(
                     "GLOBAL EXPLORATION -> path to unexplored node found: {:?}",
                     path
@@ -404,26 +399,29 @@ impl Planet {
 
                 p.state.target.1 = false;
                 self.cache_path = Some(path);
-                //self.cache_path = Some(path.into_iter().rev().collect());
 
                 return self.follow_cached_path(p);
-            }
-
-            let has_unexplored = self.nodes.iter().any(|v| {
-                !v.1.1
-                    || DIRECTIONS
-                        .iter()
-                        .any(|&d| v.1.0[d] == BotPossiblePath::Unexplored)
-            });
-
-            if !has_unexplored {
+            } else {
+                // Kein erreichbarer Pfad -> Exploration abgeschlossen
+                println!("GLOBAL EXPLORATION -> no reachable unexplored nodes");
                 p.state.communication_status.send_target_message =
                     Some(TargetMessageType::ExplorationCompleted);
-
                 p.state.movement_status = BotMovementStatus::Idle;
-
                 return true;
             }
+        }
+        let has_unexplored = self.nodes.iter().any(|v| {
+            !v.1.1
+                || DIRECTIONS
+                    .iter()
+                    .any(|&d| v.1.0[d] == BotPossiblePath::Unexplored)
+        });
+
+        if !has_unexplored {
+            p.state.communication_status.send_target_message =
+                Some(TargetMessageType::ExplorationCompleted);
+            p.state.movement_status = BotMovementStatus::Idle;
+            return true;
         }
 
         false
@@ -432,13 +430,10 @@ impl Planet {
     fn follow_cached_path<M>(&mut self, p: &mut Pipeline<M>) -> bool {
         if let Some(path) = self.cache_path.as_mut() {
             if let Some(next_direction) = path.pop() {
-
                 println!(
-                    "FOLLOWING PATH -> next step: {:?}, remaining: {:?}",
-                    next_direction,
-                    path
+                    "FOLLOWING PATH -> next step: {:?}, remaining path: {:?}",
+                    next_direction, path
                 );
-
                 p.intent.direction.dominate(BusPriority::Medium);
 
                 self.next_direction = Some(next_direction.1);
@@ -572,7 +567,7 @@ impl Planet {
                 println!("Idle / waiting for new targets");
             }
 
-
+             */
 
             if self.check_target(&mut p)
                 || self.follow_cached_path(&mut p)
@@ -609,45 +604,6 @@ impl Planet {
 
             self.send_path_select(&mut p);
 
-            return Pipeline::resolve(p);
-
-             */
-
-            // 1 TARGET
-            if self.check_target(&mut p) {
-                return Pipeline::resolve(p);
-            }
-
-            // 2 GLOBAL PATH WEITERFOLGEN
-            if self.follow_cached_path(&mut p) {
-                return Pipeline::resolve(p);
-            }
-
-            println!("{:?}", self.nodes);
-
-            let node_data = self.nodes.get(&p.state.position.0).unwrap();
-
-            // 3 LOKALE EXPLORATION
-            let chosen_unexplored = DIRECTIONS
-                .iter()
-                .copied()
-                .find(|&dir| node_data.0[dir] == BotPossiblePath::Unexplored);
-
-            if let Some(dir) = chosen_unexplored {
-                for d in DIRECTIONS {
-                    p.intent.direction.set(d, BusPriority::Medium, d == dir);
-                }
-
-                self.send_path_select(&mut p);
-                return Pipeline::resolve(p);
-            }
-
-            // 4 GLOBALE EXPLORATION
-            if self.handle_exploration(&mut p, current_node) {
-                return Pipeline::resolve(p);
-            }
-
-            self.send_path_select(&mut p);
             return Pipeline::resolve(p);
         }
 

@@ -241,7 +241,10 @@ impl Movement {
 
         let ori_now = (self.gyro.0 - self.gyro.1 as i32).rem_euclid(360) + 180;
         let ori_error = 180 - (-ori_now - p.state.upcomming_direction as i32).rem_euclid(360);
-        // println!("{:?} -> {:?}: {}", self.gyro.1, p.state.upcomming_direction, ori_error);
+        println!(
+            "{:?} -> {:?}: {}",
+            self.gyro.1, p.state.upcomming_direction, ori_error
+        );
 
         if self.correct_ori.1 == TurnNodeState::Init {
             self.correct_ori.1 = TurnNodeState::RotateGyro;

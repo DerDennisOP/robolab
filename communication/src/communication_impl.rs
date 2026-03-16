@@ -415,7 +415,7 @@ impl Communication {
         );
 
         println!("Sending pathSelect: {}", payload);
-        println!("Topic: {}", topic);
+        //println!("Topic: {}", topic);
         self.client
             .publish(&topic, QoS::ExactlyOnce, false, payload)
             .unwrap();

@@ -68,7 +68,7 @@ impl BotMotor for Motors {
         self.motor_left.run_direct().unwrap();
         self.motor_right.run_direct().unwrap();
 
-        self.part_rot = self.motor_left.get_count_per_rot().unwrap() >> 3;
+        self.part_rot = self.motor_left.get_count_per_rot().unwrap();
     }
 
     fn set_speed(&mut self, speed: i32, side: MotorSide) {
@@ -104,7 +104,7 @@ impl BotMotor for Motors {
         let read_rotation = |motor: &LargeMotor| -> i32 {
             let position = motor.get_position().unwrap();
 
-            position * 10 / self.part_rot
+            position * 100 / self.part_rot
         };
 
         let left_rotations = read_rotation(&self.motor_left);

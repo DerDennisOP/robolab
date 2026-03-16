@@ -514,7 +514,7 @@ impl Movement {
             println!("Drehe um!");
             self.turn_offset = self.gyro.0;
             p.state.play_sound = SoundType::Turn;
-            self.count = 10;
+            self.count = 3;
             self.reset = true;
         };
 
@@ -524,8 +524,11 @@ impl Movement {
             self.motors.set_speed(-max_l, MotorSide::Left);
             self.motors.set_speed(-max_r, MotorSide::Right);
             self.count -= 1;
+
+            return Pipeline::resolve(p);
         }
-        let ori = self.gyro.0;
+
+        let ori = self.gyro.0 - self.turn_offset;
 
         if ori <= 90 || self.color.0 != Color::Black {
             self.motors.set_speed(-max_l, MotorSide::Left);
@@ -599,16 +602,16 @@ impl Movement {
     pub fn update_odometry(&mut self) {
         self.motor_rotations.2 = self.motor_rotations.1;
         let d_rot = self.motor_rotations.0.0 + self.motor_rotations.0.1;
-        let distance = d_rot * WHEEL_SCOPE / 20;
+        let distance = d_rot * WHEEL_SCOPE / 200;
 
         let ori = self.gyro.0 - self.gyro.1 as i32;
-        // println!("{}: {} -- {}", d_rot / 2, distance, ori.rem_euclid(360));
+        //println!("{}: {} -- {}", d_rot / 2, distance, ori.rem_euclid(360));
         let cos_v = Self::get_cos(ori) as i32;
         let sin_v = Self::get_sin(ori) as i32;
 
         self.current_position.0 += (distance * cos_v) >> 8;
         self.current_position.1 += (distance * sin_v) >> 8;
-        // println!("{:?}", self.current_position);
+        //println!("{:?}", self.current_position);
     }
 
     fn apply_odometry<M>(&mut self, p: &mut Pipeline<M>) {

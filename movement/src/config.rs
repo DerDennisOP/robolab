@@ -114,6 +114,6 @@ pub(super) const CURVE_FILTER_BETA: i32 = 300; // % anti merken der kurvengeschw
 #[cfg(feature = "hardware")]
 pub(super) const CURVE_FACTOR_FULL: i32 = 20;
 #[cfg(feature = "hardware")]
-pub(super) const CURVE_FACTOR_LOW: i32 = 35;
+pub(super) const CURVE_FACTOR_LOW: i32 = 50;
 
 pub(super) const MIN_THROTTLE: i32 = 0; // -30

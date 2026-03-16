@@ -193,18 +193,6 @@ impl Planet {
         None
     }
 
-    fn calculate_path_cost(&self, path: &ShortestPath) -> Weight {
-        let mut cost = 0;
-
-        for (node, dir) in path {
-            if let Some((_, _, weight)) = self.paths.get(node).and_then(|p| p.get(dir)) {
-                cost += weight;
-            }
-        }
-
-        cost
-    }
-
     fn get_shortest_path_to_unexplored(&self, start: Node) -> Option<ShortestPath> {
         let targets: Vec<Node> = self
             .nodes
@@ -333,6 +321,7 @@ impl Planet {
                 }
 
                 self.cache_path = None;
+                self.next_direction = None;
             }
 
             p.intent.direction.reset();
@@ -363,6 +352,7 @@ impl Planet {
 
                 p.state.target.0 = None;
                 self.cache_path = None;
+                self.next_direction = None;
 
                 return true;
             }
@@ -389,8 +379,8 @@ impl Planet {
         p: &mut Pipeline<M>,
         current_node: (BotPossiblePaths, bool),
     ) -> bool {
-        //wenn Target existiert keine Exploration
         if self.next_direction.is_some() && p.state.target.1 {
+            println!("Going to Target!");
             return false;
         }
 

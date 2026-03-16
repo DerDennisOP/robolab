@@ -189,7 +189,6 @@ impl Movement {
         self.throttle.2 =
             (m_bat * BASE_SPEED_OFFSET_FULL + (100 - m_bat) * BASE_SPEED_OFFSET_LOW) / 100;
         self.throttle.3 = (m_bat * CURVE_FACTOR_FULL + (100 - m_bat) * CURVE_FACTOR_LOW) / 100;
-        println!("{:?}", self.throttle);
     }
 
     pub fn read_sensors<M>(&mut self, p: Pipeline<M>) -> Pipeline<(MoveSensors, M)>
@@ -613,13 +612,12 @@ impl Movement {
         let distance = d_rot * WHEEL_SCOPE / 200;
 
         let ori = self.gyro.0 - self.gyro.1 as i32;
-        //println!("{}: {} -- {}", d_rot / 2, distance, ori.rem_euclid(360));
         let cos_v = Self::get_cos(ori) as i32;
         let sin_v = Self::get_sin(ori) as i32;
 
         self.current_position.0 += (distance * cos_v) >> 8;
         self.current_position.1 += (distance * sin_v) >> 8;
-        //println!("{:?}", self.current_position);
+        //println!("{}: {} -- {} {:?}", d_rot / 2, distance, ori.rem_euclid(360), self.current_position);
     }
 
     fn apply_odometry<M>(&mut self, p: &mut Pipeline<M>) {
@@ -668,14 +666,12 @@ impl Movement {
 
         p.state.position.0.0 += snapped.0;
         p.state.position.0.1 += snapped.1;
-        /*
+
         println!(
             "Pos: {:?} {:?}",
             p.state.position.0,
-            (raw.0 - (snapped.0 * 500), raw.1 - (snapped.1 * 500))
+            (raw.0, raw.1)
         );
-
-         */
 
         self.current_position = (0, 0);
     }

@@ -182,6 +182,7 @@ impl Movement {
         self.throttle.0 = (m_bat * THROTTLE_FULL + (100 - m_bat) * THROTTLE_LOW) / 100;
         self.throttle.1 = (m_bat * BASE_SPEED_FULL + (100 - m_bat) * BASE_SPEED_LOW) / 100;
         self.throttle.2 = (m_bat * BASE_SPEED_OFFSET_FULL + (100 - m_bat) * BASE_SPEED_OFFSET_LOW) / 100;
+        println!("{:?}", self.throttle);
     }
 
     pub fn read_sensors<M>(&mut self, p: Pipeline<M>) -> Pipeline<(MoveSensors, M)>

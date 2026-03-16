@@ -16,7 +16,6 @@ impl Pid {
 
     pub fn follow_line(&mut self, error: i32, dt_us: i32, throttle: (i32, i32, i32)) -> (i32, i32) {
         let t = (self.smooth_deg.abs() * 50).min(LERP_ERROR_MAX);
-        // println!("{}", t);
 
         // let k_p = K_P_LOW + (K_P_HIGH - K_P_LOW) * t / LERP_ERROR_MAX;
         // let k_d = K_D_LOW + (K_D_HIGH - K_D_LOW) * t / LERP_ERROR_MAX;

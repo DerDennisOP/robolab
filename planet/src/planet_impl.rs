@@ -209,7 +209,7 @@ impl Planet {
                     || DIRECTIONS
                         .iter()
                         .any(|&d| paths.0[d] == BotPossiblePath::Unexplored);
-                has_unexplored && node != start
+                (!paths.1 ||has_unexplored) && node != start
             })
             .map(|(&node, _)| node)
             .collect();
@@ -396,6 +396,12 @@ impl Planet {
                     "GLOBAL EXPLORATION -> path to unexplored node found: {:?}",
                     path
                 );
+
+                if let Some((last_node, last_dir)) = path.last() {
+                    if let Some((target_node, _, _)) = self.paths[last_node].get(last_dir) {
+                        println!("GLOBAL EXPLORATION TARGET -> {:?}", target_node);
+                    }
+                }
 
                 p.state.target.1 = false;
                 self.cache_path = Some(path);
@@ -591,12 +597,6 @@ impl Planet {
                 for d in DIRECTIONS {
                     p.intent.direction.set(d, BusPriority::Medium, d == dir);
                 }
-
-                let decided_dir = p.intent.direction.decide(p.state.position.1);
-                println!(
-                    "DEBUG: decided direction before send_path_select: {:?}",
-                    decided_dir
-                );
 
                 self.send_path_select(&mut p);
                 return Pipeline::resolve(p);

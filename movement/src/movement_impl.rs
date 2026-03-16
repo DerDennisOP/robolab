@@ -273,6 +273,8 @@ impl Movement {
         //     ori_now.rem_euclid(360), ori_error, self.gyro, p.state.upcomming_direction, ori_error
         // );
 
+
+
         if self.correct_ori.1 == TurnNodeState::Init {
             self.correct_ori.1 = TurnNodeState::RotateGyro;
             if ori_error < 0 {
@@ -354,7 +356,6 @@ impl Movement {
 
             self.last_node_color = Some(self.color.0);
             self.apply_odometry(&mut p);
-            self.gyro.1 = p.state.position.1;
 
             p.state.movement_status = BotMovementStatus::PathFollowCenter;
         }
@@ -462,7 +463,7 @@ impl Movement {
         }
 
         if self.current_node.iter().all(|v| !v) {
-            println!("Failed to scan Node!");
+            //println!("Failed to scan Node!");
             self.reset = true;
             return Pipeline::resolve(p);
         }

@@ -322,7 +322,7 @@ impl Planet {
                 if let Some((last_node, last_dir)) = path.last() {
                     let target = self.paths[last_node][last_dir].0;
 
-                    println!("SETTING TARGET -> {:?}", target);
+                    //println!("SETTING TARGET -> {:?}", target);
 
                     p.state.target.0 = Some(target);
                 }
@@ -364,7 +364,7 @@ impl Planet {
             if self.cache_path.is_none() {
                 if let Some(path) = self.shortest_path(p.state.position.0, target) {
                     if !path.is_empty() {
-                        println!("PATH TO TARGET FOUND");
+                        //println!("PATH TO TARGET FOUND");
                         self.next_direction = Some(path[0].1);
                         p.intent.direction.set(path[0].1, BusPriority::High, true);
                         self.cache_path = Some(path);

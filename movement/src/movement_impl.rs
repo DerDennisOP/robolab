@@ -212,7 +212,7 @@ impl Movement {
                 self.motor_rotations = {
                     let current = self.motors.read_rotations();
                     let last = self.motor_rotations.1;
-                    ((current.0 - last.0, current.1 - last.1), current)
+                    ((current.0 - last.0, current.1 - last.1), current) // ((delta_umdrehung_l, delta_umdrehung_r), (umdrehung_l, umdrehung_r)) == ((r_l, r_r), (rad_pos_l, rad_pos_r))
                 };
 
                 self.update_odometry();
@@ -550,10 +550,11 @@ impl Movement {
     }
 
     pub fn update_odometry(&mut self) {
-        let d_rot = self.motor_rotations.0.0 + self.motor_rotations.0.1;
-        let distance = d_rot * WHEEL_SCOPE / 20;
+        //
+        let d_rot = self.motor_rotations.0.0 + self.motor_rotations.0.1; // r_l + r_r = r_w?
+        let distance = d_rot * WHEEL_SCOPE / 20; //(r_w * 176mm) / 20 = distanz?
 
-        let ori = self.gyro.0 - self.gyro.1 as i32;
+        let ori = self.gyro.0 - self.gyro.1 as i32; //current ori - upcoming ori
         println!("{}: {} -- {}", d_rot / 2, distance, ori.rem_euclid(360));
         let cos_v = Self::get_cos(ori) as i32;
         let sin_v = Self::get_sin(ori) as i32;
@@ -571,10 +572,7 @@ impl Movement {
 
         let raw = self.get_coords_mm();
         // Rotate 45 degrees (1/√2 ≈ 181/256)
-        let raw = (
-            (raw.0 + raw.1) * 181 / 256,
-            (raw.1 - raw.0) * 181 / 256,
-        );
+        let raw = ((raw.0 + raw.1) * 181 / 256, (raw.1 - raw.0) * 181 / 256);
 
         let parity_snap = |v: i32, same_color: bool| -> i32 {
             let units = (v.abs() + 250) / 500;

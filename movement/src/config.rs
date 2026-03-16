@@ -36,10 +36,10 @@ pub(super) const SIN_LUT: [i16; 360] = [
 
 pub(super) type ColorCentroids = [(i32, i32, i32, Color); 4];
 pub(super) const MEAN_COLORS: ColorCentroids = [
-    (24, 49, 12, Color::Black),
-    (223, 335, 173, Color::White),
-    (156, 50, 19, Color::Red),
-    (32, 123, 76, Color::Blue),
+    (25, 52, 14, Color::Black),
+    (227, 341, 178, Color::White),
+    (144, 57, 19, Color::Red),
+    (27, 106, 68, Color::Blue),
 ];
 
 pub(super) const TARGET_COLOR: i32 = ((MEAN_COLORS[0].0 + MEAN_COLORS[1].0)

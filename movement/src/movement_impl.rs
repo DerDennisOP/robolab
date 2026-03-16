@@ -380,8 +380,10 @@ impl Movement {
         }
 
         let (max_l, max_r) = self.to_max(100, 100);
-
+        
         if !self.correct_pos.3 {
+            println!("Ich bin hier 2");
+            
             let dt = self.sensor.get_delta_t();
 
             if self.correct_pos.2.is_none() {
@@ -411,14 +413,17 @@ impl Movement {
             self.sensor.calibrate_orientation();
             self.gyro = (0, p.state.position.1);
 
-            self.correct_pos.3 = true;
-            return Pipeline::resolve(p);
-        } else if self.gyro.0 < 15 {
             self.motors.set_speed(-max_l, MotorSide::Left);
             self.motors.set_speed(max_r, MotorSide::Right);
+            
+
+            self.correct_pos.3 = true;
+            return Pipeline::resolve(p);
+        } else if self.gyro.0 < 5 {
             return Pipeline::resolve(p);
         }
-
+        self.motors.set_speed(0, MotorSide::Both);
+        println!("Ich bin hier");
         self.correct_pos = (false, Duration::from_secs(0), None, false);
         p.state.movement_status = BotMovementStatus::PathFollowDone;
 
@@ -443,14 +448,13 @@ impl Movement {
             self.reset = true;
         };
 
-        self.motor_lerp(-max_l, max_r, 30);
+        //self.motor_lerp(-max_l, max_r, 30);
 
         let ori_raw = self.gyro.0;
         if self.color.0 == Color::Black {
-            let dir = Direction::match_orientation(ori_raw - self.gyro.1 as i32);
+            let dir = Direction::match_orientation(self.gyro.1 as i32 - ori_raw);
             self.current_node[dir] = true;
         }
-
         if ori_raw <= 375 {
             return Pipeline::resolve(p);
         }
@@ -488,8 +492,6 @@ impl Movement {
 
         self.reset = false;
 
-        //Self::play_sound_comm();
-
         self.motors.set_speed(0, MotorSide::Both);
         p.state.movement_status = BotMovementStatus::ScanningNodeDone;
         Pipeline::resolve(p)
@@ -504,6 +506,7 @@ impl Movement {
         }
 
         if !self.reset {
+            println!("Drehe um!");
             self.turn_offset = self.gyro.0;
             p.state.play_sound = SoundType::Turn;
             self.count = 10;

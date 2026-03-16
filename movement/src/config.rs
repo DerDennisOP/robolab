@@ -11,7 +11,7 @@ pub(super) const BASE_SPEED_FULL: i32 = 20;
 pub(super) const BASE_SPEED_LOW: i32 = 20;
 
 #[cfg(feature = "hardware")]
-pub(super) const BASE_SPEED_FULL: i32 = 30;
+pub(super) const BASE_SPEED_FULL: i32 = 10;
 #[cfg(feature = "hardware")]
 pub(super) const BASE_SPEED_LOW: i32 = 40;
 
@@ -89,7 +89,7 @@ pub(super) const K_D: i32 = 9;
 pub(super) const LERP_ERROR_MAX: i32 = 800;
 
 #[cfg(feature = "hardware")]
-pub(super) const THROTTLE_FULL: i32 = 40; //| anpassbar
+pub(super) const THROTTLE_FULL: i32 = 30; //| anpassbar
 #[cfg(feature = "hardware")]
 pub(super) const THROTTLE_LOW: i32 = 80;
 
@@ -110,5 +110,5 @@ pub(super) const CURVE_FILTER_ALPHA: i32 = 900; // % anti merken der kurvengesch
 pub(super) const CURVE_FILTER_BETA: i32 = 50; // % anti merken der kurvengeschwindigkeit | anpassbar
 
 #[cfg(feature = "hardware")]
-pub(super) const CURVE_FACTOR: i32 = 40; // 26 | anpassbar
+pub(super) const CURVE_FACTOR: i32 = 25; // 26 | anpassbar
 pub(super) const MIN_THROTTLE: i32 = -40; // -30

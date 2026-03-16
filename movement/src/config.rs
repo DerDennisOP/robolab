@@ -6,10 +6,17 @@ pub(super) const WHEEL_DIAMETER: i32 = 56; // mm
 pub(super) const WHEEL_DIAMETER: i32 = 28; // mm
 pub(super) const WHEEL_SCOPE: i32 = (std::f32::consts::PI * WHEEL_DIAMETER as f32).round() as i32;
 #[cfg(not(feature = "hardware"))]
-pub(super) const BASE_SPEED: i32 = 20;
+pub(super) const BASE_SPEED_FULL: i32 = 20;
+#[cfg(not(feature = "hardware"))]
+pub(super) const BASE_SPEED_LOW: i32 = 20;
+
 #[cfg(feature = "hardware")]
-pub(super) const BASE_SPEED: i32 = 40;
-pub(super) const BASE_SPEED_OFFSET: i32 = (BASE_SPEED as f32 * 0.92).round() as i32;
+pub(super) const BASE_SPEED_FULL: i32 = 30;
+#[cfg(feature = "hardware")]
+pub(super) const BASE_SPEED_LOW: i32 = 40;
+
+pub(super) const BASE_SPEED_OFFSET_FULL: i32 = (BASE_SPEED_FULL as f32 * 0.92).round() as i32;
+pub(super) const BASE_SPEED_OFFSET_LOW: i32 = (BASE_SPEED_LOW as f32 * 0.92).round() as i32;
 
 pub(super) const SIN_LUT: [i16; 360] = [
     0, 4, 9, 13, 18, 22, 27, 31, 35, 40, 44, 49, 53, 57, 62, 66, 70, 75, 79, 83, 87, 91, 96, 100,
@@ -63,6 +70,11 @@ pub(super) const CURVE_FILTER_BETA: i32 = 1000;
 pub(super) const SENSITIVITY_HIGH: i32 = 190; //mult von pid
 #[cfg(not(feature = "hardware"))]
 pub(super) const SENSITIVITY_LOW: i32 = 190; //mult von pid
+                                             //
+#[cfg(not(feature = "hardware"))]
+pub(super) const THROTTLE_FULL: i32 = 70;
+#[cfg(not(feature = "hardware"))]
+pub(super) const THROTTLE_LOW: i32 = 70;
 
 #[cfg(not(feature = "hardware"))]
 pub(super) const CURVE_FACTOR: i32 = 0;
@@ -76,8 +88,14 @@ pub(super) const K_D: i32 = 9;
 
 pub(super) const LERP_ERROR_MAX: i32 = 800;
 
-pub(super) const THROTTLE_784: i32 = 40;
-pub(super) const THROTTLE_640: i32 = 80;
+#[cfg(feature = "hardware")]
+pub(super) const THROTTLE_FULL: i32 = 60;
+#[cfg(feature = "hardware")]
+pub(super) const THROTTLE_LOW: i32 = 80;
+
+pub(super) const BAT_FULL: i32 = 8_000_000;
+pub(super) const BAT_LOW: i32 = 6_400_000;
+
 #[cfg(feature = "hardware")]
 pub(super) const SENSITIVITY_HIGH: i32 = 70; //mult von pid
 #[cfg(feature = "hardware")]

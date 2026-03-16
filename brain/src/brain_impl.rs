@@ -31,6 +31,8 @@ impl Default for Brain {
 impl Brain {
     pub fn new() -> Self {
         let mut m = Movement::new();
+
+        #[cfg(feature = "hardware")]
         m.setup();
 
         let mut c = Communication::new();

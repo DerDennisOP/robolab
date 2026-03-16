@@ -40,7 +40,7 @@ const BOT_ACCEL_TIME_CONSTANT: f32 = 0.05; // 1.4s till 90% of max speed: -1.4 /
 const BOT_DEACEEL_TIME_CONSTANT: f32 = 0.05;
 
 pub(super) const SIMULATION_STEP_DURATION: time::Duration = time::Duration::from_millis(1);
-pub(super) const SIMULATION_FACTOR: u32 = 12;
+pub(super) const SIMULATION_FACTOR: u32 = 15;
 const SIMULATION_TIMEOUT: f32 = 1800.;
 
 pub(super) type BotPosition = ((f32, f32), f32);
@@ -187,7 +187,7 @@ impl Mock {
             self.get_laser_path_color()
         };
 
-        color = Self::rng_normal_rgb(color, 2. + (5. * self.get_mock_dt()));
+        color = Self::rng_normal_rgb(color, 1. + (2. * self.get_mock_dt()));
 
         self.last_laser_color = Some(color);
         color
@@ -199,7 +199,7 @@ impl Mock {
             let val: f32 = normal.sample(&mut rng());
             val.round()
                 .clamp(0., 1050.)
-                .clamp(m as f32 - 20., m as f32 + 20.) as i32
+                .clamp(m as f32 - 10., m as f32 + 10.) as i32
         };
 
         (

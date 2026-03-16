@@ -228,7 +228,7 @@ impl Planet {
     {
         if !p.state.has_send_ready {
             p.state.communication_status.send_ready = true;
-            p.state.communication_status.send_test_planet = !p.state.init.exam;
+            //p.state.communication_status.send_test_planet = !p.state.init.exam;
             return true;
         }
 
@@ -448,10 +448,13 @@ impl Planet {
                     .direction
                     .set(next_direction.1, BusPriority::Medium, true);
 
+                /*
                 println!(
                     "PATH decide: {:?}",
                     p.intent.direction.decide(p.state.position.1)
                 );
+
+                 */
             } else {
                 self.cache_path = None;
                 self.next_direction = None;

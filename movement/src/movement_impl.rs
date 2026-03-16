@@ -494,6 +494,7 @@ impl Movement {
 
         self.current_node = Default::default();
 
+        /*
         println!(
             "North: {:?}; East: {:?}; South: {:?}; West: {:?};",
             p.intent.direction.get(Direction::North),
@@ -501,6 +502,8 @@ impl Movement {
             p.intent.direction.get(Direction::South),
             p.intent.direction.get(Direction::West)
         );
+
+         */
 
         self.reset = false;
 

@@ -1,7 +1,10 @@
 use crate::sensors::Color;
 
+#[cfg(feature = "hardware")]
 pub(super) const WHEEL_DIAMETER: i32 = 56; // mm
-pub(super) const WHEEL_SCOPE: i32 = (std::f32::consts::PI * WHEEL_DIAMETER as f32 * 16.0) as i32; // circumference * 16, for odometry fixed-point
+#[cfg(not(feature = "hardware"))]
+pub(super) const WHEEL_DIAMETER: i32 = 28; // mm
+pub(super) const WHEEL_SCOPE: i32 = (std::f32::consts::PI * WHEEL_DIAMETER as f32).round() as i32;
 #[cfg(not(feature = "hardware"))]
 pub(super) const BASE_SPEED: i32 = 20;
 #[cfg(feature = "hardware")]
@@ -73,7 +76,8 @@ pub(super) const K_D: i32 = 9;
 
 pub(super) const LERP_ERROR_MAX: i32 = 800;
 
-pub(super) const THROTTLE: i32 = 80;
+pub(super) const THROTTLE_784: i32 = 40;
+pub(super) const THROTTLE_640: i32 = 80;
 #[cfg(feature = "hardware")]
 pub(super) const SENSITIVITY_HIGH: i32 = 70; //mult von pid
 #[cfg(feature = "hardware")]

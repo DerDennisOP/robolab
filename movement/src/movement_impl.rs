@@ -201,7 +201,7 @@ impl Movement {
 
         self.sensor_tick = self.sensor_tick.wrapping_add(1);
 
-        if self.sensor_tick.is_multiple_of(30)
+        if self.sensor_tick.is_multiple_of(10)
             || p.state.movement_status == BotMovementStatus::ScanningNode
             || p.state.movement_status == BotMovementStatus::TurnAround
             || p.state.movement_status == BotMovementStatus::PathFollowStart
@@ -214,6 +214,8 @@ impl Movement {
                     let last = self.motor_rotations.1;
                     ((current.0 - last.0, current.1 - last.1), current)
                 };
+
+                self.update_odometry();
             };
         }
 
@@ -311,7 +313,6 @@ impl Movement {
 
         self.follow_line_action();
 
-        self.update_odometry();
         if self.obstacle_distance < 50 {
             //println!("Obstacle found!");
             self.motors.set_speed(0, MotorSide::Both);
@@ -547,10 +548,10 @@ impl Movement {
 
     pub fn update_odometry(&mut self) {
         let d_rot = self.motor_rotations.0.0 + self.motor_rotations.0.1;
-        let distance = d_rot * WHEEL_SCOPE / 28;
+        let distance = d_rot * WHEEL_SCOPE / 20;
 
         let ori = self.gyro.0 - self.gyro.1 as i32;
-        // println!("{}", ori.rem_euclid(360));
+        println!("{}: {} -- {}", d_rot / 2, distance, ori.rem_euclid(360));
         let cos_v = Self::get_cos(ori) as i32;
         let sin_v = Self::get_sin(ori) as i32;
 
@@ -566,6 +567,11 @@ impl Movement {
         p.state.last_node.0 = last_position.0;
 
         let raw = self.get_coords_mm();
+        // Rotate 45 degrees (1/√2 ≈ 181/256)
+        let raw = (
+            (raw.0 + raw.1) * 181 / 256,
+            (raw.1 - raw.0) * 181 / 256,
+        );
 
         let parity_snap = |v: i32, same_color: bool| -> i32 {
             let units = (v.abs() + 250) / 500;
@@ -626,7 +632,8 @@ impl Movement {
             return Pipeline::resolve(p);
         }
 
-        let _sound = match p.state.play_sound {
+        #[cfg(feature = "hardware")]
+        let sound = match p.state.play_sound {
             SoundType::Turn => [(392.00, 350, 100), (392.00, 350, 100)],
             SoundType::Node => [(450.00, 350, 100), (350.00, 350, 100)],
             SoundType::Finished => [(600.00, 350, 100), (600.00, 350, 100)],

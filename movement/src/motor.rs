@@ -104,7 +104,7 @@ impl BotMotor for Motors {
         let read_rotation = |motor: &LargeMotor| -> i32 {
             let position = motor.get_position().unwrap();
 
-            position / self.part_rot
+            position * 10 / self.part_rot
         };
 
         let left_rotations = read_rotation(&self.motor_left);
@@ -182,7 +182,7 @@ impl BotMotor for MockMotors {
     }
 
     fn simulate_rotations(&mut self, rotations: (i32, i32)) {
-        self.motor_rotations = rotations;
+        self.motor_rotations = (rotations.0 * 10, rotations.1 * 10);
     }
 
     fn stop(&mut self, side: MotorSide) {

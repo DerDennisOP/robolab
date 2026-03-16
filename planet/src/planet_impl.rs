@@ -8,7 +8,7 @@ use bus::markers::{CommReceiveMessage, MapUpdate};
 use bus::pipeline_impl::Pipeline;
 use robolab_bot_base::planet::{BotPlanet, Direction as BotPlanetDirection};
 use std::cmp::Ordering;
-use std::collections::{BinaryHeap, HashMap};
+use std::collections::{BinaryHeap, HashMap, HashSet};
 
 type Node = (i32, i32);
 type Weight = i32;
@@ -138,10 +138,11 @@ impl Planet {
     }
 
     pub fn shortest_path(&self, start: Node, target: Node) -> Option<ShortestPath> {
-        self.dijkstra(start, target)
+        self.dijkstra(start, &[target])
     }
 
-    fn dijkstra(&self, start: Node, target: Node) -> Option<ShortestPath> {
+    fn dijkstra(&self, start: Node, targets: &[Node]) -> Option<ShortestPath> {
+        let target_set: HashSet<Node> = targets.iter().copied().collect();
         let mut open_set = BinaryHeap::new();
         let mut came_from: HashMap<Node, (Node, Direction)> = HashMap::new();
         let mut current_costs: HashMap<Node, Weight> = HashMap::new();
@@ -158,8 +159,8 @@ impl Planet {
             current_cost,
         }) = open_set.pop()
         {
-            if position == target {
-                return Some(reconstruct_path(came_from, target));
+            if target_set.contains(&position) {
+                return Some(reconstruct_path(came_from, position));
             }
 
             if current_cost > *current_costs.get(&position).unwrap_or(&Weight::MAX) {
@@ -187,43 +188,21 @@ impl Planet {
         None
     }
 
-    fn calculate_path_cost(&self, path: &ShortestPath) -> Weight {
-        let mut cost = 0;
-
-        for (node, dir) in path {
-            if let Some((_, _, weight)) = self.paths.get(node).and_then(|p| p.get(dir)) {
-                cost += weight;
-            }
-        }
-
-        cost
-    }
-
     fn get_shortest_path_to_unexplored(&self, start: Node) -> Option<ShortestPath> {
-        let mut best_path: Option<ShortestPath> = None;
-        let mut best_cost = Weight::MAX;
+        let targets: Vec<Node> = self
+            .nodes
+            .iter()
+            .filter(|&(&node, paths)| {
+                let has_unexplored = !paths.1
+                    || DIRECTIONS
+                        .iter()
+                        .any(|&d| paths.0[d] == BotPossiblePath::Unexplored);
+                has_unexplored && node != start
+            })
+            .map(|(&node, _)| node)
+            .collect();
 
-        for (node, paths) in &self.nodes {
-            let has_unexplored = !paths.1
-                || DIRECTIONS
-                    .iter()
-                    .any(|&d| paths.0[d] == BotPossiblePath::Unexplored);
-
-            if !has_unexplored || *node == start {
-                continue;
-            }
-
-            if let Some(path) = self.shortest_path(start, *node) {
-                let cost = self.calculate_path_cost(&path);
-
-                if cost < best_cost {
-                    best_cost = cost;
-                    best_path = Some(path);
-                }
-            }
-        }
-
-        best_path
+        self.dijkstra(start, &targets)
     }
 
     fn get_neighbors(&self, node: Node) -> Vec<(Node, Weight, Direction)> {
@@ -373,6 +352,7 @@ impl Planet {
 
                 return true;
             }
+
             if self.cache_path.is_none() {
                 if let Some(path) = self.shortest_path(p.state.position.0, target) {
                     if !path.is_empty() {
@@ -402,10 +382,14 @@ impl Planet {
                 .iter()
                 .all(|&d| current_node.0[d] != BotPossiblePath::Unexplored);
 
+
         if is_explored {
             if let Some(path) = self.get_shortest_path_to_unexplored(p.state.position.0) {
                 p.state.target.1 = false;
+                println!("================================ THIS MY TARGET!!!! {:?}", &path);
                 self.cache_path = Some(path);
+
+                return false;
             }
 
             let has_unexplored = self.nodes.iter().any(|v| {

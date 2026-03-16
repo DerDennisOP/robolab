@@ -2,6 +2,9 @@ use crate::sensors::Color;
 
 pub(super) const WHEEL_DIAMETER: i32 = 56; // mm
 pub(super) const WHEEL_SCOPE: i32 = (std::f32::consts::PI * WHEEL_DIAMETER as f32 * 16.0) as i32; // circumference * 16, for odometry fixed-point
+#[cfg(not(feature = "hardware"))]
+pub(super) const BASE_SPEED: i32 = 20;
+#[cfg(feature = "hardware")]
 pub(super) const BASE_SPEED: i32 = 40;
 pub(super) const BASE_SPEED_OFFSET: i32 = (BASE_SPEED as f32 * 0.92).round() as i32;
 
@@ -32,7 +35,7 @@ pub(super) type ColorCentroids = [(i32, i32, i32, Color); 4];
 pub(super) const MEAN_COLORS: ColorCentroids = [
     (24, 49, 12, Color::Black),
     (223, 335, 173, Color::White),
-    (116, 50, 19, Color::Red),
+    (156, 50, 19, Color::Red),
     (32, 123, 76, Color::Blue),
 ];
 
@@ -46,7 +49,7 @@ pub(super) const K_P: i32 = 160;
 #[cfg(not(feature = "hardware"))]
 pub(super) const K_D: i32 = 0;
 #[cfg(not(feature = "hardware"))]
-pub(super) const K_I: i32 = 10;
+pub(super) const K_I: i32 = 20;
 
 #[cfg(not(feature = "hardware"))]
 pub(super) const CURVE_FILTER_ALPHA: i32 = 1000;

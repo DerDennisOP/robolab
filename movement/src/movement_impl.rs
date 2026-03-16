@@ -65,7 +65,7 @@ pub struct Movement {
     pub current_position: (i32, i32),
     pid: Pid,
     color: (Color, i32, (Color, i32)),
-    motor_rotations: ((i32, i32), (i32, i32)),
+    motor_rotations: ((i32, i32), (i32, i32), (i32, i32)),
     gyro: (i32, Direction),
     correct_pos: (bool, Duration, Option<Duration>),
     correct_ori: (bool, TurnNodeState),
@@ -78,6 +78,7 @@ pub struct Movement {
     prev_node_color: Option<Color>,
     lerp_ticks: ((i32, i32), i32),
     count: i32,
+    throttle: (i32, i32, i32),
 }
 
 impl Default for Movement {
@@ -115,7 +116,7 @@ impl Movement {
             current_position: (0, 0),
             pid: Pid::default(),
             color: (Color::default(), 0, (Color::Black, 0)),
-            motor_rotations: ((0, 0), (0, 0)),
+            motor_rotations: ((0, 0), (0, 0), (0, 0)),
             gyro: (0, Direction::North),
             correct_pos: (false, Duration::from_secs(0), None),
             correct_ori: Default::default(),
@@ -128,12 +129,15 @@ impl Movement {
             prev_node_color: None,
             lerp_ticks: Default::default(),
             count: 0,
+            throttle: Default::default(),
         }
     }
 
     pub fn setup(&mut self) {
         self.motors.setup();
         self.sensor.setup();
+
+        self.init_sensors();
 
         self.correct_pos = (false, Duration::from_secs(0), None);
         self.correct_ori = Default::default();
@@ -158,6 +162,26 @@ impl Movement {
 
             thread::sleep(Duration::from_millis(200));
         }
+    }
+
+    fn init_sensors(&mut self) {
+        self.gyro.0 = self.sensor.read_orientation();
+
+        self.motor_rotations = {
+            let current = self.motors.read_rotations();
+            ((current.0 - self.motor_rotations.2.0, current.1 - self.motor_rotations.2.1), current, self.motor_rotations.2)
+        };
+
+        self.read_battery();
+    }
+
+    fn read_battery(&mut self) {
+        let battery = self.sensor.read_battery();
+        let m_bat = ((battery - BAT_FULL) * 100) / (BAT_FULL - BAT_LOW);
+
+        self.throttle.0 = (m_bat * THROTTLE_FULL + (100 - m_bat) * THROTTLE_LOW) / 100;
+        self.throttle.1 = (m_bat * BASE_SPEED_FULL + (100 - m_bat) * BASE_SPEED_LOW) / 100;
+        self.throttle.2 = (m_bat * BASE_SPEED_OFFSET_FULL + (100 - m_bat) * BASE_SPEED_OFFSET_LOW) / 100;
     }
 
     pub fn read_sensors<M>(&mut self, p: Pipeline<M>) -> Pipeline<(MoveSensors, M)>
@@ -211,18 +235,22 @@ impl Movement {
             if p.state.movement_status == BotMovementStatus::PathFollow {
                 self.motor_rotations = {
                     let current = self.motors.read_rotations();
-                    let last = self.motor_rotations.1;
-                    ((current.0 - last.0, current.1 - last.1), current) // ((delta_umdrehung_l, delta_umdrehung_r), (umdrehung_l, umdrehung_r)) == ((r_l, r_r), (rad_pos_l, rad_pos_r))
+                    ((current.0 - self.motor_rotations.2.0, current.1 - self.motor_rotations.2.1), current, self.motor_rotations.2)
                 };
 
                 self.update_odometry();
             };
         }
 
-        if (self.sensor_tick.is_multiple_of(50) || self.obstacle_distance < 200)
+        if (self.sensor_tick.is_multiple_of(50) || self.obstacle_distance < 300)
             && p.state.movement_status == BotMovementStatus::PathFollow
         {
             self.obstacle_distance = self.sensor.read_distance();
+        }
+
+
+        if self.sensor_tick.is_multiple_of(1000) {
+            self.read_battery();
         }
 
         Pipeline::resolve(p)
@@ -257,7 +285,7 @@ impl Movement {
 
         if self.correct_ori.1 == TurnNodeState::RotateGyro {
             if ori_error.abs() > 30 {
-                let (max_l, max_r) = Self::to_max(100, 100);
+                let (max_l, max_r) = self.to_max(100, 100);
                 self.motor_lerp(dir * max_l, -dir * max_r, 30);
                 return Pipeline::resolve(p);
             }
@@ -275,7 +303,7 @@ impl Movement {
                     return Pipeline::resolve(p);
                 }
             } else {
-                let (max_l, max_r) = Self::motor_corrected(20, 20);
+                let (max_l, max_r) = self.motor_corrected(20, 20);
                 self.motor_lerp(dir * max_l, -dir * max_r, 10);
                 return Pipeline::resolve(p);
             }
@@ -339,7 +367,7 @@ impl Movement {
         let error = self.color.1;
         let dt_us = self.sensor.get_delta_t().as_micros().clamp(1, 20_000) as i32;
 
-        let (speed_l, speed_r) = self.pid.follow_line(error, dt_us);
+        let (speed_l, speed_r) = self.pid.follow_line(error, dt_us, self.throttle);
 
         self.motors.set_speed_unsafe(speed_l, speed_r);
     }
@@ -355,7 +383,7 @@ impl Movement {
         let dt = self.sensor.get_delta_t();
 
         if self.correct_pos.2.is_none() {
-            let (max_l, max_r) = Self::to_max(100, 100);
+            let (max_l, max_r) = self.to_max(100, 100);
             self.motors.set_speed(max_l, MotorSide::Left);
             self.motors.set_speed(max_r, MotorSide::Right);
             self.correct_pos.2 = Some(Duration::ZERO);
@@ -393,7 +421,7 @@ impl Movement {
             return Pipeline::resolve(p);
         }
 
-        let (max_l, max_r) = Self::to_max(100, 100);
+        let (max_l, max_r) = self.to_max(100, 100);
 
         if !self.reset {
             self.sensor.calibrate_orientation();
@@ -471,7 +499,7 @@ impl Movement {
             self.reset = true;
         };
 
-        let (max_l, max_r) = Self::to_max(100, 100);
+        let (max_l, max_r) = self.to_max(100, 100);
 
         if self.count > 0 {
             self.motors.set_speed(-max_l, MotorSide::Left);
@@ -493,13 +521,13 @@ impl Movement {
         Pipeline::resolve(p)
     }
 
-    fn motor_corrected(speed_l: i32, speed_r: i32) -> (i32, i32) {
+    fn motor_corrected(&self, speed_l: i32, speed_r: i32) -> (i32, i32) {
         let out_l = speed_l;
-        let out_r = BASE_SPEED_OFFSET * speed_r / BASE_SPEED;
+        let out_r = self.throttle.2 * speed_r / self.throttle.1;
         (out_l.clamp(-100, 100), out_r.clamp(-100, 100))
     }
 
-    fn to_max(speed_l: i32, speed_r: i32) -> (i32, i32) {
+    fn to_max(&self, speed_l: i32, speed_r: i32) -> (i32, i32) {
         if speed_l == 0 && speed_r == 0 {
             return (0, 0);
         }
@@ -507,8 +535,8 @@ impl Movement {
         let max_abs = speed_l.abs().max(speed_r.abs());
         let skalar = (100 << 15) / max_abs;
 
-        let out_l = (BASE_SPEED * speed_l * skalar / 100) >> 15;
-        let out_r = (BASE_SPEED_OFFSET * speed_r * skalar / 100) >> 15;
+        let out_l = (self.throttle.1 * speed_l * skalar / 100) >> 15;
+        let out_r = (self.throttle.2 * speed_r * skalar / 100) >> 15;
 
         (out_l.clamp(-100, 100), out_r.clamp(-100, 100))
     }
@@ -550,12 +578,12 @@ impl Movement {
     }
 
     pub fn update_odometry(&mut self) {
-        //
-        let d_rot = self.motor_rotations.0.0 + self.motor_rotations.0.1; // r_l + r_r = r_w?
-        let distance = d_rot * WHEEL_SCOPE / 20; //(r_w * 176mm) / 20 = distanz?
+        self.motor_rotations.2 = self.motor_rotations.1;
+        let d_rot = self.motor_rotations.0.0 + self.motor_rotations.0.1;
+        let distance = d_rot * WHEEL_SCOPE / 20;
 
-        let ori = self.gyro.0 - self.gyro.1 as i32; //current ori - upcoming ori
-        println!("{}: {} -- {}", d_rot / 2, distance, ori.rem_euclid(360));
+        let ori = self.gyro.0 - self.gyro.1 as i32;
+        // println!("{}: {} -- {}", d_rot / 2, distance, ori.rem_euclid(360));
         let cos_v = Self::get_cos(ori) as i32;
         let sin_v = Self::get_sin(ori) as i32;
 

@@ -92,6 +92,7 @@ impl Mock {
         };
 
         this.mock_sensors();
+        this.bot.m.setup();
         this
     }
 
@@ -269,8 +270,7 @@ impl Mock {
     }
 
     fn mock_battery(&self) -> i32 {
-        // TODO: based on measured data
-        8000 - (1000. * self.get_mock_dt()).round() as i32
+        8_000_000 - (2_000_000. * self.get_mock_dt()).round() as i32
     }
 
     fn mock_sensors(&mut self) {

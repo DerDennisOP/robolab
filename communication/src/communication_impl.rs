@@ -630,7 +630,7 @@ impl Communication {
                         end: ((*end_x, *end_y), direction_from_i32(*end_direction)),
                         weight: *weight,
                     });
-                } else {
+                } else{
                     println!("[Warning] receive_path_unveiled is full!");
                 }
             }

@@ -91,9 +91,9 @@ pub(super) const K_D: i32 = 9;
 pub(super) const LERP_ERROR_MAX: i32 = 800;
 
 #[cfg(feature = "hardware")]
-pub(super) const THROTTLE_FULL: i32 = 10; //| anpassbar
+pub(super) const THROTTLE_FULL: i32 = 15; //| anpassbar
 #[cfg(feature = "hardware")]
-pub(super) const THROTTLE_LOW: i32 = 40;
+pub(super) const THROTTLE_LOW: i32 = 50;
 
 pub(super) const BAT_FULL: i32 = 8_200_000;
 pub(super) const BAT_LOW: i32 = 6_400_000;

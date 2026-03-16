@@ -128,7 +128,7 @@ impl Planet {
                 self.paths
                     .entry(from.0)
                     .or_default()
-                    .insert(from.1, (to.0, to.1, w));
+                    .insert(from.1, (to.0, to.1, w));        
             };
 
         add_path_directional(start, target, weight);

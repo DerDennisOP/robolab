@@ -395,7 +395,7 @@ impl Movement {
 
             self.correct_pos.1 += dt;
 
-            if self.correct_pos.1 < Duration::from_millis(600) {
+            if self.correct_pos.1 < Duration::from_millis(800) {
                 return Pipeline::resolve(p);
             }
 

@@ -56,7 +56,7 @@ impl Brain {
         // state.movement_status = BotMovementStatus::ScanningNode;
 
         if !state.init.exam{
-            let planet_name = "Chadwick".as_bytes();
+            let planet_name = "Wakanda".as_bytes();
             state.init.name[..planet_name.len()].copy_from_slice(planet_name);
         }
         
@@ -71,7 +71,7 @@ impl Brain {
     }
 
     pub fn get_remaining_time(&mut self, t: time::Duration) {
-        if t > INTERVAL_FREQ {
+        if false {//t > INTERVAL_FREQ {
             println!(
                 "[Warning] Interval frequency not met by {} ms",
                 t.saturating_sub(INTERVAL_FREQ).as_millis()

@@ -14,7 +14,7 @@ impl Pid {
         *self = Self::default();
     }
 
-    pub fn follow_line(&mut self, error: i32, dt_us: i32) -> (i32, i32) {
+    pub fn follow_line(&mut self, error: i32, dt_us: i32, throttle: i32) -> (i32, i32) {
         let t = (self.smooth_deg.abs() * 50).min(LERP_ERROR_MAX);
         // println!("{}", t);
 
@@ -57,7 +57,7 @@ impl Pid {
 
         self.last_deg = self.smooth_deg;
 
-        let current_throttle = (THROTTLE - self.smooth_deg * CURVE_FACTOR / 8).max(MIN_THROTTLE);
+        let current_throttle = (THROTTLE_640 - self.smooth_deg * CURVE_FACTOR / 8).max(MIN_THROTTLE);
         // let current_throttle = 70;
 
         // println!("{:?} {:?} {:?}", deg, self.smooth_deg, current_throttle);

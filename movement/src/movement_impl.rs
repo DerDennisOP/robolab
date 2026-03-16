@@ -167,7 +167,14 @@ impl Movement {
 
         self.motor_rotations = {
             let current = self.motors.read_rotations();
-            ((current.0 - self.motor_rotations.2.0, current.1 - self.motor_rotations.2.1), current, self.motor_rotations.2)
+            (
+                (
+                    current.0 - self.motor_rotations.2.0,
+                    current.1 - self.motor_rotations.2.1,
+                ),
+                current,
+                self.motor_rotations.2,
+            )
         };
 
         self.read_battery();
@@ -179,7 +186,8 @@ impl Movement {
 
         self.throttle.0 = (m_bat * THROTTLE_FULL + (100 - m_bat) * THROTTLE_LOW) / 100;
         self.throttle.1 = (m_bat * BASE_SPEED_FULL + (100 - m_bat) * BASE_SPEED_LOW) / 100;
-        self.throttle.2 = (m_bat * BASE_SPEED_OFFSET_FULL + (100 - m_bat) * BASE_SPEED_OFFSET_LOW) / 100;
+        self.throttle.2 =
+            (m_bat * BASE_SPEED_OFFSET_FULL + (100 - m_bat) * BASE_SPEED_OFFSET_LOW) / 100;
         self.throttle.3 = (m_bat * CURVE_FACTOR_FULL + (100 - m_bat) * CURVE_FACTOR_LOW) / 100;
         println!("{:?}", self.throttle);
     }
@@ -235,7 +243,14 @@ impl Movement {
             if p.state.movement_status == BotMovementStatus::PathFollow {
                 self.motor_rotations = {
                     let current = self.motors.read_rotations();
-                    ((current.0 - self.motor_rotations.2.0, current.1 - self.motor_rotations.2.1), current, self.motor_rotations.2)
+                    (
+                        (
+                            current.0 - self.motor_rotations.2.0,
+                            current.1 - self.motor_rotations.2.1,
+                        ),
+                        current,
+                        self.motor_rotations.2,
+                    )
                 };
 
                 self.update_odometry();
@@ -247,7 +262,6 @@ impl Movement {
         {
             self.obstacle_distance = self.sensor.read_distance();
         }
-
 
         if self.sensor_tick.is_multiple_of(1000) {
             self.read_battery();
@@ -275,7 +289,6 @@ impl Movement {
         //     "{} {} {:?} -> {:?}: {}",
         //     ori_now.rem_euclid(360), ori_error, self.gyro, p.state.upcomming_direction, ori_error
         // );
-
 
         if self.correct_ori.1 == TurnNodeState::Init {
             self.correct_ori.1 = TurnNodeState::RotateGyro;
@@ -395,10 +408,15 @@ impl Movement {
 
             self.correct_pos.1 += dt;
 
-            if self.correct_pos.1 < Duration::from_millis(800) {
+            #[cfg(feature = "hardware")]
+            const t_center: Duration = Duration::from_millis(800);
+
+            #[cfg(not(feature = "hardware"))]
+            const t_center: Duration = Duration::from_millis(1600);
+
+            if self.correct_pos.1 < t_center {
                 return Pipeline::resolve(p);
             }
-
 
             self.motors.set_speed(0, MotorSide::Both);
 

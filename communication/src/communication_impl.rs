@@ -261,7 +261,7 @@ impl Communication {
     where
         M: NotIn<CommTestPlanet> + Contains<MapUpdate, I2>,
     {
-        if !p.state.communication_status.send_test_planet || p.state.init.exam{
+        if !p.state.communication_status.send_test_planet || p.state.init.exam {
             return Pipeline::resolve(p);
         }
 
@@ -630,7 +630,7 @@ impl Communication {
                         end: ((*end_x, *end_y), direction_from_i32(*end_direction)),
                         weight: *weight,
                     });
-                } else{
+                } else {
                     println!("[Warning] receive_path_unveiled is full!");
                 }
             }

@@ -6,9 +6,9 @@ pub(super) const WHEEL_DIAMETER: i32 = 56; // mm
 pub(super) const WHEEL_DIAMETER: i32 = 28; // mm
 pub(super) const WHEEL_SCOPE: i32 = (std::f32::consts::PI * WHEEL_DIAMETER as f32).round() as i32;
 #[cfg(not(feature = "hardware"))]
-pub(super) const BASE_SPEED_FULL: i32 = 20;
+pub(super) const BASE_SPEED_FULL: i32 = 5;
 #[cfg(not(feature = "hardware"))]
-pub(super) const BASE_SPEED_LOW: i32 = 20;
+pub(super) const BASE_SPEED_LOW: i32 = 5;
 
 #[cfg(feature = "hardware")]
 pub(super) const BASE_SPEED_FULL: i32 = 5;
@@ -55,7 +55,7 @@ pub(super) const TARGET_COLOR: i32 = ((MEAN_COLORS[0].0 + MEAN_COLORS[1].0)
     / 2;
 
 #[cfg(not(feature = "hardware"))]
-pub(super) const K_P: i32 = 160;
+pub(super) const K_P: i32 = 180;
 #[cfg(not(feature = "hardware"))]
 pub(super) const K_D: i32 = 0;
 #[cfg(not(feature = "hardware"))]
@@ -70,7 +70,7 @@ pub(super) const CURVE_FILTER_BETA: i32 = 1000;
 pub(super) const SENSITIVITY_HIGH: i32 = 190; //mult von pid
 #[cfg(not(feature = "hardware"))]
 pub(super) const SENSITIVITY_LOW: i32 = 230; //mult von pid
-                                             //
+//
 #[cfg(not(feature = "hardware"))]
 pub(super) const THROTTLE_FULL: i32 = 80;
 #[cfg(not(feature = "hardware"))]

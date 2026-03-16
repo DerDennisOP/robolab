@@ -552,7 +552,7 @@ impl Communication {
                 start_y: payload.get("startY").and_then(|v| v.as_i64()).unwrap_or(0) as i32,
                 orientation: direction_from_i32(
                     payload
-                        .get("orientation")
+                        .get("startOrientation")
                         .and_then(|v| v.as_i64())
                         .unwrap_or(0) as i32,
                 ),

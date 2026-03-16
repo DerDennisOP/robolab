@@ -415,7 +415,7 @@ impl Communication {
         );
 
         println!("Sending pathSelect: {}", payload);
-        // println!("Topic: {}", topic);
+        println!("Topic: {}", topic);
         self.client
             .publish(&topic, QoS::ExactlyOnce, false, payload)
             .unwrap();
@@ -750,7 +750,7 @@ impl Communication {
                 Err(_e) => {
                     // println!("Err");
                     if p.state.communication_status.send_path_select.0 {
-                        println!("No answer for PathSelect");
+                        //println!("No answer for PathSelect");
                         p.state.play_sound = SoundType::Node;
                         p.state.communication_status.send_path_select = (false, None);
                         p.state.communication_status.receive_path_select = true;

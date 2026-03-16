@@ -670,7 +670,7 @@ impl Movement {
             SoundType::None => [(0.0, 0, 0), (0.0, 0, 0)],
         };
 
-        println!("Playing {:?}", p.state.play_sound);
+        //println!("Playing {:?}", p.state.play_sound);
 
         #[cfg(feature = "hardware")]
         sound::tone_sequence(&sound).unwrap().wait().unwrap();

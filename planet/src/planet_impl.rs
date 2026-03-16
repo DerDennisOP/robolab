@@ -188,6 +188,18 @@ impl Planet {
         None
     }
 
+    fn calculate_path_cost(&self, path: &ShortestPath) -> Weight {
+        let mut cost = 0;
+
+        for (node, dir) in path {
+            if let Some((_, _, weight)) = self.paths.get(node).and_then(|p| p.get(dir)) {
+                cost += weight;
+            }
+        }
+
+        cost
+    }
+
     fn get_shortest_path_to_unexplored(&self, start: Node) -> Option<ShortestPath> {
         let targets: Vec<Node> = self
             .nodes
@@ -310,7 +322,7 @@ impl Planet {
                 if let Some((last_node, last_dir)) = path.last() {
                     let target = self.paths[last_node][last_dir].0;
 
-                    //println!("SETTING TARGET -> {:?}", target);
+                    println!("SETTING TARGET -> {:?}", target);
 
                     p.state.target.0 = Some(target);
                 }
@@ -333,13 +345,13 @@ impl Planet {
 
     fn check_target<M>(&mut self, p: &mut Pipeline<M>) -> bool {
         if let Some(target) = p.state.target.0 {
-            /*
+
             println!(
                 "CHECK TARGET -> current: {:?}, target: {:?}",
                 p.state.position.0, target
             );
 
-             */
+
 
             if p.state.target.1 && p.state.position.0 == target {
                 p.state.communication_status.send_target_message =
@@ -352,11 +364,10 @@ impl Planet {
 
                 return true;
             }
-
             if self.cache_path.is_none() {
                 if let Some(path) = self.shortest_path(p.state.position.0, target) {
                     if !path.is_empty() {
-                        //println!("PATH TO TARGET FOUND");
+                        println!("PATH TO TARGET FOUND");
                         self.next_direction = Some(path[0].1);
                         p.intent.direction.set(path[0].1, BusPriority::High, true);
                         self.cache_path = Some(path);
@@ -385,11 +396,17 @@ impl Planet {
 
         if is_explored {
             if let Some(path) = self.get_shortest_path_to_unexplored(p.state.position.0) {
-                p.state.target.1 = false;
-                println!("================================ THIS MY TARGET!!!! {:?}", &path);
-                self.cache_path = Some(path);
 
-                return false;
+                println!(
+                    "GLOBAL EXPLORATION -> path to unexplored node found: {:?}",
+                    path
+                );
+
+                p.state.target.1 = false;
+                self.cache_path = Some(path);
+                //self.cache_path = Some(path.into_iter().rev().collect());
+
+                return self.follow_cached_path(p);
             }
 
             let has_unexplored = self.nodes.iter().any(|v| {
@@ -415,6 +432,13 @@ impl Planet {
     fn follow_cached_path<M>(&mut self, p: &mut Pipeline<M>) -> bool {
         if let Some(path) = self.cache_path.as_mut() {
             if let Some(next_direction) = path.pop() {
+
+                println!(
+                    "FOLLOWING PATH -> next step: {:?}, remaining: {:?}",
+                    next_direction,
+                    path
+                );
+
                 p.intent.direction.dominate(BusPriority::Medium);
 
                 self.next_direction = Some(next_direction.1);
@@ -548,7 +572,7 @@ impl Planet {
                 println!("Idle / waiting for new targets");
             }
 
-             */
+
 
             if self.check_target(&mut p)
                 || self.follow_cached_path(&mut p)
@@ -585,6 +609,45 @@ impl Planet {
 
             self.send_path_select(&mut p);
 
+            return Pipeline::resolve(p);
+
+             */
+
+            // 1 TARGET
+            if self.check_target(&mut p) {
+                return Pipeline::resolve(p);
+            }
+
+            // 2 GLOBAL PATH WEITERFOLGEN
+            if self.follow_cached_path(&mut p) {
+                return Pipeline::resolve(p);
+            }
+
+            println!("{:?}", self.nodes);
+
+            let node_data = self.nodes.get(&p.state.position.0).unwrap();
+
+            // 3 LOKALE EXPLORATION
+            let chosen_unexplored = DIRECTIONS
+                .iter()
+                .copied()
+                .find(|&dir| node_data.0[dir] == BotPossiblePath::Unexplored);
+
+            if let Some(dir) = chosen_unexplored {
+                for d in DIRECTIONS {
+                    p.intent.direction.set(d, BusPriority::Medium, d == dir);
+                }
+
+                self.send_path_select(&mut p);
+                return Pipeline::resolve(p);
+            }
+
+            // 4 GLOBALE EXPLORATION
+            if self.handle_exploration(&mut p, current_node) {
+                return Pipeline::resolve(p);
+            }
+
+            self.send_path_select(&mut p);
             return Pipeline::resolve(p);
         }
 

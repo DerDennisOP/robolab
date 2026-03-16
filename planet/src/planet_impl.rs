@@ -424,7 +424,7 @@ impl Planet {
 
         let has_unexplored = self.nodes.iter().any(|v| { !v.1.1 });
 
-        if has_unexplored && self.get_shortest_path_to_unexplored(p.state.position.0).is_none() {
+        if !has_unexplored && self.get_shortest_path_to_unexplored(p.state.position.0).is_none() {
             p.state.communication_status.send_target_message =
                 Some(TargetMessageType::ExplorationCompleted);
             p.state.movement_status = BotMovementStatus::Idle;

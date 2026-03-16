@@ -606,12 +606,11 @@ impl Communication {
                 weight,
             } => {
                 println!(
-                    "PathUnveiled: {} {} {} {} {} {} {} {} {}",
+                    "PathUnveiled: {} {} {} {} {} {} {} {}",
                     start_x,
                     start_y,
                     start_direction,
                     end_x,
-                    end_y,
                     end_y,
                     end_direction,
                     status,

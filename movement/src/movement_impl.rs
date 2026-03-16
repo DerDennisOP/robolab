@@ -409,12 +409,12 @@ impl Movement {
             self.correct_pos.1 += dt;
 
             #[cfg(feature = "hardware")]
-            const t_center: Duration = Duration::from_millis(800);
+            const T_CENTER: Duration = Duration::from_millis(800);
 
             #[cfg(not(feature = "hardware"))]
-            const t_center: Duration = Duration::from_millis(1600);
+            const T_CENTER: Duration = Duration::from_millis(1600);
 
-            if self.correct_pos.1 < t_center {
+            if self.correct_pos.1 < T_CENTER {
                 return Pipeline::resolve(p);
             }
 
@@ -469,6 +469,7 @@ impl Movement {
         if self.color.0 == Color::Black {
             let dir = Direction::match_orientation(ori_raw - self.gyro.1 as i32);
             self.current_node[dir] = true;
+            //println!("current_node: {:?}", self.current_node);
         }
         if ori_raw <= 375 {
             return Pipeline::resolve(p);
@@ -494,7 +495,6 @@ impl Movement {
 
         self.current_node = Default::default();
 
-        /*
         println!(
             "North: {:?}; East: {:?}; South: {:?}; West: {:?};",
             p.intent.direction.get(Direction::North),
@@ -502,8 +502,6 @@ impl Movement {
             p.intent.direction.get(Direction::South),
             p.intent.direction.get(Direction::West)
         );
-
-         */
 
         self.reset = false;
 

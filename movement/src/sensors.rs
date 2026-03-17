@@ -18,6 +18,14 @@ use std::fs::File;
 #[cfg(feature = "hardware")]
 use std::os::unix::fs::FileExt;
 
+#[cfg(feature = "hardware")]
+use ev3dev_lang_rust::Button;
+
+#[cfg(feature = "hardware")]
+use ev3dev_lang_rust::sound;
+
+use crate::config::ColorCentroids;
+
 #[derive(Default, Debug, Clone, Copy, Hash, PartialEq, Eq)]
 pub enum Color {
     Black = 0,
@@ -37,6 +45,7 @@ pub trait BotSensor {
     fn simulate_battery(&mut self, voltage: i32);
 
     fn read_rgb(&mut self) -> (i32, i32, i32);
+    fn calibrate_rgb(&mut self) -> (ColorCentroids, i32);
     fn simulate_rgb(&mut self, rgb: (i32, i32, i32));
 
     fn read_orientation(&mut self) -> i32;
@@ -136,6 +145,7 @@ impl BotSensor for Sensors {
             .set_mode_us_dist_cm()
             .map_err(|e| println!("Error Untraschall: {e}"))
             .unwrap();
+
     }
 
     fn get_delta_t(&self) -> Duration {
@@ -165,6 +175,54 @@ impl BotSensor for Sensors {
 
         (r as i32, g as i32, b as i32)
     }
+
+    fn calibrate_rgb(&mut self) -> (ColorCentroids, i32){
+            //println!("bin in calibrate_rgb");
+            let mut color_enum_tup = [(0, 0, 0, Color::White),(0, 0, 0, Color::Black),(0, 0, 0, Color::Blue),(0, 0, 0, Color::Red,)];
+            while color_enum_tup[3].0 == 0{
+                let mut button = Button::new().unwrap();
+                button.process();
+                if button.is_enter() && color_enum_tup[0].0 == 0{
+                    let _ = sound::beep();
+                    let (r, g, b) = self.read_rgb();
+                    color_enum_tup[0].0 = r;
+                    color_enum_tup[0].1 = g;
+                    color_enum_tup[0].2 = b;
+                    thread::sleep(Duration::from_millis(500)); 
+                } else if button.is_enter() && color_enum_tup[1].1 == 0{
+                    let _ = sound::beep();
+                    let (r, g, b) = self.read_rgb();
+                    color_enum_tup[1].0 = r;
+                    color_enum_tup[1].1 = g;
+                    color_enum_tup[1].2 = b;
+                    thread::sleep(Duration::from_millis(500)); 
+                } else if button.is_enter() && color_enum_tup[2].1 == 0{
+                    let _ = sound::beep();
+                    let (r, g, b) = self.read_rgb();
+                    color_enum_tup[2].0 = r;
+                    color_enum_tup[2].1 = g;
+                    color_enum_tup[2].2 = b;
+                    thread::sleep(Duration::from_millis(500)); 
+                } else if button.is_enter() && color_enum_tup[3].1 == 0{
+                    let _ = sound::beep();
+                    let (r, g, b) = self.read_rgb();
+                    color_enum_tup[3].0 = r;
+                    color_enum_tup[3].1 = g;
+                    color_enum_tup[3].2 = b;
+                    thread::sleep(Duration::from_millis(500)); 
+                }
+            }
+
+            //println!("color_enum_tup: {:?}", color_enum_tup);
+            thread::sleep(Duration::from_millis(5000)); 
+
+            let target_color: i32 = ((color_enum_tup[0].0 + color_enum_tup[1].0)
+            + (color_enum_tup[0].1 + color_enum_tup[1].1)
+            + (color_enum_tup[0].2 + color_enum_tup[1].2))
+            / 2;
+            
+            (color_enum_tup, target_color)
+        }
 
     fn simulate_rgb(&mut self, _rgb: (i32, i32, i32)) {
         panic!("Should not simulate RGB on real laser");
@@ -233,6 +291,8 @@ impl BotSensor for MockSensor {
 
         self.calibrate_orientation();
 
+        self.calibrate_rgb();
+
         self.active = true;
     }
 
@@ -278,5 +338,22 @@ impl BotSensor for MockSensor {
 
     fn simulate_distance(&mut self, distance: i32) {
         self.ultra = distance;
+    }
+
+    fn calibrate_rgb(&mut self) -> (ColorCentroids, i32){
+        
+        const MEAN_COLORS: ColorCentroids = [
+            (25, 52, 14, Color::Black),
+            (227, 341, 178, Color::White),
+            (144, 57, 19, Color::Red),
+            (27, 106, 68, Color::Blue),
+        ];
+
+        const TARGET_COLOR: i32 = ((MEAN_COLORS[0].0 + MEAN_COLORS[1].0)
+            + (MEAN_COLORS[0].1 + MEAN_COLORS[1].1)
+            + (MEAN_COLORS[0].2 + MEAN_COLORS[1].2))
+            / 2;
+
+        (MEAN_COLORS, TARGET_COLOR)
     }
 }

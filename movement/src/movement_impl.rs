@@ -80,6 +80,7 @@ pub struct Movement {
     lerp_ticks: ((i32, i32), i32),
     count: i32,
     throttle: (i32, i32, i32, i32),
+    mean_colors: (ColorCentroids, i32),
 }
 
 impl Default for Movement {
@@ -132,12 +133,14 @@ impl Movement {
             lerp_ticks: Default::default(),
             count: 0,
             throttle: Default::default(),
+            mean_colors: Default::default(),
         }
     }
 
     pub fn setup(&mut self) {
         self.motors.setup();
         self.sensor.setup();
+        self.mean_colors = self.sensor.calibrate_rgb();
 
         self.init_sensors();
     }
@@ -202,7 +205,7 @@ impl Movement {
             let mut leading_color = (COLOR_MIN_DIST, Color::White);
             // println!("{:?}", color);
 
-            for (r, g, b, c) in MEAN_COLORS {
+            for (r, g, b, c) in self.mean_colors.0 {
                 let dr = color.0 - r;
                 let dg = color.1 - g;
                 let db = color.2 - b;
@@ -226,7 +229,7 @@ impl Movement {
                 self.color.0
             };
 
-            let error_color = (color.0 + color.1 + color.2) - TARGET_COLOR;
+            let error_color = (color.0 + color.1 + color.2) - self.mean_colors.1;
 
             (out_color, error_color, backtrace_color)
         };
@@ -644,35 +647,6 @@ impl Movement {
         self.current_position.0 += (distance * cos_v) >> 8;
         self.current_position.1 += (distance * sin_v) >> 8;
         //println!("{}: {} -- {} {:?}", d_rot / 2, distance, ori.rem_euclid(360), self.current_position);
-    }
-
-    pub fn update_odometry_2(&mut self) {
-        self.motor_rotations.2 = self.motor_rotations.1;
-        println!("+-+-+-+-++-+-+-+-+-+-+-+");
-        let r_l = self.motor_rotations.0.0;
-        let r_r = self.motor_rotations.0.1;
-        println!("r_l: {:?}", r_l);
-        println!("r_r: {:?}", r_r);
-
-
-        let alpha = self.gyro.0 - self.gyro.1 as i32;
-        println!("Alpha: {:?}", alpha);
-        
-        let d_l = alpha * r_l;
-        let d_r = alpha * r_r;
-        println!("d_l: {:?}", d_l);
-        println!("d_r: {:?}", d_r);
-
-        //alpha =(d_r + d_l) / (r_r + r_l);
-
-        let r_s = (r_r + r_l) / 2;
-        let d_s = (d_r + d_l) / 2;
-        if alpha != 0{
-            let s = 2 * (d_s/alpha) * Self::get_sin((alpha/2)) as i32;
-            println!("s: {:?}", s);
-            println!("sin({}) = {}", alpha/2, Self::get_sin(alpha/2));
-        }
-        
     }
 
     fn apply_odometry<M>(&mut self, p: &mut Pipeline<M>) {

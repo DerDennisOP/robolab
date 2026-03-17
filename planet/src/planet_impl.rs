@@ -324,7 +324,7 @@ impl Planet {
                 }
 
                 self.cache_path = None;
-                // self.next_direction = None;
+                self.next_direction = None;
             }
 
             p.intent.direction.reset();
@@ -360,7 +360,7 @@ impl Planet {
                 return true;
             }
 
-            if self.cache_path.as_ref().map_or(true, |p| p.is_empty()) {
+            if self.cache_path.as_ref().is_none_or(|p| p.is_empty()) {
                 if let Some(path) = self.shortest_path(p.state.position.0, target) {
                     if !path.is_empty() {
                         println!("PATH TO TARGET FOUND");
@@ -386,11 +386,6 @@ impl Planet {
         p: &mut Pipeline<M>,
         current_node: (BotPossiblePaths, bool),
     ) -> bool {
-        if self.next_direction.is_some() {
-            println!("Going to Target!");
-            return false;
-        }
-
         let is_explored = current_node.1
             && DIRECTIONS
                 .iter()
@@ -398,6 +393,11 @@ impl Planet {
 
         if is_explored {
             if let Some(path) = self.get_shortest_path_to_unexplored(p.state.position.0) {
+                if self.next_direction.is_some() {
+                    println!("Going to Target!");
+                    return false;
+                }
+
                 println!(
                     "GLOBAL EXPLORATION -> path to unexplored node found: {:?}",
                     path
@@ -419,6 +419,11 @@ impl Planet {
                 p.state.movement_status = BotMovementStatus::Idle;
                 return true;
             }
+        }
+
+        if self.next_direction.is_some() {
+            println!("Going to Target!");
+            return false;
         }
 
         let has_explored_all = DIRECTIONS
@@ -526,6 +531,7 @@ impl Planet {
         {
             self.add_path(msg_path.start, msg_path.end, msg_path.weight);
             self.cache_path = None;
+            self.next_direction = None;
 
             let start_node = self.nodes.get_mut(&msg_path.start.0).unwrap();
             if start_node.0.iter().all(|v| *v == BotPossiblePath::Explored) {

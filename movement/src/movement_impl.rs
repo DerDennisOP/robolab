@@ -284,68 +284,72 @@ impl Movement {
             return Pipeline::resolve(p);
         }
 
-        self.gyro.1 = p.state.position.1;
+        if !p.state.obstacle_found {
+            self.gyro.1 = p.state.position.1;
 
-        let ori_now = (self.gyro.0 - self.gyro.1 as i32).rem_euclid(360) + 180;
-        let ori_error = 180 - (-ori_now - p.state.upcomming_direction as i32).rem_euclid(360);
-        // println!(
-        //     "{} {} {:?} -> {:?}: {}",
-        //     ori_now.rem_euclid(360), ori_error, self.gyro, p.state.upcomming_direction, ori_error
-        // );
+            let ori_now = (self.gyro.0 - self.gyro.1 as i32).rem_euclid(360) + 180;
+            let ori_error = 180 - (-ori_now - p.state.upcomming_direction as i32).rem_euclid(360);
+            // println!(
+            //     "{} {} {:?} -> {:?}: {}",
+            //     ori_now.rem_euclid(360), ori_error, self.gyro, p.state.upcomming_direction, ori_error
+            // );
 
-        if self.correct_ori.1 == TurnNodeState::Init {
-            self.correct_ori.1 = TurnNodeState::RotateGyro;
-            if ori_error < 0 {
-                self.correct_ori.0 = true;
-            }
-        }
-
-        let dir = if !self.correct_ori.0 { 1 } else { -1 };
-
-        if self.correct_ori.1 == TurnNodeState::RotateGyro {
-            if ori_error.abs() > 30 {
-                let (max_l, max_r) = self.to_max(100, 100);
-                self.motor_lerp(dir * max_l, -dir * max_r, 30);
-                return Pipeline::resolve(p);
+            if self.correct_ori.1 == TurnNodeState::Init {
+                self.correct_ori.1 = TurnNodeState::RotateGyro;
+                if ori_error < 0 {
+                    self.correct_ori.0 = true;
+                }
             }
 
-            // self.motors.set_speed(dir * max_l, MotorSide::Left);
-            // self.motors.set_speed(-dir * max_r, MotorSide::Right);
-            self.lerp_ticks = Default::default();
-            self.correct_ori.1 = TurnNodeState::FindBlack;
-        }
+            let dir = if !self.correct_ori.0 { 1 } else { -1 };
 
-        if self.correct_ori.1 == TurnNodeState::FindBlack {
-            if self.color.0 == Color::Black {
-                if self.correct_ori.0 {
-                    self.correct_ori.1 = TurnNodeState::FindWhite;
+            if self.correct_ori.1 == TurnNodeState::RotateGyro {
+                if ori_error.abs() > 30 {
+                    let (max_l, max_r) = self.to_max(100, 100);
+                    self.motor_lerp(dir * max_l, -dir * max_r, 30);
                     return Pipeline::resolve(p);
                 }
-            } else {
-                let (max_l, max_r) = self.motor_corrected(20, 20);
-                self.motor_lerp(dir * max_l, -dir * max_r, 10);
+
+                // self.motors.set_speed(dir * max_l, MotorSide::Left);
+                // self.motors.set_speed(-dir * max_r, MotorSide::Right);
+                self.lerp_ticks = Default::default();
+                self.correct_ori.1 = TurnNodeState::FindBlack;
+            }
+
+            if self.correct_ori.1 == TurnNodeState::FindBlack {
+                if self.color.0 == Color::Black {
+                    if self.correct_ori.0 {
+                        self.correct_ori.1 = TurnNodeState::FindWhite;
+                        return Pipeline::resolve(p);
+                    }
+                } else {
+                    let (max_l, max_r) = self.motor_corrected(20, 20);
+                    self.motor_lerp(dir * max_l, -dir * max_r, 10);
+                    return Pipeline::resolve(p);
+                }
+            }
+
+            if self.correct_ori.1 == TurnNodeState::FindWhite
+                && self.color.0 != Color::White
+                && self.correct_ori.0
+            {
                 return Pipeline::resolve(p);
             }
-        }
 
-        if self.correct_ori.1 == TurnNodeState::FindWhite
-            && self.color.0 != Color::White
-            && self.correct_ori.0
-        {
-            return Pipeline::resolve(p);
-        }
-
-        if true {
             self.motors.set_speed(0, MotorSide::Both);
 
             self.sensor.calibrate_orientation();
             self.gyro = (0, p.state.upcomming_direction);
             p.state.last_node.1 = p.state.upcomming_direction;
 
-            if false {
+            if self.obstacle_distance < 300 {
                 println!("obstacle found!");
                 p.state.obstacle_found = true;
                 p.state.play_sound = SoundType::Turn;
+
+                let (max_l, max_r) = self.to_max(100, 100);
+                self.motors.set_speed(-max_l, MotorSide::Left);
+                self.motors.set_speed(max_r, MotorSide::Right);
             } else {
                 self.reset = false;
                 self.pid.reset();
@@ -353,10 +357,22 @@ impl Movement {
                 self.correct_ori = Default::default();
                 self.motor_rotations.1 = self.motors.read_rotations();
                 p.state.movement_status = BotMovementStatus::PathFollow;
+                return Pipeline::resolve(p);
             }
         }
 
+        if self.gyro.0 < 180 {
+            return Pipeline::resolve(p);
+        }
 
+
+        self.motors.set_speed(0, MotorSide::Both);
+        self.reset = false;
+        self.pid.reset();
+        self.lerp_ticks = Default::default();
+        self.correct_ori = Default::default();
+        self.motor_rotations.1 = self.motors.read_rotations();
+        p.state.movement_status = BotMovementStatus::PathFollowDone;
 
         Pipeline::resolve(p)
     }

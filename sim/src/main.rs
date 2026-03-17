@@ -29,7 +29,7 @@ fn window_conf() -> Conf {
 
 fn setup_mock() -> Mock {
     let mut map = MockMap::new();
-    map.parse("Wirth", None);
+    map.parse("Bram", None);
     // map.parse("Fassaden-M2", None);
     // map.parse("ExMeNowtor-Pro", None);
 

@@ -332,13 +332,13 @@ impl Movement {
             return Pipeline::resolve(p);
         }
 
-        if true{
+        if true {
             self.motors.set_speed(0, MotorSide::Both);
 
             self.sensor.calibrate_orientation();
             self.gyro = (0, p.state.upcomming_direction);
             p.state.last_node.1 = p.state.upcomming_direction;
-            
+
             if false {
                 println!("obstacle found!");
                 p.state.obstacle_found = true;

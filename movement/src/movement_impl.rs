@@ -223,7 +223,7 @@ impl Movement {
                 (leading_color.1, 0)
             };
 
-            let out_color = if self.color.2.1 >= 3 {
+            let out_color = if self.color.2.1 >= 2 {
                 leading_color.1
             } else {
                 self.color.0
@@ -342,7 +342,7 @@ impl Movement {
             self.gyro = (0, p.state.upcomming_direction);
             p.state.last_node.1 = p.state.upcomming_direction;
 
-            if self.obstacle_distance < 300 {
+            if self.obstacle_distance < 600 {
                 println!("obstacle found!");
                 p.state.obstacle_found = true;
                 p.state.play_sound = SoundType::Turn;

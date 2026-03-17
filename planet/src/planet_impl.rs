@@ -42,7 +42,6 @@ pub struct Planet {
     nodes: HashMap<Node, (BotPossiblePaths, bool)>,
     cache_path: Option<ShortestPath>,
     next_direction: Option<Direction>,
-    current_target: Node,
 }
 
 impl BotPlanet for Planet {
@@ -404,7 +403,7 @@ impl Planet {
                     path
                 );
 
-                if let Some((last_node, last_dir)) = path.last() && let Some((target_node, _, _)) = self.paths[last_node].get(last_dir) {
+                if let Some((first_node, first_dir)) = path.first() && let Some((target_node, _, _)) = self.paths[first_node].get(first_dir) {
                     println!("GLOBAL EXPLORATION TARGET -> {:?}", target_node);
                 }
 
@@ -422,14 +421,11 @@ impl Planet {
             }
         }
 
-        let has_unexplored = self.nodes.iter().any(|v| {
-            !v.1.1
-                || DIRECTIONS
-                    .iter()
-                    .any(|&d| v.1.0[d] == BotPossiblePath::Unexplored)
-        });
+        let has_explored_all = DIRECTIONS
+                .iter()
+                .all(|&d| current_node.0[d] != BotPossiblePath::Unexplored);
 
-        if !has_unexplored {
+        if has_explored_all && self.get_shortest_path_to_unexplored(p.state.position.0).is_none() {
             p.state.communication_status.send_target_message =
                 Some(TargetMessageType::ExplorationCompleted);
             p.state.movement_status = BotMovementStatus::Idle;

@@ -592,6 +592,7 @@ impl Planet {
             }
 
             let node_data = self.nodes.get(&p.state.position.0).unwrap();
+            println!("{:?}", node_data);
 
             // Finde die erste Unexplored-Richtung
             let chosen_unexplored = DIRECTIONS

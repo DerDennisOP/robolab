@@ -180,7 +180,7 @@ impl BotSensor for Sensors {
             //println!("bin in calibrate_rgb");
             let mut color_enum_tup = [(0, 0, 0, Color::White),(0, 0, 0, Color::Black),(0, 0, 0, Color::Blue),(0, 0, 0, Color::Red,)];
             while color_enum_tup[3].0 == 0{
-                let mut button = Button::new().unwrap();
+                let button = Button::new().unwrap();
                 button.process();
                 if button.is_enter() && color_enum_tup[0].0 == 0{
                     let _ = sound::beep();

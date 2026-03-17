@@ -133,7 +133,7 @@ impl Default for MessagePlanet {
         Self {
             name: [0; 32],
             start: ((0, 0), Direction::North),
-            exam: false,
+            exam: true,
         }
     }
 }

@@ -40,7 +40,7 @@ const BOT_ACCEL_TIME_CONSTANT: f32 = 0.05; // 1.4s till 90% of max speed: -1.4 /
 const BOT_DEACEEL_TIME_CONSTANT: f32 = 0.05;
 
 pub(super) const SIMULATION_STEP_DURATION: time::Duration = time::Duration::from_millis(1);
-pub(super) const SIMULATION_FACTOR: u32 = 15;
+pub(super) const SIMULATION_FACTOR: u32 = 25;
 const SIMULATION_TIMEOUT: f32 = 1800.;
 
 pub(super) type BotPosition = ((f32, f32), f32);
@@ -225,7 +225,7 @@ impl Mock {
         let rotation = self.bot_position.1;
         let (bx, by) = self.get_laser();
 
-        let max_range = 2550.;
+        let max_range = 255.;
         let mut closest_dist = max_range;
 
         let dir_x = (rotation - (PI / 2.)).cos();
@@ -262,7 +262,7 @@ impl Mock {
             }
         }
 
-        closest_dist.round() as i32
+        10 * closest_dist.round() as i32
     }
 
     fn get_mock_dt(&self) -> f32 {

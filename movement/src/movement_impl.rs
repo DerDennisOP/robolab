@@ -365,13 +365,29 @@ impl Movement {
             return Pipeline::resolve(p);
         }
 
+        if !self.reset {
+            self.motors.set_speed(0, MotorSide::Both);
+            self.reset = true;
+            self.pid.reset();
+            self.lerp_ticks = Default::default();
+            self.correct_ori = Default::default();
+
+            self.motor_rotations.1 = self.motors.read_rotations();
+            self.apply_odometry(&mut p);
+
+            self.sensor.calibrate_orientation();
+            self.gyro = (0, p.state.position.1);
+        }
+
+        if self.gyro.0 < 10 {
+            let (max_l, max_r) = self.to_max(100, 100);
+            self.motors.set_speed(-max_l, MotorSide::Left);
+            self.motors.set_speed(max_r, MotorSide::Right);
+            return Pipeline::resolve(p);
+        }
 
         self.motors.set_speed(0, MotorSide::Both);
         self.reset = false;
-        self.pid.reset();
-        self.lerp_ticks = Default::default();
-        self.correct_ori = Default::default();
-        self.motor_rotations.1 = self.motors.read_rotations();
         p.state.movement_status = BotMovementStatus::PathFollowDone;
 
         Pipeline::resolve(p)
@@ -439,7 +455,7 @@ impl Movement {
             const T_CENTER: Duration = Duration::from_millis(800);
 
             #[cfg(not(feature = "hardware"))]
-            const T_CENTER: Duration = Duration::from_millis(1600);
+            const T_CENTER: Duration = Duration::from_millis(1700);
 
             if self.correct_pos.1 < T_CENTER {
                 return Pipeline::resolve(p);
@@ -641,7 +657,7 @@ impl Movement {
         self.motor_rotations.2 = self.motor_rotations.1; //mot.2 = prev mot rot
 
         let d_rot = self.motor_rotations.0.0 + self.motor_rotations.0.1; //delta rots_l + delta rots_r | r_l + r_r
-        
+
         let distance = d_rot * WHEEL_SCOPE / 200;
 
         let ori = self.gyro.0 - self.gyro.1 as i32;

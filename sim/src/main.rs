@@ -29,9 +29,7 @@ fn window_conf() -> Conf {
 
 fn setup_mock() -> Mock {
     let mut map = MockMap::new();
-    map.parse("Anin", None);
-    // map.parse("Fassaden-M2", None);
-    // map.parse("ExMeNowtor-Pro", None);
+    map.parse("Mebi", None);
 
     let bot = Brain::new();
     Mock::new(map, bot)

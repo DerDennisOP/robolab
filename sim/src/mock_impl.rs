@@ -40,7 +40,7 @@ const BOT_ACCEL_TIME_CONSTANT: f32 = 0.05; // 1.4s till 90% of max speed: -1.4 /
 const BOT_DEACEEL_TIME_CONSTANT: f32 = 0.05;
 
 pub(super) const SIMULATION_STEP_DURATION: time::Duration = time::Duration::from_millis(1);
-pub(super) const SIMULATION_FACTOR: u32 = 25;
+pub(super) const SIMULATION_FACTOR: u32 = 5;
 const SIMULATION_TIMEOUT: f32 = 1800.;
 
 pub(super) type BotPosition = ((f32, f32), f32);
@@ -287,8 +287,8 @@ impl Mock {
         self.bot.m.sensor.simulate_distance(distance);
 
         let part_wheel_radius = (
-            (self.bot_wheel_rotations.0 / (2. * PI) * 8.).round() as i32,
-            (self.bot_wheel_rotations.1 / (2. * PI) * 8.).round() as i32,
+            (self.bot_wheel_rotations.0 / (2. * PI) * 100.).round() as i32,
+            (self.bot_wheel_rotations.1 / (2. * PI) * 100.).round() as i32,
         );
 
         self.bot.m.motors.simulate_rotations(part_wheel_radius);

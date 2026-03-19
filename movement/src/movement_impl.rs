@@ -342,7 +342,7 @@ impl Movement {
             self.gyro = (0, p.state.upcomming_direction);
             p.state.last_node.1 = p.state.upcomming_direction;
 
-            if self.obstacle_distance < 600 {
+            if self.obstacle_distance < 400 {
                 println!("obstacle found!");
                 p.state.obstacle_found = true;
                 p.state.play_sound = SoundType::Turn;
@@ -355,7 +355,8 @@ impl Movement {
                 self.pid.reset();
                 self.lerp_ticks = Default::default();
                 self.correct_ori = Default::default();
-                self.motor_rotations.1 = self.motors.read_rotations();
+                let rot = self.motors.read_rotations();
+                self.motor_rotations = ((0, 0), rot, rot);
                 p.state.movement_status = BotMovementStatus::PathFollow;
                 return Pipeline::resolve(p);
             }
@@ -372,17 +373,19 @@ impl Movement {
             self.lerp_ticks = Default::default();
             self.correct_ori = Default::default();
 
-            self.motor_rotations.1 = self.motors.read_rotations();
+            let rot = self.motors.read_rotations();
+            self.motor_rotations = ((0, 0), rot, rot);
             self.apply_odometry(&mut p);
 
             self.sensor.calibrate_orientation();
             self.gyro = (0, p.state.position.1);
-        }
 
-        if self.gyro.0 < 10 {
             let (max_l, max_r) = self.to_max(100, 100);
             self.motors.set_speed(-max_l, MotorSide::Left);
             self.motors.set_speed(max_r, MotorSide::Right);
+        }
+
+        if self.gyro.0 < 10 {
             return Pipeline::resolve(p);
         }
 
@@ -650,7 +653,7 @@ impl Movement {
     }
 
     fn get_coords_mm(&self) -> (i32, i32) {
-        (self.current_position.0 >> 8, self.current_position.1 >> 8)
+        (self.current_position.0 / 100, self.current_position.1 / 100)
     }
 
     pub fn update_odometry(&mut self) {
@@ -658,15 +661,15 @@ impl Movement {
 
         let d_rot = self.motor_rotations.0.0 + self.motor_rotations.0.1; //delta rots_l + delta rots_r | r_l + r_r
 
-        let distance = d_rot * WHEEL_SCOPE / 200;
+        let distance = d_rot * WHEEL_SCOPE / 400;
 
         let ori = self.gyro.0 - self.gyro.1 as i32;
         let cos_v = Self::get_cos(ori) as i32;
         let sin_v = Self::get_sin(ori) as i32;
 
-        self.current_position.0 += (distance * cos_v) >> 8;
-        self.current_position.1 += (distance * sin_v) >> 8;
-        //println!("{}: {} -- {} {:?}", d_rot / 2, distance, ori.rem_euclid(360), self.current_position);
+        self.current_position.0 += distance * cos_v;
+        self.current_position.1 += distance * sin_v;
+        // println!("{}: {} -- {} {:?}", d_rot / 2, distance, ori.rem_euclid(360), self.current_position);
     }
 
     fn apply_odometry<M>(&mut self, p: &mut Pipeline<M>) {
